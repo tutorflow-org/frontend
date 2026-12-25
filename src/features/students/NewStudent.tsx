@@ -1,4 +1,5 @@
 import { useForm, useWatch } from 'react-hook-form'
+import type { Models } from '../../api/client'
 import { useSave } from '../../shared/useCommand'
 import { useWorkspace } from '../../shared/workspace'
 import { Notice, Sheet, useEditorExit } from '../../ui/primitives'
@@ -11,9 +12,11 @@ type StudentFields = {
   notes: string
 }
 export function NewStudent({
+  student,
   onAdded,
   onBack,
 }: {
+  student?: Models['StudentView']
   onAdded?: (id: string) => void
   onBack?: () => void
 }) {
@@ -23,9 +26,15 @@ export function NewStudent({
     handleSubmit,
     control,
     setValue,
-    formState: { isDirty },
+    formState: { isDirty, dirtyFields },
   } = useForm<StudentFields>({
-    defaultValues: { name: '', duration: '', price: '', contacts: '', notes: '' },
+    defaultValues: {
+      name: student?.name ?? '',
+      duration: student?.duration?.toString() ?? '',
+      price: student?.price?.toString() ?? '',
+      contacts: student?.contacts ?? '',
+      notes: student?.notes ?? '',
+    },
   })
   const cmd = useSave()
   const { duration, price } = useWatch({ control })
@@ -34,30 +43,34 @@ export function NewStudent({
   return (
     <Sheet
       isLeaving={exit.isLeaving}
-      title="Добавить ученика"
+      title={student ? 'Изменить карточку' : 'Добавить ученика'}
       id="new-student"
       close={finish}
       dirty={isDirty}
     >
       <form
         className="stack sheet-body"
-        onSubmit={handleSubmit(
-          (values) =>
-            void cmd.run(
-              api.addStudent({
-                name: values.name.trim(),
-                duration: values.duration ? Number(values.duration) : null,
-                price: values.price ? Number(values.price) : null,
-                contacts: values.contacts.trim() || null,
-                notes: values.notes.trim() || null,
-              }),
-              (student) => {
-                notify('Ученик добавлен')
-                if (onAdded) onAdded(student.id)
-                else exit.saved()
-              },
-            ),
-        )}
+        onSubmit={handleSubmit((values) => {
+          const fields = {
+            name: values.name.trim(),
+            duration: values.duration ? Number(values.duration) : null,
+            price: values.price ? Number(values.price) : null,
+            contacts: values.contacts.trim() || null,
+            notes: values.notes.trim() || null,
+          }
+          const changes = Object.fromEntries(
+            Object.entries(fields).filter(([key]) => dirtyFields[key as keyof StudentFields]),
+          )
+          if (student && !Object.keys(changes).length) return exit.saved()
+          void cmd.run(
+            student ? api.updateStudent(student.id, changes) : api.addStudent(fields),
+            (result) => {
+              notify(student ? 'Изменения сохранены' : 'Ученик добавлен')
+              if (onAdded) onAdded(result.id)
+              else exit.saved()
+            },
+          )
+        })}
       >
         <fieldset className="form-fields" disabled={cmd.pending}>
           <label>
@@ -136,7 +149,7 @@ export function NewStudent({
         <Notice error={cmd.error} retryOriginal={cmd.retryOriginal} />
         <div className="actions">
           <button type="submit" data-ui="save-student" className="btn dark" disabled={cmd.pending}>
-            {cmd.separate ? 'Добавить отдельно' : 'Добавить ученика'}
+            {student ? 'Сохранить' : cmd.separate ? 'Добавить отдельно' : 'Добавить ученика'}
           </button>
         </div>
       </form>

@@ -21,7 +21,7 @@ export class Failure extends Error {
   }
 }
 
-const http = createClient<paths>({ credentials: 'same-origin' })
+export const http = createClient<paths>({ credentials: 'same-origin' })
 http.use({
   async onResponse({ response }) {
     if (response.ok) return
@@ -41,13 +41,13 @@ http.use({
   },
 })
 
-async function value<T>(request: Promise<{ data?: T }>): Promise<T> {
+export async function value<T>(request: Promise<{ data?: T }>): Promise<T> {
   const { data } = await request
   if (data === undefined) throw new Error('Пустой ответ сервера')
   return data
 }
 
-async function pages<T>(read: (offset: number) => Promise<T[]>) {
+export async function pages<T>(read: (offset: number) => Promise<T[]>) {
   const rows: T[] = []
   for (;;) {
     const page = await read(rows.length)
@@ -56,7 +56,7 @@ async function pages<T>(read: (offset: number) => Promise<T[]>) {
   }
 }
 
-const header = (key: string) => ({ 'Idempotency-Key': key })
+export const header = (key: string) => ({ 'Idempotency-Key': key })
 export const api = {
   profile: (signal?: AbortSignal) =>
     value(http.GET('/api/me/profile', { signal, params: { header: { 'X-User-Activity': true } } })),
@@ -89,12 +89,15 @@ export function workspaceApi(accountId: string) {
     logout: () => http.DELETE('/api/sessions/current', { params: { header: owner } }),
     receipt: (key: string) =>
       value(http.GET('/api/actions/{key}', { params: { path: { key }, header: owner } })),
-    students: (signal: AbortSignal) =>
+    students: (signal: AbortSignal, archived = false) =>
       pages<Student>((offset) =>
         value(
           http.GET('/api/students', {
             signal,
-            params: { header: owner, query: { offset, limit: 100 } },
+            params: {
+              header: owner,
+              query: { ...(archived ? { archived } : {}), offset, limit: 100 },
+            },
           }),
         ),
       ),
@@ -110,6 +113,46 @@ export function workspaceApi(accountId: string) {
       payload: body,
       send: (key) => value(http.POST('/api/students', { body, params: { header: command(key) } })),
     }),
+    updateStudent: (student_id: string, body: Models['StudentUpdate']): Write => ({
+      action: 'updateStudent',
+      target: student_id,
+      payload: body,
+      send: (key) =>
+        value(
+          http.PATCH('/api/students/{student_id}', {
+            body,
+            params: { path: { student_id }, header: command(key) },
+          }),
+        ),
+    }),
+    previewStudent: (student_id: string, signal?: AbortSignal) =>
+      value(
+        http.GET('/api/students/{student_id}/preview', {
+          signal,
+          params: { path: { student_id }, header: owner },
+        }),
+      ),
+    changeStudent: (student_id: string, body: Models['StudentChange']): Write => ({
+      action: 'changeStudentStatus',
+      target: student_id,
+      payload: body,
+      send: (key) =>
+        value(
+          http.POST('/api/students/{student_id}/status', {
+            body,
+            params: { path: { student_id }, header: command(key) },
+          }),
+        ),
+    }),
+    studentLessons: (student_id: string, signal: AbortSignal) =>
+      pages<Lesson>((offset) =>
+        value(
+          http.GET('/api/lessons', {
+            signal,
+            params: { header: owner, query: { student_id, offset, limit: 100 } },
+          }),
+        ),
+      ),
     lessons: (signal: AbortSignal, range?: { start: string; end: string }) =>
       pages<Lesson>((offset) =>
         value(
@@ -143,6 +186,46 @@ export function workspaceApi(accountId: string) {
           }),
         ),
     }),
+    restoreLesson(lesson_id: string, body: Models['RestoreInput']): Write {
+      return {
+        action: 'restoreLesson',
+        target: lesson_id,
+        payload: body,
+        send: (key) =>
+          value(
+            http.POST('/api/lessons/{lesson_id}/restore', {
+              body,
+              params: { path: { lesson_id }, header: command(key) },
+            }),
+          ),
+      }
+    },
+    previewLessonRemoval(
+      lesson_id: string,
+      query: Pick<Models['RemovalInput'], 'scope' | 'action'>,
+      signal: AbortSignal,
+    ) {
+      return value(
+        http.GET('/api/lessons/{lesson_id}/removal', {
+          signal,
+          params: { path: { lesson_id }, header: owner, query },
+        }),
+      )
+    },
+    removeLesson(lesson_id: string, body: Models['RemovalInput']): Write {
+      return {
+        action: 'removeLesson',
+        target: lesson_id,
+        payload: body,
+        send: (key) =>
+          value(
+            http.POST('/api/lessons/{lesson_id}/remove', {
+              body,
+              params: { path: { lesson_id }, header: command(key) },
+            }),
+          ),
+      }
+    },
     act(row: Lesson, action: PaymentAction, zone: string, date?: string): Write {
       const actions = {
         complete: 'completeLesson',
@@ -165,8 +248,7 @@ export function workspaceApi(accountId: string) {
               await http.POST('/api/lessons/{lesson_id}/complete', { params })
               break
             case 'cancel':
-              await http.POST('/api/lessons/{lesson_id}/cancel', { params })
-              break
+              return value(http.POST('/api/lessons/{lesson_id}/cancel', { params }))
             case 'mark-paid':
               await http.POST('/api/lessons/{lesson_id}/mark-paid', { params })
               break

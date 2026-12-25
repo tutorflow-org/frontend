@@ -91,6 +91,7 @@ export function Finance() {
               <button
                 key={item.lesson_id}
                 className="row ledger-row"
+                disabled={item.read_only}
                 onClick={() => open('lesson', { id: item.lesson_id })}
               >
                 <Avatar name={item.student_name} />
@@ -99,10 +100,11 @@ export function Finance() {
                   <small>
                     {item.paid_on ? pretty(item.paid_on) + ' · ' : ''}Занятие{' '}
                     {pretty(dateOf(item.starts_at, zone))}
+                    {item.read_only && ' · Скрыто при архивировании'}
                   </small>
                 </span>
                 <strong>{money(item.price)}</strong>
-                <ChevronRight size={17} className="arrow" />
+                {!item.read_only && <ChevronRight size={17} className="arrow" />}
               </button>
             ))}
             {data.count > 50 && (

@@ -60,7 +60,14 @@ type Submission = {
   write: Write
 }
 function matches(receipt: { action: string; result_id: string }, write: Write) {
-  return receipt.action === write.action && (!write.target || receipt.result_id === write.target)
+  const replacedOccurrence =
+    write.action === 'updateLesson' &&
+    'scope' in write.payload &&
+    write.payload.scope === 'following'
+  return (
+    receipt.action === write.action &&
+    (replacedOccurrence || !write.target || receipt.result_id === write.target)
+  )
 }
 
 export function useSave() {
@@ -70,8 +77,23 @@ export function useSave() {
   const [separate, setSeparate] = useState(false)
   const unresolved = useRef<Submission | null>(null)
   function refresh(write: Write) {
+    const calendar = ['lessons', 'lesson', 'paid', 'due']
+    const removed =
+      write.action === 'changeStudentStatus' &&
+      'action' in write.payload &&
+      write.payload.action === 'delete'
     const areas =
-      write.action === 'createStudent' ? ['students'] : ['lessons', 'lesson', 'paid', 'due']
+      write.action === 'createStudent' || removed
+        ? ['students']
+        : ['updateStudent', 'changeStudentStatus'].includes(write.action)
+          ? ['students', 'student', ...calendar]
+          : calendar
+    if (removed) {
+      cache.removeQueries({
+        queryKey: ['workspace', 'student', profile.id, write.target],
+        exact: true,
+      })
+    }
     return cache.invalidateQueries({
       predicate: ({ queryKey: [root, area, id] }) =>
         root === 'workspace' && id === profile.id && areas.includes(String(area)),

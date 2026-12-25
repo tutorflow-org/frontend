@@ -16,6 +16,15 @@ const slot: Lesson = {
   series_id: null,
   series_index: null,
   series_timezone: null,
+  series_date: null,
+  series_days: null,
+  series_until: null,
+  series_start_time: null,
+  series_duration: null,
+  series_price: null,
+  is_exception: false,
+  student_archived: false,
+  version: 'a'.repeat(64),
   paid_on: null,
   payment_version: null,
 }
@@ -89,6 +98,35 @@ it('PATCH отличает изменённое поле от равного м�
   expect(lessonPatch(slot, { ...initial, price: 0 }, 'following', [])).toEqual({
     scope: 'following',
     price: 0,
+    confirmed_overlaps: [],
+  })
+})
+
+it('BR-061 · правка повторов сравнивается с графиком, а не с перенесённым и оплаченным уроком', () => {
+  const moved = {
+    ...slot,
+    series_id: 'series',
+    series_date: '2026-12-24',
+    series_timezone: 'Asia/Krasnoyarsk',
+    series_start_time: '18:00',
+    series_price: 1500,
+    series_duration: 90,
+    series_days: [2, 4],
+    is_exception: true,
+    paid_on: '2026-12-01',
+  }
+  const input = { starts_at: '2026-12-24T11:00:00Z', duration: 90, price: 1500 }
+  const weekly = { days: [2, 4], timezone: 'Asia/Krasnoyarsk', until: null }
+  expect(lessonPatch(moved, input, 'following', [], weekly)).toBeNull()
+  expect(lessonPatch(moved, { ...input, price: 0 }, 'following', [], weekly)).toEqual({
+    scope: 'following',
+    price: 0,
+    confirmed_overlaps: [],
+  })
+  const changed = { ...weekly, days: [4] }
+  expect(lessonPatch(moved, input, 'following', [], changed)).toEqual({
+    scope: 'following',
+    weekly: changed,
     confirmed_overlaps: [],
   })
 })

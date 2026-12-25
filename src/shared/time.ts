@@ -66,7 +66,7 @@ export function intervalZone(start: string, end: string, zone: string) {
   )
   return first === last ? first : zone + ' · ' + first + ' → ' + last
 }
-export function lessonTime(row: Lesson, zone: string) {
+export function lessonTime(row: Pick<Lesson, 'starts_at' | 'ends_at'>, zone: string) {
   const start = timezoneLabel(row.starts_at, zone)
   const end = timezoneLabel(row.ends_at, zone)
   const next = dateOf(row.starts_at, zone) !== dateOf(row.ends_at, zone) ? ' (+1 день)' : ''

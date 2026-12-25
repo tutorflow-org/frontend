@@ -1,3 +1,6 @@
+import { useMemo, useState } from 'react'
+import { StudentActions } from './StudentActions'
+import { NewStudent } from './NewStudent'
 import { LessonRow } from '../schedule/LessonRows'
 import { useQuery } from '@tanstack/react-query'
 import { CalendarPlus } from 'lucide-react'
@@ -7,7 +10,7 @@ import { Avatar, Sheet } from '../../ui/primitives'
 import { cost } from '../../shared/time'
 
 export function StudentCard({ id }: { id: string }) {
-  const { open, close, lessons, profile, api } = useWorkspace()
+  const { open, close, profile, api, now } = useWorkspace()
   const {
     data: student,
     isError,
@@ -17,7 +20,22 @@ export function StudentCard({ id }: { id: string }) {
     queryKey: ['workspace', 'student', profile.id, id],
     queryFn: ({ signal }) => api.student(id, signal),
   })
-  const history = lessons.filter((row) => row.student_id === id)
+  const [editing, edit] = useState(false)
+  const history = useQuery({
+    queryKey: ['workspace', 'lessons', profile.id, id],
+    queryFn: ({ signal }) => api.studentLessons(id, signal),
+    enabled: !!student,
+  })
+  const ordered = useMemo(() => {
+    const past = []
+    const upcoming = []
+    for (const row of history.data ?? []) {
+      if (Date.parse(row.ends_at) <= now) past.push(row)
+      else upcoming.push(row)
+    }
+    return [...upcoming, ...past.reverse()]
+  }, [history.data, now])
+  if (editing && student) return <NewStudent student={student} onBack={() => edit(false)} />
   return (
     <Sheet title="Ученик" id="student-card" close={close}>
       <div className="sheet-body">
@@ -45,16 +63,35 @@ export function StudentCard({ id }: { id: string }) {
                 </>
               )}
             </dl>
-            <button className="btn dark wide" onClick={() => open('new-lesson', { student: id })}>
-              <CalendarPlus />
-              Запланировать занятие
-            </button>
+            {student.archived_at ? (
+              <strong>В архиве</strong>
+            ) : (
+              <>
+                <button className="btn wide" onClick={() => edit(true)}>
+                  Изменить карточку
+                </button>
+                <button
+                  className="btn dark wide"
+                  onClick={() => open('new-lesson', { student: id })}
+                >
+                  <CalendarPlus />
+                  Запланировать занятие
+                </button>
+              </>
+            )}
+            <StudentActions student={student} empty={history.data?.length === 0} />
             <h3>
-              Все занятия <b className="count">{history.length}</b>
+              Все занятия <b className="count">{history.data?.length ?? '…'}</b>
             </h3>
-            {history.length ? (
+            {history.isError ? (
+              <button className="btn" onClick={() => void history.refetch()}>
+                Повторить загрузку занятий
+              </button>
+            ) : !history.data ? (
+              <p>Загружаем занятия…</p>
+            ) : history.data.length ? (
               <div className="compact">
-                {history.map((row) => (
+                {ordered.map((row) => (
                   <LessonRow key={row.id} row={row} showDate />
                 ))}
               </div>

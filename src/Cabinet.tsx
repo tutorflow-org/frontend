@@ -15,10 +15,12 @@ import {
 } from 'lucide-react'
 import { usePanels } from './shared/usePanels'
 import { workspaceApi, type Profile } from './api/client'
-import { productName, browserZone } from './config'
+import { productName, browserZone, detectedZone } from './config'
 import { WorkspaceContext, type Workspace } from './shared/workspace'
 import { dateOf } from './shared/time'
 import { Brand, Avatar } from './ui/primitives'
+import { LessonUndoProvider } from './features/schedule/LessonUndo'
+import { ChooseTimeZone } from './features/accounts/ChooseTimeZone'
 import { Settings } from './features/accounts/Profile'
 import { Home, Tasks } from './features/Home'
 import { Students } from './features/students/Students'
@@ -77,7 +79,7 @@ export default function Cabinet({ profile, signOut }: { profile: Profile; signOu
   const page = pages.find((p) => p.path === location.pathname)
   const Page = page?.page
   const needStudents = Page === Home || Page === Students || panel === 'new-lesson'
-  const needLessons = Page === Home || Page === Students || Page === Tasks || panel === 'student'
+  const needLessons = Page === Home || Page === Students || Page === Tasks
   const [now, setNow] = useState(Date.now)
   const [toast, notify] = useState('')
   const students = useQuery({
@@ -134,53 +136,68 @@ export default function Cabinet({ profile, signOut }: { profile: Profile; signOu
   }
   return (
     <WorkspaceContext.Provider value={w}>
-      <div className="workspace">
-        <Navigation workspace={w} />
-        <main className="wrap main" data-ui={page?.path.slice(1) || 'home'}>
-          {pending ? (
-            <div className="empty" role="status">
-              Загружаем кабинет…
-            </div>
-          ) : failed ? (
-            <div className="empty" role="alert">
-              Не удалось загрузить данные.
-              <button className="btn" onClick={retry}>
-                Повторить
-              </button>
-            </div>
-          ) : Page ? (
-            <Page />
-          ) : (
-            <div className="empty">
-              Страница не найдена
-              <Link className="link" to="/">
-                На главную
-              </Link>
-            </div>
-          )}
-        </main>
-      </div>
-      {((!pending && !failed) ||
-        panel === 'settings' ||
-        panel === 'new-student' ||
-        panel === 'lesson') && (
-        <>
-          {panel === 'student' && id && <StudentCard key={id} id={id} />}
-          {panel === 'new-student' && <NewStudent key={instance} />}
-          {panel === 'lesson' && <LessonPanel key={instance} id={id} overlay={overlay} />}
-          {panel === 'new-lesson' && <LessonForm key={instance} />}
-          {panel === 'settings' && <Settings />}
-        </>
-      )}
-      {toast && (
-        <div role="status" className="toast">
-          <Check size={18} />
-          {toast}
-          <button aria-label="Скрыть" onClick={() => notify('')}>
-            <X size={16} />
-          </button>
+      <LessonUndoProvider>
+        <div className="workspace">
+          <Navigation workspace={w} />
+          <main className="wrap main" data-ui={page?.path.slice(1) || 'home'}>
+            {!profile.timezone && !detectedZone && (
+              <div className="notice">
+                Время указано в UTC.{' '}
+                <button className="link" onClick={() => open('settings')}>
+                  Выбрать город
+                </button>
+              </div>
+            )}
+            {pending ? (
+              <div className="empty" role="status">
+                Загружаем кабинет…
+              </div>
+            ) : failed ? (
+              <div className="empty" role="alert">
+                Не удалось загрузить данные.
+                <button className="btn" onClick={retry}>
+                  Повторить
+                </button>
+              </div>
+            ) : Page ? (
+              <Page />
+            ) : (
+              <div className="empty">
+                Страница не найдена
+                <Link className="link" to="/">
+                  На главную
+                </Link>
+              </div>
+            )}
+          </main>
         </div>
-      )}
+        {((!pending && !failed) ||
+          panel === 'settings' ||
+          panel === 'new-student' ||
+          panel === 'lesson') && (
+          <>
+            {panel === 'student' && id && <StudentCard key={id} id={id} />}
+            {panel === 'new-student' && <NewStudent key={instance} />}
+            {panel === 'lesson' && <LessonPanel key={instance} id={id} overlay={overlay} />}
+            {panel === 'new-lesson' &&
+              (profile.timezone || detectedZone ? (
+                <LessonForm key={instance} />
+              ) : (
+                <ChooseTimeZone />
+              ))}
+            {panel === 'settings' && <Settings />}
+          </>
+        )}
+        {toast && (
+          <div role="status" className="toast">
+            <Check size={18} />
+            {toast}
+            <button aria-label="Скрыть" onClick={() => notify('')}>
+              <X size={16} />
+            </button>
+          </div>
+        )}
+      </LessonUndoProvider>
     </WorkspaceContext.Provider>
   )
 }

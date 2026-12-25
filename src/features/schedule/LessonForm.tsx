@@ -1,11 +1,15 @@
 import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { useSearchParams } from 'react-router'
-import { Plus, AlertTriangle } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import type { Conflict, Lesson } from '../../api/client'
 import { Avatar, Notice, Sheet, useEditorExit } from '../../ui/primitives'
-import { clock, cost, dateOf, localStart, minutes, pretty, timezoneLabel } from '../../shared/time'
+import { clock, cost, dateOf, day, localStart, minutes, timezoneLabel } from '../../shared/time'
 import { lessonPatch } from './lessonPatch'
+import { weeklyRange, weekdays } from './weekly'
+import { ConflictNotice, confirmSlots } from './ConflictNotice'
+import { WeeklyPreview, previewInterval } from './WeeklyPreview'
+import { useRemovalPreview } from './LessonRemoval'
 import { useSave } from '../../shared/useCommand'
 import { useWorkspace } from '../../shared/workspace'
 import { NewStudent } from '../students/NewStudent'
@@ -18,8 +22,17 @@ type Fields = {
   price: string
   weekly: boolean
   until: string
-  scope: 'one' | 'following'
+  days: number[] | null
 }
+function validDate(value: string | null) {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return ''
+  try {
+    return day(value).toString()
+  } catch {
+    return ''
+  }
+}
+
 function resolveStart(form: Fields, zone: string, row?: Lesson) {
   if (!form.date || !form.start) return
   if (row && form.date === dateOf(row.starts_at, zone) && form.start === clock(row.starts_at, zone))
@@ -31,10 +44,24 @@ function resolveStart(form: Fields, zone: string, row?: Lesson) {
   }
 }
 
-export function LessonForm({ row: current, onBack }: { row?: Lesson; onBack?: () => void }) {
+export function LessonForm({
+  row: current,
+  scope = 'one',
+  onBack,
+}: {
+  row?: Lesson
+  scope?: 'one' | 'following'
+  onBack?: () => void
+}) {
   const [param] = useSearchParams()
-  const { students, api, zone: currentZone, now, notify, close } = useWorkspace()
-  const [{ row, zone }] = useState(() => ({ row: current, zone: currentZone }))
+  const { students, api, zone: currentZone, now, notify, close, open } = useWorkspace()
+  const following = scope === 'following'
+  const [{ row, zone }] = useState(() => ({
+    row: current,
+    zone: following ? (current?.series_timezone ?? currentZone) : currentZone,
+  }))
+  const series = following ? row : undefined
+  const preview = useRemovalPreview(series, 'finish', 'following')
   const today = dateOf(new Date(now).toISOString(), zone)
   const [creating, addStudent] = useState(false)
   const [issue, setIssue] = useState('')
@@ -48,18 +75,34 @@ export function LessonForm({ row: current, onBack }: { row?: Lesson; onBack?: ()
   } = useForm<Fields>({
     defaultValues: {
       student: row?.student_id || param.get('student') || '',
-      date: row ? dateOf(row.starts_at, zone) : param.get('date') || '',
-      start: row ? clock(row.starts_at, zone) : param.get('start') || '',
-      duration: row ? String(minutes(row)) : '',
-      price: row ? String(row.price) : '',
-      weekly: false,
-      until: '',
-      scope: 'one',
+      date: row
+        ? (series?.series_date ?? dateOf(row.starts_at, zone))
+        : validDate(param.get('date')),
+      start: row
+        ? (series?.series_start_time ?? clock(row.starts_at, zone))
+        : param.get('start') || '',
+      duration: row ? String(series?.series_duration ?? minutes(row)) : '',
+      price: row ? String(series?.series_price ?? row.price) : '',
+      weekly: following,
+      until: series?.series_until ?? '',
+      days: series?.series_days ?? null,
     },
   })
   const cmd = useSave()
   const values = useWatch({ control, compute: (fields: Fields) => fields })
-  const selectedStart = resolveStart(values, zone, row)
+  const startDate = validDate(values.date)
+  const days = values.days ?? (startDate ? [day(startDate).dayOfWeek] : [])
+  const range = values.weekly ? weeklyRange(startDate, days, validDate(values.until)) : null
+  const selectedStart = resolveStart({ ...values, date: range?.first ?? values.date }, zone, row)
+  const interval = selectedStart && previewInterval(selectedStart, values.duration, zone)
+  function toggleDay(weekday: number) {
+    cmd.clear()
+    setIssue('')
+    const selection = days.includes(weekday)
+      ? days.filter((d) => d !== weekday)
+      : [...days, weekday].sort((a, b) => a - b)
+    setValue('days', selection, { shouldDirty: true })
+  }
   const student = students.find((s) => s.id === values.student)
   const options = Array.from(
     new Set([45, 60, 90, student?.duration].filter((n): n is number => !!n)),
@@ -76,7 +119,7 @@ export function LessonForm({ row: current, onBack }: { row?: Lesson; onBack?: ()
     set('price', '')
     set('duration', '')
   }
-  function done() {
+  function done(result: { id: string }) {
     reset()
     notify(
       row
@@ -86,9 +129,16 @@ export function LessonForm({ row: current, onBack }: { row?: Lesson; onBack?: ()
           : 'Занятие запланировано',
     )
     exit.saved()
+    if (series && series.id !== result.id) open('lesson', { id: result.id }, true)
   }
   function submit(form: Fields, confirmed: Conflict[] = []) {
     setIssue('')
+    if (series && (!preview.data || preview.isFetching || preview.isError)) return
+    if (form.weekly && !range) {
+      setIssue('Выберите хотя бы один день в указанном периоде.')
+      return
+    }
+    const weekly = form.weekly ? { timezone: zone, until: form.until || null, days } : undefined
     const starts_at = resolveStart(form, zone, row)
     if (!starts_at) {
       setIssue('Такого местного времени нет или оно неоднозначно. Выберите другое время.')
@@ -97,7 +147,7 @@ export function LessonForm({ row: current, onBack }: { row?: Lesson; onBack?: ()
     const duration = Number(form.duration),
       price = Number(form.price)
     if (row) {
-      const changes = lessonPatch(row, { starts_at, duration, price }, form.scope, confirmed)
+      const changes = lessonPatch(row, { starts_at, duration, price }, scope, confirmed, weekly)
       if (!changes) {
         exit.saved()
         return
@@ -111,7 +161,7 @@ export function LessonForm({ row: current, onBack }: { row?: Lesson; onBack?: ()
           duration,
           price,
           confirmed_overlaps: confirmed,
-          weekly: form.weekly ? { until: form.until, timezone: zone } : null,
+          weekly: weekly ?? null,
         }),
         done,
       )
@@ -129,7 +179,7 @@ export function LessonForm({ row: current, onBack }: { row?: Lesson; onBack?: ()
     )
   return (
     <Sheet
-      title={row ? 'Изменить занятие' : 'Запланировать занятие'}
+      title={following ? 'Изменить повторы' : row ? 'Изменить занятие' : 'Запланировать занятие'}
       id="lesson-editor"
       close={finish}
       isLeaving={exit.isLeaving}
@@ -141,7 +191,7 @@ export function LessonForm({ row: current, onBack }: { row?: Lesson; onBack?: ()
           cmd.clear()
           setIssue('')
         }}
-        onSubmit={handleSubmit((v) => submit(v, conflicts))}
+        onSubmit={handleSubmit((v) => submit(v, confirmSlots(conflicts)))}
       >
         <fieldset className="form-fields" disabled={cmd.pending}>
           {row ? (
@@ -177,11 +227,13 @@ export function LessonForm({ row: current, onBack }: { row?: Lesson; onBack?: ()
           )}
           <div className="pair">
             <label>
-              Дата
+              {following ? 'Начиная с' : 'Дата'}
               <input
                 type="date"
                 required
-                min={values.weekly ? today : undefined}
+                max="9999-12-31"
+                readOnly={following}
+                min={values.weekly && !row ? today : undefined}
                 {...register('date')}
               />
             </label>
@@ -260,52 +312,85 @@ export function LessonForm({ row: current, onBack }: { row?: Lesson; onBack?: ()
                 .join(' · ')}
             </small>
           )}
+          {interval && (
+            <small className="hint" data-ui="lesson-interval">
+              {interval}
+            </small>
+          )}
           {!row && (
+            <label className="check">
+              <input type="checkbox" {...register('weekly')} />
+              Повторять каждую неделю
+            </label>
+          )}
+          {values.weekly && (
             <>
-              <label className="check">
-                <input type="checkbox" {...register('weekly')} />
-                Повторять каждую неделю
+              <div role="group" aria-label="Дни недели" className="weekly-days">
+                {weekdays.map((label, index) => (
+                  <button
+                    type="button"
+                    className="chip"
+                    key={label}
+                    aria-pressed={days.includes(index + 1)}
+                    onClick={() => toggleDay(index + 1)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <label>
+                До какой даты включительно
+                <input
+                  type="date"
+                  max="9999-12-31"
+                  min={values.date || today}
+                  {...register('until')}
+                />
               </label>
-              {values.weekly && (
-                <label>
-                  До какой даты включительно
-                  <input type="date" required min={values.date || today} {...register('until')} />
-                </label>
+              <div className="snug">
+                {values.until ? (
+                  <button
+                    type="button"
+                    className="link"
+                    onClick={() => {
+                      setValue('until', '', { shouldDirty: true })
+                      cmd.clear()
+                      setIssue('')
+                    }}
+                  >
+                    Убрать дату окончания
+                  </button>
+                ) : (
+                  <small>Без даты окончания</small>
+                )}
+              </div>
+              <WeeklyPreview
+                days={days}
+                range={range}
+                start={values.start}
+                zone={zone}
+                localZone={currentZone}
+                instant={selectedStart}
+                row={series}
+                preview={preview.data}
+                until={values.until}
+              />
+              {series && preview.isFetching && (
+                <small role="status">Проверяем переносы и оплаты…</small>
+              )}
+              {series && preview.isError && (
+                <div role="alert">
+                  Не удалось проверить переносы и оплаты.
+                  <button type="button" className="btn" onClick={() => void preview.refetch()}>
+                    Повторить
+                  </button>
+                </div>
               )}
             </>
           )}
-          {row?.series_id && (
-            <label>
-              Изменить
-              <select {...register('scope')}>
-                <option value="one">Только это занятие</option>
-                <option value="following">Это и последующие</option>
-              </select>
-            </label>
-          )}
-          {values.scope === 'following' && (
-            <small>
-              Прошедшие, проведённые и отменённые занятия останутся без изменений. Для оплаченных
-              сохранится цена.
-            </small>
-          )}
         </fieldset>
         {conflicts.length ? (
-          <div className="warning" role="alert">
-            <strong>
-              <AlertTriangle size={17} />
-              Пересечение в расписании
-            </strong>
-            <ul>
-              {conflicts.map((c) => (
-                <li key={c.id}>
-                  {pretty(dateOf(c.starts_at, zone))}, {clock(c.starts_at, zone)}–
-                  {clock(c.ends_at, zone)}
-                </li>
-              ))}
-            </ul>
-            Измените время или подтвердите сохранение.
-          </div>
+          <ConflictNotice conflicts={conflicts} zone={zone} />
         ) : (
           <Notice error={cmd.error} retryOriginal={cmd.retryOriginal} />
         )}
@@ -315,7 +400,14 @@ export function LessonForm({ row: current, onBack }: { row?: Lesson; onBack?: ()
           </div>
         )}
         <div className="actions">
-          <button type="submit" data-ui="save-lesson" className="btn dark" disabled={cmd.pending}>
+          <button
+            type="submit"
+            data-ui="save-lesson"
+            className="btn dark"
+            disabled={
+              cmd.pending || (following && (!preview.data || preview.isFetching || preview.isError))
+            }
+          >
             {cmd.separate && !conflicts.length
               ? 'Запланировать отдельно'
               : conflicts.length

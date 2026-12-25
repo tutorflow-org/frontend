@@ -1,3 +1,5 @@
+import { useQuery } from '@tanstack/react-query'
+import { useSearchParams } from 'react-router'
 import { useMemo, useState } from 'react'
 import type { Lesson } from '../../api/client'
 import { Search, ChevronRight, Plus } from 'lucide-react'
@@ -6,7 +8,15 @@ import { Avatar, Empty, Heading } from '../../ui/primitives'
 import { clock, cost, dateOf, relativeDay } from '../../shared/time'
 
 export function Students() {
-  const { students, lessons, now, today, zone, open } = useWorkspace()
+  const { students: active, lessons, now, today, zone, open, api, profile } = useWorkspace()
+  const [params, setParams] = useSearchParams()
+  const archived = params.get('view') === 'archive'
+  const archive = useQuery({
+    queryKey: ['workspace', 'students', profile.id, 'archive'],
+    queryFn: ({ signal }) => api.students(signal, true),
+    enabled: archived,
+  })
+  const students = archived ? (archive.data ?? []) : active
   const [search, filter] = useState('')
   const rows = students.filter((s) => s.name.toLowerCase().includes(search.trim().toLowerCase()))
   const upcoming = useMemo(() => {
@@ -43,9 +53,41 @@ export function Students() {
               onChange={(e) => filter(e.target.value)}
             />
           </label>
-          <span>Всего: {students.length}</span>
+          <div className="chips" role="group" aria-label="Список учеников">
+            <button
+              className="chip"
+              aria-pressed={!archived}
+              onClick={() => {
+                filter('')
+                void setParams({})
+              }}
+            >
+              Активные
+            </button>
+            <button
+              className="chip"
+              aria-pressed={archived}
+              onClick={() => {
+                filter('')
+                void setParams({ view: 'archive' })
+              }}
+            >
+              Архив
+            </button>
+          </div>
         </div>
-        {rows.length ? (
+        {archived && archive.isLoadingError ? (
+          <Empty
+            title="Не удалось загрузить архив"
+            action={
+              <button className="btn" onClick={() => void archive.refetch()}>
+                Повторить
+              </button>
+            }
+          />
+        ) : archived && archive.isPending ? (
+          <p role="status">Загружаем архив…</p>
+        ) : rows.length ? (
           <>
             <div className="student-grid table-head">
               <span>Ученик</span>
@@ -72,7 +114,9 @@ export function Students() {
                       ? relativeDay(dateOf(next.starts_at, zone), today) +
                         ', ' +
                         clock(next.starts_at, zone)
-                      : 'Нет занятий'}
+                      : archived
+                        ? 'В архиве'
+                        : 'Нет занятий'}
                   </span>
                   <span>{student.duration ? student.duration + ' мин' : '—'}</span>
                   <span>{cost(student.price)}</span>
@@ -83,11 +127,15 @@ export function Students() {
           </>
         ) : (
           <Empty
-            title={students.length ? 'Такого имени нет' : 'Пока нет учеников'}
+            title={
+              students.length ? 'Такого имени нет' : archived ? 'Архив пуст' : 'Пока нет учеников'
+            }
             action={
-              <button className="btn" onClick={add}>
-                Добавить ученика
-              </button>
+              !archived && (
+                <button className="btn" onClick={add}>
+                  Добавить ученика
+                </button>
+              )
             }
           />
         )}

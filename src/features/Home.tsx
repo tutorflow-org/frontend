@@ -4,7 +4,17 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { Plus, ArrowUpRight, ArrowRight, ArrowLeft, CheckCheck } from 'lucide-react'
 import { useWorkspace } from '../shared/workspace'
-import { attention, cap, clock, pretty, relativeDay, isLive, sameDate, shift } from '../shared/time'
+import {
+  attention,
+  cap,
+  clock,
+  dateOf,
+  pretty,
+  relativeDay,
+  isLive,
+  sameDate,
+  shift,
+} from '../shared/time'
 import { Empty, Heading } from '../ui/primitives'
 
 export function Home() {
@@ -20,6 +30,14 @@ export function Home() {
         (sameDate(row, date, zone) || (date === today && isLive(row, now))),
     ),
   )
+  const following = daily.every((rows) => rows.length === 0)
+    ? lessons
+        .filter((row) => row.status === 'planned' && dateOf(row.starts_at, zone) > shift(today, 2))
+        .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))[0]
+    : undefined
+  const starts = daily.map((rows, index) =>
+    rows.filter((row) => sameDate(row, days[index] ?? today, zone)),
+  )
   const chosen = daily[offset] ?? []
   const hour = Number(clock(new Date(now).toISOString(), zone).slice(0, 2))
   const greeting =
@@ -28,6 +46,7 @@ export function Home() {
   const remaining = chosen.filter(
     (item) => item.status === 'planned' && Date.parse(item.ends_at) > now,
   )
+  const leftToday = remaining.filter((row) => sameDate(row, today, zone)).length
   const first = Math.max(0, chosen.length - 5)
   const from = Math.min(first, remaining[0] ? chosen.indexOf(remaining[0]) : first)
   const shown = chosen.slice(from, from + 5)
@@ -67,7 +86,7 @@ export function Home() {
                   </strong>
                   <small>{pretty(date)}</small>
                 </span>
-                <b>{daily[i]?.length ?? 0}</b>
+                <b>{starts[i]?.length ?? 0}</b>
               </button>
             ))}
           </div>
@@ -76,7 +95,9 @@ export function Home() {
               <div className="agenda-caption">
                 <span>
                   {offset === 0
-                    ? 'Осталось ' + remaining.length + ' из ' + chosen.length
+                    ? starts[0]?.length
+                      ? 'Осталось ' + leftToday + ' из ' + starts[0].length
+                      : 'Занятие со вчера'
                     : 'Всего занятий — ' + chosen.length}
                 </span>
                 {chosen.length > 5 && (
@@ -108,6 +129,21 @@ export function Home() {
                 </button>
               }
             />
+          )}
+          {following && (
+            <Link
+              className="all-tasks"
+              to={'/schedule?view=day&day=' + dateOf(following.starts_at, zone)}
+            >
+              Следующее занятие ·{' '}
+              {pretty(dateOf(following.starts_at, zone), {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+              })}
+              , {clock(following.starts_at, zone)}
+              <ArrowRight size={17} />
+            </Link>
           )}
         </section>
         <section className="card attention" data-ui="attention">
