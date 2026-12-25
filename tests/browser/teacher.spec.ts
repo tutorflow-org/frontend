@@ -28,7 +28,7 @@ async function registrationCode(id: string) {
   return code!
 }
 
-async function openWorkspace(page: Page) {
+async function openWorkspace(page: Page, slot?: { timezone: string; start: string }) {
   const post = async (path: string, data: object) => {
     const response = await page.request.post('/api/' + path, {
       headers: { 'Idempotency-Key': randomUUID(), Origin: 'http://127.0.0.1:5173' },
@@ -49,14 +49,14 @@ async function openWorkspace(page: Page) {
   })
   const profile = await page.request.patch('/api/me/profile', {
     headers: { Origin: 'http://127.0.0.1:5173' },
-    data: { name: 'Инна Комарова', timezone: 'Asia/Krasnoyarsk' },
+    data: { name: 'Инна Комарова', timezone: slot?.timezone ?? 'Asia/Krasnoyarsk' },
   })
   await expect(profile).toBeOK()
   const { id } = await post('students', { name: 'Анна Орлова' })
   const today = await page.evaluate(() => new Date().toLocaleDateString('sv-SE'))
   await post('lessons', {
     student_id: id,
-    starts_at: today + 'T12:00:00+07:00',
+    starts_at: slot?.start ?? today + 'T12:00:00+07:00',
     duration: 60,
     price: 1800,
   })
@@ -164,4 +164,27 @@ test('предупреждение о пересечении сохраняет 
   await page.locator('[name="start"]').fill('05:30')
   await expect(page.getByRole('alert')).toHaveCount(0)
   await expect(button(page, 'Запланировать')).toBeVisible()
+})
+
+test('правка цены сохраняет выбранное второе 02:30 в ночь перевода часов', async ({ page }) => {
+  await openWorkspace(page, { timezone: 'Europe/Berlin', start: '2027-10-31T02:30:00+01:00' })
+  await page.goto('/schedule?day=2027-10-31&view=list')
+  await page.locator('[data-ui="lesson-row"]').click()
+  await button(page, 'Изменить').click()
+  await expect(page.locator('[name="start"]')).toHaveValue('02:30')
+  await expect(page.getByText('Начало · UTC+1', { exact: true })).toBeVisible()
+  await page.locator('[name="price"]').fill('2100')
+  const saved = page.waitForResponse(
+    (r) => r.request().method() === 'PATCH' && r.url().includes('/api/lessons/'),
+  )
+  await button(page, 'Сохранить').click()
+  const response = await saved
+  expect(response.status()).toBe(200)
+  expect(response.request().postDataJSON()).toEqual({
+    scope: 'one',
+    price: 2100,
+    confirmed_overlaps: [],
+  })
+  const lessons = await page.request.get('/api/lessons')
+  expect(await lessons.json()).toMatchObject([{ starts_at: '2027-10-31T01:30:00Z', price: 2100 }])
 })

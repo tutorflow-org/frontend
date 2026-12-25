@@ -458,12 +458,15 @@ export interface components {
         };
         /** LessonUpdate */
         LessonUpdate: {
-            /** Starts At */
-            starts_at?: string | null;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at?: string;
             /** Duration */
-            duration?: number | null;
+            duration?: number;
             /** Price */
-            price?: number | null;
+            price?: number;
             /**
              * Scope
              * @default one
@@ -472,7 +475,19 @@ export interface components {
             scope: "one" | "following";
             /** Confirmed Overlaps */
             confirmed_overlaps?: components["schemas"]["Confirmation"][];
-        };
+        } & ({
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+        } | {
+            /** Duration */
+            duration: number;
+        } | {
+            /** Price */
+            price: number;
+        });
         /** PaymentConfirmation */
         PaymentConfirmation: {
             /**

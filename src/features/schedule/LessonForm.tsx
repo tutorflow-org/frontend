@@ -18,6 +18,24 @@ type Fields = {
   until: string
   scope: 'one' | 'following'
 }
+function resolveStart(form: Fields, zone: string, row?: Lesson) {
+  if (!form.date || !form.start) return
+  if (row && form.date === dateOf(row.starts_at, zone) && form.start === clock(row.starts_at, zone))
+    return row.starts_at
+  try {
+    return localStart(form.date, form.start, zone)
+  } catch (error) {
+    if (!(error instanceof RangeError)) throw error
+  }
+}
+
+function hasEdits(patch: Partial<Models['LessonUpdate']>): patch is Models['LessonUpdate'] {
+  return (
+    patch.scope !== undefined &&
+    (patch.starts_at !== undefined || patch.duration !== undefined || patch.price !== undefined)
+  )
+}
+
 export function LessonForm({ row, onBack }: { row?: Lesson; onBack?: () => void }) {
   const [param] = useSearchParams()
   const { students, zone, now, today, notify, close, saved } = useWorkspace()
@@ -44,6 +62,7 @@ export function LessonForm({ row, onBack }: { row?: Lesson; onBack?: () => void 
   })
   const cmd = useCommand()
   const values = watch()
+  const selectedStart = resolveStart(values, zone, row)
   const student = students.find((s) => s.id === values.student)
   const options = Array.from(
     new Set([45, 60, 90, student?.duration].filter((n): n is number => !!n)),
@@ -73,21 +92,22 @@ export function LessonForm({ row, onBack }: { row?: Lesson; onBack?: () => void 
   }
   function submit(form: Fields, confirmed: Conflict[] = []) {
     setIssue('')
-    let starts_at: string
-    try {
-      starts_at = localStart(form.date, form.start, zone)
-    } catch {
+    const starts_at = resolveStart(form, zone, row)
+    if (!starts_at) {
       setIssue('Такого местного времени нет или оно неоднозначно. Выберите другое время.')
       return
     }
     const duration = Number(form.duration),
       price = Number(form.price)
     if (row) {
-      const changes: Models['LessonUpdate'] = { scope: form.scope, confirmed_overlaps: confirmed }
+      const changes: Partial<Models['LessonUpdate']> = {
+        scope: form.scope,
+        confirmed_overlaps: confirmed,
+      }
       if (Date.parse(row.starts_at) !== Date.parse(starts_at)) changes.starts_at = starts_at
       if (minutes(row) !== duration) changes.duration = duration
       if (row.price !== price) changes.price = price
-      if (Object.keys(changes).length === 2) {
+      if (!hasEdits(changes)) {
         finish()
         return
       }
@@ -177,7 +197,7 @@ export function LessonForm({ row, onBack }: { row?: Lesson; onBack?: () => void 
             />
           </label>
           <label>
-            Начало · {timezoneLabel(new Date(now).toISOString(), zone)}
+            Начало · {timezoneLabel(selectedStart ?? new Date(now).toISOString(), zone)}
             <input type="time" required {...register('start')} />
           </label>
         </div>
