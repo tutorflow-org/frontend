@@ -1,16 +1,21 @@
 import { LessonRow } from '../schedule/LessonRows'
 import { useQuery } from '@tanstack/react-query'
 import { CalendarPlus } from 'lucide-react'
-import { api } from '../../api/client'
+import { Failure } from '../../api/client'
 import { useWorkspace } from '../../shared/workspace'
 import { Avatar, Sheet } from '../../ui/primitives'
 import { cost } from '../../shared/time'
 
 export function StudentCard({ id }: { id: string }) {
-  const { open, close, lessons, profile } = useWorkspace()
-  const { data: student, isError } = useQuery({
+  const { open, close, lessons, profile, api } = useWorkspace()
+  const {
+    data: student,
+    isError,
+    error,
+    refetch,
+  } = useQuery({
     queryKey: ['workspace', 'student', profile.id, id],
-    queryFn: () => api.student(id),
+    queryFn: ({ signal }) => api.student(id, signal),
   })
   const history = lessons.filter((row) => row.student_id === id)
   return (
@@ -57,8 +62,19 @@ export function StudentCard({ id }: { id: string }) {
               <p>Занятий пока нет</p>
             )}
           </>
+        ) : isError ? (
+          error instanceof Failure && [403, 404, 422].includes(error.status) ? (
+            <p>Карточка недоступна</p>
+          ) : (
+            <div role="alert">
+              Не удалось загрузить ученика{' '}
+              <button className="btn" onClick={() => void refetch()}>
+                Повторить
+              </button>
+            </div>
+          )
         ) : (
-          <p>{isError ? 'Карточка недоступна' : 'Загружаем…'}</p>
+          <p>Загружаем…</p>
         )}
       </div>
     </Sheet>

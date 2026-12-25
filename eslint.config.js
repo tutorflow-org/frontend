@@ -8,6 +8,6 @@ export default ts.config(
   {
     files: ['**/*.{tsx,ts}'],
     plugins: { 'react-hooks': hooks },
-    rules: { 'react-hooks/rules-of-hooks': 'error', 'react-hooks/exhaustive-deps': 'error' },
+    rules: { ...hooks.configs.recommended.rules, 'react-hooks/exhaustive-deps': 'error' },
   },
 )

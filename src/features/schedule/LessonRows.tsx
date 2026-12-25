@@ -28,7 +28,12 @@ export function LessonRow({ row, showDate = false }: { row: Lesson; showDate?: b
         <strong>{row.student_name}</strong>
         <small>
           {showDate && relativeDay(dateOf(row.starts_at, zone), today) + ' · '}
-          {minutes(row)} мин{row.series_id ? ' · Каждую неделю' : ''}
+          {minutes(row)} мин
+          {dateOf(row.starts_at, zone) !== dateOf(row.ends_at, zone) &&
+            (dateOf(row.starts_at, zone) < today && isLive(row, now)
+              ? ' · со вчера'
+              : ' · до следующего дня')}
+          {row.series_id ? ' · Каждую неделю' : ''}
         </small>
       </span>
       <span className={'status ' + row.status}>

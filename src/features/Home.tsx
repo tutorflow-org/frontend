@@ -1,20 +1,26 @@
 import { LessonRow, TaskRow } from './schedule/LessonRows'
-import { useState } from 'react'
+import { groupLessons } from '../shared/calendar'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { Plus, ArrowUpRight, ArrowRight, ArrowLeft, CheckCheck } from 'lucide-react'
 import { useWorkspace } from '../shared/workspace'
-import { attention, cap, clock, pretty, relativeDay, sameDate, shift } from '../shared/time'
+import { attention, cap, clock, pretty, relativeDay, isLive, sameDate, shift } from '../shared/time'
 import { Empty, Heading } from '../ui/primitives'
 
 export function Home() {
   const { today, lessons, zone, now, open, profile, students } = useWorkspace()
   const [offset, setOffset] = useState(0)
   const tasks = attention(lessons, now)
-  const days = [0, 1, 2].map((n) => shift(today, n))
+  const days = useMemo(() => [today, shift(today, 1), shift(today, 2)], [today])
+  const grouped = useMemo(() => groupLessons(lessons, days, zone, true), [lessons, days, zone])
   const daily = days.map((date) =>
-    lessons.filter((item) => item.status !== 'cancelled' && sameDate(item, date, zone)),
+    (grouped.get(date) ?? []).filter(
+      (row) =>
+        row.status !== 'cancelled' &&
+        (sameDate(row, date, zone) || (date === today && isLive(row, now))),
+    ),
   )
-  const chosen = daily[offset]
+  const chosen = daily[offset] ?? []
   const hour = Number(clock(new Date(now).toISOString(), zone).slice(0, 2))
   const greeting =
     hour < 5 || hour >= 18 ? 'Добрый вечер' : hour < 12 ? 'Доброе утро' : 'Добрый день'
@@ -23,9 +29,9 @@ export function Home() {
     (item) => item.status === 'planned' && Date.parse(item.ends_at) > now,
   )
   const first = Math.max(0, chosen.length - 5)
-  const from = Math.min(first, Math.max(0, chosen.indexOf(remaining[0])))
+  const from = Math.min(first, remaining[0] ? chosen.indexOf(remaining[0]) : first)
   const shown = chosen.slice(from, from + 5)
-  const to = '/schedule?day=' + days[offset]
+  const to = '/schedule?day=' + (days[offset] ?? today)
   return (
     <>
       <Heading
@@ -61,7 +67,7 @@ export function Home() {
                   </strong>
                   <small>{pretty(date)}</small>
                 </span>
-                <b>{daily[i].length}</b>
+                <b>{daily[i]?.length ?? 0}</b>
               </button>
             ))}
           </div>
@@ -93,7 +99,7 @@ export function Home() {
                   className="btn"
                   onClick={() =>
                     students.length
-                      ? open('new-lesson', { date: days[offset] })
+                      ? open('new-lesson', { date: days[offset] ?? today })
                       : open('new-student')
                   }
                 >

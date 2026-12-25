@@ -1,26 +1,28 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronRight, ChevronLeft } from 'lucide-react'
-import { api } from '../api/client'
 import { Avatar, Empty, Heading } from '../ui/primitives'
 import { useWorkspace } from '../shared/workspace'
 import { cap, dateOf, money, monthStep, pretty } from '../shared/time'
 
 export function Finance() {
-  const { profile, zone, open, today } = useWorkspace()
+  const { api, profile, zone, open, today } = useWorkspace()
   const [month, selectMonth] = useState(today.slice(0, 7) + '-01')
   const [paid, select] = useState(true)
   const [offset, setOffset] = useState(0)
   const income = useQuery({
     queryKey: ['workspace', 'paid', profile.id, month, zone, paid ? offset : 0],
-    queryFn: () => api.ledger(true, month.slice(0, 7), zone, paid ? offset : 0),
+    queryFn: ({ signal }) => api.ledger(true, month.slice(0, 7), zone, paid ? offset : 0, signal),
   })
   const due = useQuery({
     queryKey: ['workspace', 'due', profile.id, paid ? 0 : offset],
-    queryFn: () => api.ledger(false, '', zone, paid ? 0 : offset),
+    queryFn: ({ signal }) => api.ledger(false, '', zone, paid ? 0 : offset, signal),
   })
   const active = paid ? income : due
   const data = active.data
+  if (data && offset > 0 && offset >= data.count) {
+    setOffset(Math.max(0, Math.floor((data.count - 1) / 50) * 50))
+  }
   function changeMonth(n: number) {
     selectMonth(monthStep(month, n))
     setOffset(0)

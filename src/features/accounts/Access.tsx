@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Eye, EyeOff, ArrowLeft, ArrowRight } from 'lucide-react'
 import { api, type Models } from '../../api/client'
-import { useCommand } from '../../shared/workspace'
+import { useCommand } from '../../shared/useCommand'
+import { announceSession } from './useSession'
 import { Brand, Notice } from '../../ui/primitives'
 import { ProfileForm } from './Profile'
 
@@ -17,24 +18,47 @@ export function Access({ ready, renew = false }: { ready: () => void; renew?: bo
   const [step, setStep] = useState<'login' | 'signup' | 'verify' | 'welcome'>('login')
   const [show, reveal] = useState(false)
   const [registration, setRegistration] = useState<Models['RegistrationView']>()
-  const [wait, setWait] = useState(0)
+  const [welcomeId, setWelcomeId] = useState<string>()
+  const [deadlines, setDeadline] = useState<Record<string, number>>({})
+  const [now, tick] = useState(() => Date.now())
   const { register, handleSubmit, resetField, getValues } = useForm<FormValues>()
   const cmd = useCommand()
   const demo =
     import.meta.env.DEV &&
     import.meta.env.VITE_PREVIEW_EMAIL &&
     import.meta.env.VITE_PREVIEW_PASSWORD
+  const remaining = (action: string) =>
+    Math.max(0, Math.ceil(((deadlines[action] ?? 0) - now) / 1000))
+  const pause = remaining(step)
+  const wait = remaining('resend')
+  const counting = !!(pause || wait)
+  function limit(action: string) {
+    return (seconds: number, receivedAt: number) => {
+      tick(receivedAt)
+      setDeadline((old) => ({ ...old, [action]: receivedAt + seconds * 1000 }))
+    }
+  }
   useEffect(() => {
-    if (!wait) return
-    const id = setTimeout(() => setWait(wait - 1), 1000)
-    return () => clearTimeout(id)
-  }, [wait])
-  const receive = (entry: Models['RegistrationView']) => {
+    if (!counting) return
+    const id = setInterval(() => tick(Date.now()), 500)
+    const update = () => tick(Date.now())
+    document.addEventListener('visibilitychange', update)
+    return () => {
+      clearInterval(id)
+      document.removeEventListener('visibilitychange', update)
+    }
+  }, [counting])
+  function signedIn(session: Models['SessionView']) {
+    announceSession(session.account_id)
+    ready()
+  }
+  function receive(entry: Models['RegistrationView'], receivedAt: number) {
     setRegistration(entry)
-    setWait(entry.retry_after)
+    limit('resend')(entry.retry_after, receivedAt)
     setStep('verify')
   }
   function switchStep(next: 'signup' | 'login') {
+    tick(Date.now())
     cmd.clear()
     reveal(false)
     resetField('password')
@@ -42,13 +66,13 @@ export function Access({ ready, renew = false }: { ready: () => void; renew?: bo
     resetField('code')
     setStep(next)
   }
-  if (step === 'welcome')
+  if (step === 'welcome' && welcomeId)
     return (
       <main className="access">
         <div className="auth-card">
           <Brand />
           <h1>Как к вам обращаться?</h1>
-          <ProfileForm welcome close={ready} />
+          <ProfileForm accountId={welcomeId} welcome close={ready} />
         </div>
       </main>
     )
@@ -72,6 +96,7 @@ export function Access({ ready, renew = false }: { ready: () => void; renew?: bo
           className="stack"
           key={step}
           onSubmit={handleSubmit((form) => {
+            if (pause) return
             if (verify)
               void cmd.run(
                 (key) =>
@@ -79,8 +104,12 @@ export function Access({ ready, renew = false }: { ready: () => void; renew?: bo
                     { registration_id: registration!.registration_id, code: form.code },
                     key,
                   ),
-                () => setStep('welcome'),
-                false,
+                (session) => {
+                  announceSession(session.account_id)
+                  setWelcomeId(session.account_id)
+                  setStep('welcome')
+                },
+                limit('verify'),
               )
             else if (signup)
               void cmd.run(
@@ -94,7 +123,7 @@ export function Access({ ready, renew = false }: { ready: () => void; renew?: bo
                     key,
                   ),
                 receive,
-                false,
+                limit('signup'),
               )
             else
               void cmd.run(
@@ -104,8 +133,8 @@ export function Access({ ready, renew = false }: { ready: () => void; renew?: bo
                     password: form.password,
                     remember: form.remember,
                   }),
-                ready,
-                false,
+                signedIn,
+                limit('login'),
               )
           })}
         >
@@ -177,8 +206,14 @@ export function Access({ ready, renew = false }: { ready: () => void; renew?: bo
             </>
           )}
           <Notice error={cmd.error} />
-          <button className="btn dark" disabled={cmd.pending}>
-            {verify ? 'Подтвердить почту' : signup ? 'Получить код' : 'Войти'}
+          <button className="btn dark" disabled={cmd.pending || pause > 0}>
+            {pause
+              ? 'Повтор через ' + pause + ' с'
+              : verify
+                ? 'Подтвердить почту'
+                : signup
+                  ? 'Получить код'
+                  : 'Войти'}
             <ArrowRight size={17} />
           </button>
           {verify && (
@@ -190,7 +225,7 @@ export function Access({ ready, renew = false }: { ready: () => void; renew?: bo
                 void cmd.run(
                   (key) => api.resend(registration!.registration_id, key),
                   receive,
-                  false,
+                  limit('resend'),
                 )
               }
             >
@@ -202,7 +237,7 @@ export function Access({ ready, renew = false }: { ready: () => void; renew?: bo
               className="btn"
               type="button"
               data-ui="demo"
-              disabled={cmd.pending}
+              disabled={cmd.pending || pause > 0}
               onClick={() =>
                 void cmd.run(
                   () =>
@@ -211,8 +246,8 @@ export function Access({ ready, renew = false }: { ready: () => void; renew?: bo
                       password: import.meta.env.VITE_PREVIEW_PASSWORD,
                       remember: true,
                     }),
-                  ready,
-                  false,
+                  signedIn,
+                  limit('login'),
                 )
               }
             >
@@ -222,6 +257,7 @@ export function Access({ ready, renew = false }: { ready: () => void; renew?: bo
         </form>
         {!renew && (
           <button
+            disabled={cmd.pending}
             className="link"
             onClick={() => switchStep(verify ? 'signup' : signup ? 'login' : 'signup')}
           >

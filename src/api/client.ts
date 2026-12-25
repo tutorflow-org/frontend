@@ -32,10 +32,11 @@ http.use({
       issue.detail || 'Не удалось выполнить запрос. Попробуйте ещё раз.',
       issue.conflicts,
       issue.fields,
-      issue.retry_after,
+      issue.retry_after ?? (Number(response.headers.get('Retry-After')) || undefined),
     )
     if (failure.status === 401 && failure.code === 'session_required')
       window.dispatchEvent(new Event('session-required'))
+    if (failure.code === 'account_changed') window.dispatchEvent(new Event('account-changed'))
     throw failure
   },
 })
@@ -55,37 +56,11 @@ async function pages<T>(read: (offset: number) => Promise<T[]>) {
   }
 }
 
-async function save<T>(
-  request: Promise<T>,
-  key: string,
-  action: keyof operations,
-  expectedId?: string,
-) {
-  try {
-    return await request
-  } catch (error) {
-    const uncertain =
-      error instanceof Failure
-        ? error.status >= 500
-        : error instanceof TypeError || error instanceof SyntaxError
-    if (!uncertain) throw error
-    const receipt = await value(
-      http.GET('/api/actions/{key}', { params: { path: { key } } }),
-    ).catch(() => undefined)
-    if (!receipt || receipt.action !== action || (expectedId && receipt.result_id !== expectedId)) {
-      throw error
-    }
-    return { id: receipt.result_id }
-  }
-}
-
 const header = (key: string) => ({ 'Idempotency-Key': key })
 export const api = {
-  profile: () =>
-    value(http.GET('/api/me/profile', { params: { header: { 'X-User-Activity': true } } })),
-  updateProfile: (body: Models['UpdateProfile']) => value(http.PATCH('/api/me/profile', { body })),
+  profile: (signal?: AbortSignal) =>
+    value(http.GET('/api/me/profile', { signal, params: { header: { 'X-User-Activity': true } } })),
   login: (body: Models['SignIn']) => value(http.POST('/api/sessions', { body })),
-  logout: () => http.DELETE('/api/sessions/current'),
   register: (body: Models['RegisterTutor'], key: string) =>
     value(http.POST('/api/registrations', { body, params: { header: header(key) } })),
   confirm: (body: Models['ConfirmRegistration'], key: string) =>
@@ -97,95 +72,139 @@ export const api = {
         params: { header: header(key) },
       }),
     ),
-  students: () =>
-    pages<Student>((offset) =>
-      value(http.GET('/api/students', { params: { query: { offset, limit: 100 } } })),
-    ),
-  student: (student_id: string) =>
-    value(http.GET('/api/students/{student_id}', { params: { path: { student_id } } })),
-  addStudent: (body: Models['StudentInput'], key: string) =>
-    save(
-      value(http.POST('/api/students', { body, params: { header: header(key) } })),
-      key,
-      'createStudent',
-    ),
-  lessons: () =>
-    pages<Lesson>((offset) =>
-      value(http.GET('/api/lessons', { params: { query: { offset, limit: 100 } } })),
-    ),
-  lesson: (lesson_id: string) =>
-    value(http.GET('/api/lessons/{lesson_id}', { params: { path: { lesson_id } } })),
-  addLesson: (body: Models['LessonInput'], key: string) =>
-    save(
-      value(http.POST('/api/lessons', { body, params: { header: header(key) } })),
-      key,
-      'createLesson',
-    ),
-  updateLesson: (lesson_id: string, body: Models['LessonUpdate'], key: string) =>
-    save(
+}
+
+export type Write = {
+  action: keyof operations
+  payload: object
+  target?: string
+  send: (key: string) => Promise<{ id: string }>
+}
+export function workspaceApi(accountId: string) {
+  const owner = { 'X-Expected-Account': accountId }
+  const command = (key: string) => ({ ...owner, ...header(key) })
+  return {
+    updateProfile: (body: Models['UpdateProfile']) =>
+      value(http.PATCH('/api/me/profile', { body, params: { header: owner } })),
+    logout: () => http.DELETE('/api/sessions/current', { params: { header: owner } }),
+    receipt: (key: string) =>
+      value(http.GET('/api/actions/{key}', { params: { path: { key }, header: owner } })),
+    students: (signal: AbortSignal) =>
+      pages<Student>((offset) =>
+        value(
+          http.GET('/api/students', {
+            signal,
+            params: { header: owner, query: { offset, limit: 100 } },
+          }),
+        ),
+      ),
+    student: (student_id: string, signal: AbortSignal) =>
       value(
-        http.PATCH('/api/lessons/{lesson_id}', {
-          body,
-          params: { path: { lesson_id }, header: header(key) },
+        http.GET('/api/students/{student_id}', {
+          signal,
+          params: { header: owner, path: { student_id } },
         }),
       ),
-      key,
-      'updateLesson',
-      lesson_id,
-    ),
-  async act(row: Lesson, action: PaymentAction, zone: string, key: string, date?: string) {
-    const params = { path: { lesson_id: row.id }, header: { ...header(key), 'X-Timezone': zone } }
-    switch (action) {
-      case 'complete':
-        return save(
-          http.POST('/api/lessons/{lesson_id}/complete', { params }),
-          key,
-          'completeLesson',
-          row.id,
-        )
-      case 'cancel':
-        return save(
-          http.POST('/api/lessons/{lesson_id}/cancel', { params }),
-          key,
-          'cancelLesson',
-          row.id,
-        )
-      case 'mark-paid':
-        return save(
-          http.POST('/api/lessons/{lesson_id}/mark-paid', { params }),
-          key,
-          'markLessonPaid',
-          row.id,
-        )
-      case 'clear-payment':
-      case 'payment': {
-        if (!row.payment_version) throw new Error('Данные оплаты изменились')
-        const body = { price: row.price, version: row.payment_version }
-        return action === 'clear-payment'
-          ? save(
-              http.POST('/api/lessons/{lesson_id}/clear-payment', { params, body }),
-              key,
-              'clearLessonPayment',
-              row.id,
-            )
-          : save(
-              http.PATCH('/api/lessons/{lesson_id}/payment', {
-                params,
-                body: { ...body, paid_on: date! },
-              }),
-              key,
-              'changePaymentDate',
-              row.id,
-            )
-      }
-    }
-  },
-  ledger: (paid: boolean, month: string, zone: string, offset: number) =>
-    paid
-      ? value(
-          http.GET('/api/finances/paid', {
-            params: { header: { 'X-Timezone': zone }, query: { month, offset, limit: 50 } },
+    addStudent: (body: Models['StudentInput']): Write => ({
+      action: 'createStudent',
+      payload: body,
+      send: (key) => value(http.POST('/api/students', { body, params: { header: command(key) } })),
+    }),
+    lessons: (signal: AbortSignal, range?: { start: string; end: string }) =>
+      pages<Lesson>((offset) =>
+        value(
+          http.GET('/api/lessons', {
+            signal,
+            params: { header: owner, query: { ...range, offset, limit: 100 } },
           }),
-        )
-      : value(http.GET('/api/finances/outstanding', { params: { query: { offset, limit: 50 } } })),
+        ),
+      ),
+    lesson: (lesson_id: string, signal: AbortSignal) =>
+      value(
+        http.GET('/api/lessons/{lesson_id}', {
+          signal,
+          params: { header: owner, path: { lesson_id } },
+        }),
+      ),
+    addLesson: (body: Models['LessonInput']): Write => ({
+      action: 'createLesson',
+      payload: body,
+      send: (key) => value(http.POST('/api/lessons', { body, params: { header: command(key) } })),
+    }),
+    updateLesson: (lesson_id: string, body: Models['LessonUpdate']): Write => ({
+      action: 'updateLesson',
+      target: lesson_id,
+      payload: body,
+      send: (key) =>
+        value(
+          http.PATCH('/api/lessons/{lesson_id}', {
+            body,
+            params: { path: { lesson_id }, header: command(key) },
+          }),
+        ),
+    }),
+    act(row: Lesson, action: PaymentAction, zone: string, date?: string): Write {
+      const actions = {
+        complete: 'completeLesson',
+        cancel: 'cancelLesson',
+        'mark-paid': 'markLessonPaid',
+        'clear-payment': 'clearLessonPayment',
+        payment: 'changePaymentDate',
+      } as const
+      return {
+        action: actions[action],
+        target: row.id,
+        payload: { price: row.price, version: row.payment_version, zone, date },
+        async send(key) {
+          const params = {
+            path: { lesson_id: row.id },
+            header: { ...command(key), 'X-Timezone': zone },
+          }
+          switch (action) {
+            case 'complete':
+              await http.POST('/api/lessons/{lesson_id}/complete', { params })
+              break
+            case 'cancel':
+              await http.POST('/api/lessons/{lesson_id}/cancel', { params })
+              break
+            case 'mark-paid':
+              await http.POST('/api/lessons/{lesson_id}/mark-paid', { params })
+              break
+            case 'clear-payment':
+            case 'payment': {
+              if (!row.payment_version)
+                throw new Failure(409, 'payment_changed', 'Данные оплаты изменились')
+              const body = { price: row.price, version: row.payment_version }
+              if (action === 'clear-payment')
+                await http.POST('/api/lessons/{lesson_id}/clear-payment', { params, body })
+              else if (date)
+                await http.PATCH('/api/lessons/{lesson_id}/payment', {
+                  params,
+                  body: { ...body, paid_on: date },
+                })
+              else throw new Failure(422, 'date_required', 'Укажите дату оплаты')
+            }
+          }
+          return { id: row.id }
+        },
+      }
+    },
+    ledger: (paid: boolean, month: string, zone: string, offset: number, signal: AbortSignal) =>
+      paid
+        ? value(
+            http.GET('/api/finances/paid', {
+              signal,
+              params: {
+                header: { ...owner, 'X-Timezone': zone },
+                query: { month, offset, limit: 50 },
+              },
+            }),
+          )
+        : value(
+            http.GET('/api/finances/outstanding', {
+              signal,
+              params: { header: owner, query: { offset, limit: 50 } },
+            }),
+          ),
+  }
 }

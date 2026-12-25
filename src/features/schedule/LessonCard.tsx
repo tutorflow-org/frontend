@@ -1,26 +1,45 @@
 import { useState } from 'react'
 import { Check, PenLine, Repeat2, CalendarClock, CircleCheck } from 'lucide-react'
-import { api, type Lesson, type PaymentAction } from '../../api/client'
+import { useQuery } from '@tanstack/react-query'
+import { Failure, type Lesson, type PaymentAction } from '../../api/client'
 import { Avatar, Confirm, Notice, Sheet } from '../../ui/primitives'
-import {
-  cap,
-  clock,
-  cost,
-  dateOf,
-  lessonState,
-  minutes,
-  pretty,
-  timezoneLabel,
-} from '../../shared/time'
-import { useWorkspace, useCommand } from '../../shared/workspace'
+import { cap, lessonTime, cost, dateOf, lessonState, minutes, pretty } from '../../shared/time'
+import { useSave } from '../../shared/useCommand'
+import { useWorkspace } from '../../shared/workspace'
 import { LessonForm } from './LessonForm'
 
-export function LessonCard({ row }: { row: Lesson }) {
-  const { zone, now, today, close, notify } = useWorkspace()
+export function LessonPanel({ id, overlay }: { id: string | null; overlay: boolean }) {
+  const { api, profile, lessons, close } = useWorkspace()
+  const listed = overlay ? lessons.find((item) => item.id === id) : undefined
+  const detail = useQuery({
+    queryKey: ['workspace', 'lesson', profile.id, id],
+    queryFn: ({ signal }) => api.lesson(id!, signal),
+    enabled: !!id && !listed,
+  })
+  const row = listed ?? detail.data
+  if (row) return <LessonCard row={row} />
+  if (id && detail.isPending)
+    return (
+      <div role="status" className="toast">
+        Загружаем занятие…
+      </div>
+    )
+  const missing =
+    !id || (detail.error instanceof Failure && [403, 404, 422].includes(detail.error.status))
+  return (
+    <div role="alert" className="toast">
+      {missing ? 'Занятие недоступно' : 'Не удалось загрузить занятие'}
+      {!missing && <button onClick={() => void detail.refetch()}>Повторить</button>}
+      <button onClick={close}>Закрыть</button>
+    </div>
+  )
+}
+function LessonCard({ row }: { row: Lesson }) {
+  const { api, zone, now, today, close, notify } = useWorkspace()
   const [editing, edit] = useState(false)
   const [confirm, ask] = useState<'cancel' | 'clear-payment'>()
   const [payDate, changeDate] = useState('')
-  const cmd = useCommand()
+  const cmd = useSave()
   const planned = row.status === 'planned'
   const canEdit = planned && (!row.series_id || Date.parse(row.starts_at) >= now)
   function act(action: PaymentAction) {
@@ -32,13 +51,10 @@ export function LessonCard({ row }: { row: Lesson }) {
       payment: 'Дата оплаты изменена',
     }
     ask(undefined)
-    void cmd.run(
-      (key) => api.act(row, action, zone, key, payDate),
-      () => {
-        notify(messages[action])
-        changeDate('')
-      },
-    )
+    void cmd.run(api.act(row, action, zone, payDate), () => {
+      notify(messages[action])
+      changeDate('')
+    })
   }
   if (editing) return <LessonForm row={row} onBack={() => edit(false)} />
   return (
@@ -70,8 +86,7 @@ export function LessonCard({ row }: { row: Lesson }) {
               )}
             </strong>
             <small>
-              {clock(row.starts_at, zone)}–{clock(row.ends_at, zone)} · {minutes(row)} мин ·{' '}
-              {timezoneLabel(row.starts_at, zone)}
+              {lessonTime(row, zone)} · {minutes(row)} мин
             </small>
           </div>
         </div>
@@ -110,6 +125,7 @@ export function LessonCard({ row }: { row: Lesson }) {
             <label>
               Дата оплаты
               <input
+                disabled={cmd.pending}
                 type="date"
                 required
                 max={today}
@@ -118,10 +134,20 @@ export function LessonCard({ row }: { row: Lesson }) {
               />
             </label>
             <div className="actions">
-              <button type="button" className="link danger" onClick={() => ask('clear-payment')}>
+              <button
+                disabled={cmd.pending}
+                type="button"
+                className="link danger"
+                onClick={() => ask('clear-payment')}
+              >
                 Снять оплату
               </button>
-              <button type="button" className="btn" onClick={() => changeDate('')}>
+              <button
+                disabled={cmd.pending}
+                type="button"
+                className="btn"
+                onClick={() => changeDate('')}
+              >
                 Назад
               </button>
               <button className="btn dark" disabled={cmd.pending}>
@@ -130,7 +156,7 @@ export function LessonCard({ row }: { row: Lesson }) {
             </div>
           </form>
         )}
-        <Notice error={cmd.error} />
+        <Notice error={cmd.error} retryOriginal={cmd.retryOriginal} />
         {!payDate && (
           <>
             <div className="action-stack">

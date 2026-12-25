@@ -1543,7 +1543,9 @@ export interface operations {
     logout: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                "X-Expected-Account": string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1558,6 +1560,72 @@ export interface operations {
             };
             /** @description Источник запроса отклонён */
             403: {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Type */
+                        type: string;
+                        /** Title */
+                        title: string;
+                        /** Status */
+                        status: number;
+                        /** Code */
+                        code: string;
+                        /** Detail */
+                        detail: string;
+                        /** Request Id */
+                        request_id: string;
+                        /** Retry After */
+                        retry_after?: number | null;
+                        /** Fields */
+                        fields?: {
+                            [key: string]: string;
+                        } | null;
+                        /** Conflicts */
+                        conflicts?: {
+                            [key: string]: string;
+                        }[] | null;
+                    };
+                };
+            };
+            /** @description Состояние изменилось */
+            409: {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Type */
+                        type: string;
+                        /** Title */
+                        title: string;
+                        /** Status */
+                        status: number;
+                        /** Code */
+                        code: string;
+                        /** Detail */
+                        detail: string;
+                        /** Request Id */
+                        request_id: string;
+                        /** Retry After */
+                        retry_after?: number | null;
+                        /** Fields */
+                        fields?: {
+                            [key: string]: string;
+                        } | null;
+                        /** Conflicts */
+                        conflicts?: {
+                            [key: string]: string;
+                        }[] | null;
+                    };
+                };
+            };
+            /** @description Ошибка ввода */
+            422: {
                 headers: {
                     "X-Request-ID"?: string;
                     [name: string]: unknown;
@@ -1748,7 +1816,9 @@ export interface operations {
     updateMyProfile: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                "X-Expected-Account": string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1802,6 +1872,39 @@ export interface operations {
             };
             /** @description Источник запроса отклонён */
             403: {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Type */
+                        type: string;
+                        /** Title */
+                        title: string;
+                        /** Status */
+                        status: number;
+                        /** Code */
+                        code: string;
+                        /** Detail */
+                        detail: string;
+                        /** Request Id */
+                        request_id: string;
+                        /** Retry After */
+                        retry_after?: number | null;
+                        /** Fields */
+                        fields?: {
+                            [key: string]: string;
+                        } | null;
+                        /** Conflicts */
+                        conflicts?: {
+                            [key: string]: string;
+                        }[] | null;
+                    };
+                };
+            };
+            /** @description Состояние изменилось */
+            409: {
                 headers: {
                     "X-Request-ID"?: string;
                     [name: string]: unknown;
@@ -1904,7 +2007,8 @@ export interface operations {
     getActionResult: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
+                "X-Expected-Account": string;
                 "X-User-Activity"?: boolean;
             };
             path: {
@@ -2022,6 +2126,39 @@ export interface operations {
                     };
                 };
             };
+            /** @description Состояние изменилось */
+            409: {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Type */
+                        type: string;
+                        /** Title */
+                        title: string;
+                        /** Status */
+                        status: number;
+                        /** Code */
+                        code: string;
+                        /** Detail */
+                        detail: string;
+                        /** Request Id */
+                        request_id: string;
+                        /** Retry After */
+                        retry_after?: number | null;
+                        /** Fields */
+                        fields?: {
+                            [key: string]: string;
+                        } | null;
+                        /** Conflicts */
+                        conflicts?: {
+                            [key: string]: string;
+                        }[] | null;
+                    };
+                };
+            };
             /** @description Ошибка ввода */
             422: {
                 headers: {
@@ -2096,7 +2233,8 @@ export interface operations {
                 offset?: number;
                 limit?: number;
             };
-            header?: {
+            header: {
+                "X-Expected-Account": string;
                 "X-User-Activity"?: boolean;
             };
             path?: never;
@@ -2148,6 +2286,39 @@ export interface operations {
             };
             /** @description Источник запроса отклонён */
             403: {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Type */
+                        type: string;
+                        /** Title */
+                        title: string;
+                        /** Status */
+                        status: number;
+                        /** Code */
+                        code: string;
+                        /** Detail */
+                        detail: string;
+                        /** Request Id */
+                        request_id: string;
+                        /** Retry After */
+                        retry_after?: number | null;
+                        /** Fields */
+                        fields?: {
+                            [key: string]: string;
+                        } | null;
+                        /** Conflicts */
+                        conflicts?: {
+                            [key: string]: string;
+                        }[] | null;
+                    };
+                };
+            };
+            /** @description Состояние изменилось */
+            409: {
                 headers: {
                     "X-Request-ID"?: string;
                     [name: string]: unknown;
@@ -2253,6 +2424,7 @@ export interface operations {
             header: {
                 /** @description Новый UUIDv4 для каждого сохранения. Повторите тот же ключ при потере ответа. */
                 "Idempotency-Key": string;
+                "X-Expected-Account": string;
                 "X-User-Activity"?: boolean;
             };
             path?: never;
@@ -2443,7 +2615,8 @@ export interface operations {
     getStudent: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
+                "X-Expected-Account": string;
                 "X-User-Activity"?: boolean;
             };
             path: {
@@ -2561,6 +2734,39 @@ export interface operations {
                     };
                 };
             };
+            /** @description Состояние изменилось */
+            409: {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Type */
+                        type: string;
+                        /** Title */
+                        title: string;
+                        /** Status */
+                        status: number;
+                        /** Code */
+                        code: string;
+                        /** Detail */
+                        detail: string;
+                        /** Request Id */
+                        request_id: string;
+                        /** Retry After */
+                        retry_after?: number | null;
+                        /** Fields */
+                        fields?: {
+                            [key: string]: string;
+                        } | null;
+                        /** Conflicts */
+                        conflicts?: {
+                            [key: string]: string;
+                        }[] | null;
+                    };
+                };
+            };
             /** @description Ошибка ввода */
             422: {
                 headers: {
@@ -2638,7 +2844,8 @@ export interface operations {
                 offset?: number;
                 limit?: number;
             };
-            header?: {
+            header: {
+                "X-Expected-Account": string;
                 "X-User-Activity"?: boolean;
             };
             path?: never;
@@ -2690,6 +2897,39 @@ export interface operations {
             };
             /** @description Источник запроса отклонён */
             403: {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Type */
+                        type: string;
+                        /** Title */
+                        title: string;
+                        /** Status */
+                        status: number;
+                        /** Code */
+                        code: string;
+                        /** Detail */
+                        detail: string;
+                        /** Request Id */
+                        request_id: string;
+                        /** Retry After */
+                        retry_after?: number | null;
+                        /** Fields */
+                        fields?: {
+                            [key: string]: string;
+                        } | null;
+                        /** Conflicts */
+                        conflicts?: {
+                            [key: string]: string;
+                        }[] | null;
+                    };
+                };
+            };
+            /** @description Состояние изменилось */
+            409: {
                 headers: {
                     "X-Request-ID"?: string;
                     [name: string]: unknown;
@@ -2795,6 +3035,7 @@ export interface operations {
             header: {
                 /** @description Новый UUIDv4 для каждого сохранения. Повторите тот же ключ при потере ответа. */
                 "Idempotency-Key": string;
+                "X-Expected-Account": string;
                 "X-User-Activity"?: boolean;
             };
             path?: never;
@@ -3018,7 +3259,8 @@ export interface operations {
     getLesson: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
+                "X-Expected-Account": string;
                 "X-User-Activity"?: boolean;
             };
             path: {
@@ -3136,6 +3378,39 @@ export interface operations {
                     };
                 };
             };
+            /** @description Состояние изменилось */
+            409: {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Type */
+                        type: string;
+                        /** Title */
+                        title: string;
+                        /** Status */
+                        status: number;
+                        /** Code */
+                        code: string;
+                        /** Detail */
+                        detail: string;
+                        /** Request Id */
+                        request_id: string;
+                        /** Retry After */
+                        retry_after?: number | null;
+                        /** Fields */
+                        fields?: {
+                            [key: string]: string;
+                        } | null;
+                        /** Conflicts */
+                        conflicts?: {
+                            [key: string]: string;
+                        }[] | null;
+                    };
+                };
+            };
             /** @description Ошибка ввода */
             422: {
                 headers: {
@@ -3210,6 +3485,7 @@ export interface operations {
             header: {
                 /** @description Новый UUIDv4 для каждого сохранения. Повторите тот же ключ при потере ответа. */
                 "Idempotency-Key": string;
+                "X-Expected-Account": string;
                 "X-User-Activity"?: boolean;
             };
             path: {
@@ -3438,6 +3714,7 @@ export interface operations {
             header: {
                 /** @description Новый UUIDv4 для каждого сохранения. Повторите тот же ключ при потере ответа. */
                 "Idempotency-Key": string;
+                "X-Expected-Account": string;
                 "X-User-Activity"?: boolean;
             };
             path: {
@@ -3662,6 +3939,7 @@ export interface operations {
             header: {
                 /** @description Новый UUIDv4 для каждого сохранения. Повторите тот же ключ при потере ответа. */
                 "Idempotency-Key": string;
+                "X-Expected-Account": string;
                 "X-User-Activity"?: boolean;
             };
             path: {
@@ -3886,6 +4164,7 @@ export interface operations {
             header: {
                 /** @description Новый UUIDv4 для каждого сохранения. Повторите тот же ключ при потере ответа. */
                 "Idempotency-Key": string;
+                "X-Expected-Account": string;
                 "X-User-Activity"?: boolean;
                 "X-Timezone"?: string | null;
             };
@@ -4111,6 +4390,7 @@ export interface operations {
             header: {
                 /** @description Новый UUIDv4 для каждого сохранения. Повторите тот же ключ при потере ответа. */
                 "Idempotency-Key": string;
+                "X-Expected-Account": string;
                 "X-User-Activity"?: boolean;
                 "X-Timezone"?: string | null;
             };
@@ -4340,6 +4620,7 @@ export interface operations {
             header: {
                 /** @description Новый UUIDv4 для каждого сохранения. Повторите тот же ключ при потере ответа. */
                 "Idempotency-Key": string;
+                "X-Expected-Account": string;
                 "X-User-Activity"?: boolean;
             };
             path: {
@@ -4569,7 +4850,8 @@ export interface operations {
                 offset?: number;
                 limit?: number;
             };
-            header?: {
+            header: {
+                "X-Expected-Account": string;
                 "X-User-Activity"?: boolean;
                 "X-Timezone"?: string | null;
             };
@@ -4622,6 +4904,39 @@ export interface operations {
             };
             /** @description Источник запроса отклонён */
             403: {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Type */
+                        type: string;
+                        /** Title */
+                        title: string;
+                        /** Status */
+                        status: number;
+                        /** Code */
+                        code: string;
+                        /** Detail */
+                        detail: string;
+                        /** Request Id */
+                        request_id: string;
+                        /** Retry After */
+                        retry_after?: number | null;
+                        /** Fields */
+                        fields?: {
+                            [key: string]: string;
+                        } | null;
+                        /** Conflicts */
+                        conflicts?: {
+                            [key: string]: string;
+                        }[] | null;
+                    };
+                };
+            };
+            /** @description Состояние изменилось */
+            409: {
                 headers: {
                     "X-Request-ID"?: string;
                     [name: string]: unknown;
@@ -4727,7 +5042,8 @@ export interface operations {
                 offset?: number;
                 limit?: number;
             };
-            header?: {
+            header: {
+                "X-Expected-Account": string;
                 "X-User-Activity"?: boolean;
             };
             path?: never;
@@ -4779,6 +5095,39 @@ export interface operations {
             };
             /** @description Источник запроса отклонён */
             403: {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Type */
+                        type: string;
+                        /** Title */
+                        title: string;
+                        /** Status */
+                        status: number;
+                        /** Code */
+                        code: string;
+                        /** Detail */
+                        detail: string;
+                        /** Request Id */
+                        request_id: string;
+                        /** Retry After */
+                        retry_after?: number | null;
+                        /** Fields */
+                        fields?: {
+                            [key: string]: string;
+                        } | null;
+                        /** Conflicts */
+                        conflicts?: {
+                            [key: string]: string;
+                        }[] | null;
+                    };
+                };
+            };
+            /** @description Состояние изменилось */
+            409: {
                 headers: {
                     "X-Request-ID"?: string;
                     [name: string]: unknown;

@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
-import { NavLink, Link, useLocation, useNavigate, useSearchParams } from 'react-router'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useMemo, useState } from 'react'
+import { NavLink, Link, useLocation } from 'react-router'
+import { useQuery } from '@tanstack/react-query'
 import * as Menu from '@radix-ui/react-dropdown-menu'
 import {
   House,
@@ -13,7 +13,8 @@ import {
   Check,
   X,
 } from 'lucide-react'
-import { api, type Profile } from './api/client'
+import { usePanels } from './shared/usePanels'
+import { workspaceApi, type Profile } from './api/client'
 import { productName, browserZone } from './config'
 import { WorkspaceContext, type Workspace } from './shared/workspace'
 import { dateOf } from './shared/time'
@@ -23,7 +24,7 @@ import { Home, Tasks } from './features/Home'
 import { Students } from './features/students/Students'
 import { StudentCard } from './features/students/StudentCard'
 import { NewStudent } from './features/students/NewStudent'
-import { LessonCard } from './features/schedule/LessonCard'
+import { LessonPanel } from './features/schedule/LessonCard'
 import { LessonForm } from './features/schedule/LessonForm'
 import { Schedule } from './features/schedule/Schedule'
 import { Finance } from './features/Finance'
@@ -49,9 +50,10 @@ function Navigation({ workspace: w }: { workspace: Workspace }) {
         ))}
       </nav>
       <Menu.Root>
-        <Menu.Trigger aria-label="Меню профиля" className="user">
+        <Menu.Trigger className="user">
           <Avatar name={w.profile.display_name} />
           <span className="user-name">{w.profile.display_name}</span>
+          <span className="sr-only">Меню профиля</span>
           <ChevronDown size={16} />
         </Menu.Trigger>
         <Menu.Portal>
@@ -69,22 +71,27 @@ function Navigation({ workspace: w }: { workspace: Workspace }) {
   )
 }
 export default function Cabinet({ profile, signOut }: { profile: Profile; signOut: () => void }) {
-  const cache = useQueryClient()
-  const [params] = useSearchParams()
   const location = useLocation()
-  const navigate = useNavigate()
-  const [now, setNow] = useState(Date.now)
-  const [toast, notify] = useState('')
-  const saved = useRef(false)
-  const students = useQuery({
-    queryKey: ['workspace', 'students', profile.id],
-    queryFn: api.students,
-  })
-  const lessons = useQuery({ queryKey: ['workspace', 'lessons', profile.id], queryFn: api.lessons })
-  const zone = profile.timezone || browserZone
-  const today = dateOf(new Date(now).toISOString(), zone)
+  const { panel, id, open, close, overlay, instance } = usePanels()
+  const api = useMemo(() => workspaceApi(profile.id), [profile.id])
   const page = pages.find((p) => p.path === location.pathname)
   const Page = page?.page
+  const needStudents = Page === Home || Page === Students || panel === 'new-lesson'
+  const needLessons = Page === Home || Page === Students || Page === Tasks || panel === 'student'
+  const [now, setNow] = useState(Date.now)
+  const [toast, notify] = useState('')
+  const students = useQuery({
+    queryKey: ['workspace', 'students', profile.id],
+    queryFn: ({ signal }) => api.students(signal),
+    enabled: needStudents,
+  })
+  const lessons = useQuery({
+    queryKey: ['workspace', 'lessons', profile.id],
+    queryFn: ({ signal }) => api.lessons(signal),
+    enabled: needLessons,
+  })
+  const zone = profile.timezone || browserZone
+  const today = dateOf(new Date(now).toISOString(), zone)
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 15000)
     return () => clearInterval(id)
@@ -98,33 +105,6 @@ export default function Cabinet({ profile, signOut }: { profile: Profile; signOu
     const id = setTimeout(() => notify(''), 3600)
     return () => clearTimeout(id)
   }, [toast])
-  const panel = params.get('panel')
-  const id = params.get('id')
-  const open: Workspace['open'] = (next, opt = {}, replace = false) => {
-    const copy = new URLSearchParams(location.search)
-    for (const k of ['panel', 'id', 'date', 'start', 'student', 'edit']) copy.delete(k)
-    copy.set('panel', next)
-    Object.entries(opt).forEach(([k, v]) => {
-      if (v) copy.set(k, String(v))
-    })
-    void navigate(
-      { search: copy.toString() },
-      {
-        state: { overlay: !replace || !!location.state?.overlay },
-        replace,
-        preventScrollReset: true,
-      },
-    )
-  }
-  function close() {
-    if (location.state?.overlay) {
-      void navigate(-1)
-      return
-    }
-    const copy = new URLSearchParams(location.search)
-    for (const k of ['panel', 'id', 'date', 'start', 'student', 'edit']) copy.delete(k)
-    void navigate({ search: copy.toString() }, { replace: true, preventScrollReset: true })
-  }
   async function logout() {
     try {
       await api.logout()
@@ -136,7 +116,7 @@ export default function Cabinet({ profile, signOut }: { profile: Profile; signOu
   const w: Workspace = {
     profile,
     students: students.data || [],
-    lessons: lessons.data || [],
+    lessons: needLessons && lessons.data ? lessons.data : [],
     zone,
     now,
     today,
@@ -144,18 +124,14 @@ export default function Cabinet({ profile, signOut }: { profile: Profile; signOu
     close,
     notify,
     logout,
-    saved,
+    api,
   }
-  const lessonId = panel === 'lesson' ? id : null
-  const listedLesson = lessonId ? w.lessons.find((item) => item.id === lessonId) : undefined
-  const directLesson = useQuery({
-    queryKey: ['workspace', 'lesson', profile.id, lessonId],
-    queryFn: () => api.lesson(lessonId!),
-    enabled: !!lessonId && (!location.state?.overlay || (!lessons.isPending && !listedLesson)),
-  })
-  const row = location.state?.overlay && listedLesson ? listedLesson : directLesson.data
-  const pending = students.isPending || lessons.isPending
-  const failed = students.isError || lessons.isError
+  const required = [...(needStudents ? [students] : []), ...(needLessons ? [lessons] : [])]
+  const pending = required.some((query) => query.isPending)
+  const failed = required.some((query) => query.isLoadingError)
+  function retry() {
+    for (const query of required) if (query.isError) void query.refetch()
+  }
   return (
     <WorkspaceContext.Provider value={w}>
       <div className="workspace">
@@ -168,7 +144,7 @@ export default function Cabinet({ profile, signOut }: { profile: Profile; signOu
           ) : failed ? (
             <div className="empty" role="alert">
               Не удалось загрузить данные.
-              <button className="btn" onClick={() => void cache.invalidateQueries()}>
+              <button className="btn" onClick={retry}>
                 Повторить
               </button>
             </div>
@@ -184,21 +160,15 @@ export default function Cabinet({ profile, signOut }: { profile: Profile; signOu
           )}
         </main>
       </div>
-      {!pending && !failed && (
+      {((!pending && !failed) ||
+        panel === 'settings' ||
+        panel === 'new-student' ||
+        panel === 'lesson') && (
         <>
           {panel === 'student' && id && <StudentCard key={id} id={id} />}
-          {panel === 'new-student' && <NewStudent />}
-          {panel === 'lesson' &&
-            (row ? (
-              <LessonCard key={id} row={row} />
-            ) : lessonId && directLesson.isPending ? (
-              <div role="status" className="toast">
-                Загружаем занятие…
-              </div>
-            ) : (
-              <Missing close={close} />
-            ))}
-          {panel === 'new-lesson' && <LessonForm />}
+          {panel === 'new-student' && <NewStudent key={instance} />}
+          {panel === 'lesson' && <LessonPanel key={instance} id={id} overlay={overlay} />}
+          {panel === 'new-lesson' && <LessonForm key={instance} />}
           {panel === 'settings' && <Settings />}
         </>
       )}
@@ -212,12 +182,5 @@ export default function Cabinet({ profile, signOut }: { profile: Profile; signOu
         </div>
       )}
     </WorkspaceContext.Provider>
-  )
-}
-function Missing({ close }: { close: () => void }) {
-  return (
-    <div className="toast">
-      Занятие недоступно<button onClick={close}>Закрыть</button>
-    </div>
   )
 }

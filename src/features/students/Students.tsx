@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import type { Lesson } from '../../api/client'
 import { Search, ChevronRight, Plus } from 'lucide-react'
 import { useWorkspace } from '../../shared/workspace'
 import { Avatar, Empty, Heading } from '../../ui/primitives'
@@ -8,6 +9,16 @@ export function Students() {
   const { students, lessons, now, today, zone, open } = useWorkspace()
   const [search, filter] = useState('')
   const rows = students.filter((s) => s.name.toLowerCase().includes(search.trim().toLowerCase()))
+  const upcoming = useMemo(() => {
+    const next = new Map<string, Lesson>()
+    for (const lesson of lessons) {
+      if (lesson.status !== 'planned' || Date.parse(lesson.ends_at) <= now) continue
+      const found = next.get(lesson.student_id)
+      if (!found || Date.parse(lesson.starts_at) < Date.parse(found.starts_at))
+        next.set(lesson.student_id, lesson)
+    }
+    return next
+  }, [lessons, now])
   const add = () => open('new-student')
   return (
     <>
@@ -43,12 +54,7 @@ export function Students() {
               <span>Стоимость</span>
             </div>
             {rows.map((student) => {
-              const next = lessons.find(
-                (x) =>
-                  x.student_id === student.id &&
-                  x.status === 'planned' &&
-                  Date.parse(x.ends_at) > now,
-              )
+              const next = upcoming.get(student.id)
               return (
                 <button
                   className="row student-grid"

@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest'
 import type { Lesson } from '../src/api/client'
-import { arrange, visibleOn } from '../src/shared/calendar'
-import { attention, dateOf, isLive, localStart } from '../src/shared/time'
+import { lessonPatch } from '../src/features/schedule/lessonPatch'
+import { arrange, groupLessons } from '../src/shared/calendar'
+import { attention, dateOf, isLive, localStart, intervalZone, lessonTime } from '../src/shared/time'
 
 const slot: Lesson = {
   id: 'a',
@@ -54,7 +55,40 @@ it('пересечения делят ширину, соседний урок з
 
 it('переходящий урок виден по обе стороны полуночи, касание границы не дублирует его', () => {
   const night = { ...slot, starts_at: '2026-12-25T23:40Z', ends_at: '2026-12-26T00:30Z' }
-  expect(visibleOn(night, '2026-12-26', 'UTC')).toBe(true)
-  expect(visibleOn({ ...night, ends_at: '2026-12-26T00:00Z' }, '2026-12-26', 'UTC')).toBe(false)
+  const adjacent = { ...night, id: 'b', ends_at: '2026-12-26T00:00Z' }
+  const dates = ['2026-12-25', '2026-12-26']
+  const groups = groupLessons([night, adjacent], dates, 'UTC', true)
+  expect(groups.get('2026-12-25')).toEqual([night, adjacent])
+  expect(groups.get('2026-12-26')).toEqual([night])
+  expect(groupLessons([night], dates, 'UTC', false).get('2026-12-26')).toEqual([])
+  expect(groupLessons([night], dates.slice(1), 'UTC', true).get('2026-12-26')).toEqual([night])
   expect(arrange([night], 'UTC', '2026-12-26')[0]).toMatchObject({ start: 0, end: 30 })
+})
+
+it('в повторяющийся час различаются смещения начала и конца', () => {
+  const zone = 'Europe/Berlin'
+  const repeat = { ...slot, starts_at: '2027-10-31T00:30Z', ends_at: '2027-10-31T01:30Z' }
+  expect(lessonTime(repeat, zone)).toBe('02:30 UTC+2 – 02:30 UTC+1')
+  expect(arrange([repeat], zone, '2027-10-31')[0]).toMatchObject({ start: 150, end: 210 })
+  expect(intervalZone('2027-10-25', '2027-11-01', zone)).toContain('UTC+2 → UTC+1')
+  expect(intervalZone('2027-07-14', '2027-07-15', zone)).toBe('UTC+2')
+})
+
+it('соседние короткие занятия расходятся по разным колонкам', () => {
+  const first = { ...slot, ends_at: '2026-12-25T10:05Z' }
+  const second = { ...slot, id: 'b', starts_at: first.ends_at, ends_at: '2026-12-25T10:10Z' }
+  expect(arrange([second, first], 'UTC', '2026-12-25').map((s) => [s.lane, s.lanes])).toEqual([
+    [0, 2],
+    [1, 2],
+  ])
+})
+
+it('PATCH отличает изменённое поле от равного момента в другом поясе и явного нуля', () => {
+  const initial = { starts_at: '2026-12-25T17:00:00+07:00', duration: 60, price: 1000 }
+  expect(lessonPatch(slot, initial, 'one', [])).toBeNull()
+  expect(lessonPatch(slot, { ...initial, price: 0 }, 'following', [])).toEqual({
+    scope: 'following',
+    price: 0,
+    confirmed_overlaps: [],
+  })
 })

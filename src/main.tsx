@@ -1,9 +1,10 @@
 import * as Dialog from '@radix-ui/react-dialog'
-import { StrictMode, Suspense, lazy, useEffect, useState } from 'react'
+import { StrictMode, Suspense, lazy } from 'react'
 import { createRoot } from 'react-dom/client'
-import { createBrowserRouter, RouterProvider, useNavigate } from 'react-router'
-import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
-import { api, Failure } from './api/client'
+import { createBrowserRouter, RouterProvider } from 'react-router'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { useSession } from './features/accounts/useSession'
+import { Failure } from './api/client'
 import { Brand } from './ui/primitives'
 import { Access } from './features/accounts/Access'
 import '@fontsource-variable/inter'
@@ -18,34 +19,8 @@ const cache = new QueryClient({
 })
 const Cabinet = lazy(() => import('./Cabinet'))
 function App() {
-  const navigate = useNavigate()
-  const [expired, expire] = useState(false)
-  const profile = useQuery({
-    queryKey: ['workspace', 'profile'],
-    queryFn: api.profile,
-    staleTime: 60000,
-  })
-  useEffect(() => {
-    function expiredSession() {
-      if (profile.data) expire(true)
-    }
-    window.addEventListener('session-required', expiredSession)
-    return () => window.removeEventListener('session-required', expiredSession)
-  }, [profile.data])
-  async function reload() {
-    const previous = profile.data?.id
-    const next = await profile.refetch()
-    if (next.data && previous && next.data.id !== previous) {
-      cache.removeQueries({ predicate: (q) => q.queryKey[1] !== 'profile' })
-      await navigate('/', { replace: true })
-    }
-    if (next.isSuccess) expire(false)
-  }
-  function signOut() {
-    cache.clear()
-    expire(false)
-    window.location.replace('/')
-  }
+  const { profile, expired, reload, signOut, leaving } = useSession()
+  if (leaving) return null
   if (profile.isPending)
     return (
       <main className="access">

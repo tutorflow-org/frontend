@@ -19,7 +19,7 @@ export const pretty = (
   date: string,
   opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long' },
 ) => day(date).toLocaleString('ru-RU', opts)
-export const cap = (s: string) => s[0].toLocaleUpperCase('ru') + s.slice(1)
+export const cap = (s: string) => s.charAt(0).toLocaleUpperCase('ru') + s.slice(1)
 export const shift = (date: string, n: number) => day(date).add({ days: n }).toString()
 export const monthStep = (date: string, by: number) => day(date).add({ months: by }).toString()
 export const money = (price: number) => price.toLocaleString('ru-RU') + ' ₽'
@@ -56,4 +56,26 @@ export function lessonState(row: Lesson, now: number) {
   if (row.status === 'cancelled') return 'Отменено'
   if (isLive(row, now)) return 'Сейчас'
   return Date.parse(row.ends_at) <= now ? 'Без отметки' : 'Запланировано'
+}
+
+export function intervalZone(start: string, end: string, zone: string) {
+  const first = timezoneLabel(day(start).toZonedDateTime(zone).toInstant().toString(), zone)
+  const last = timezoneLabel(
+    day(end).toZonedDateTime(zone).toInstant().subtract({ milliseconds: 1 }).toString(),
+    zone,
+  )
+  return first === last ? first : zone + ' · ' + first + ' → ' + last
+}
+export function lessonTime(row: Lesson, zone: string) {
+  const start = timezoneLabel(row.starts_at, zone)
+  const end = timezoneLabel(row.ends_at, zone)
+  const next = dateOf(row.starts_at, zone) !== dateOf(row.ends_at, zone) ? ' (+1 день)' : ''
+  return (
+    clock(row.starts_at, zone) +
+    (start === end ? '–' : ' ' + start + ' – ') +
+    clock(row.ends_at, zone) +
+    ' ' +
+    end +
+    next
+  )
 }

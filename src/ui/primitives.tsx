@@ -5,7 +5,6 @@ import * as Alert from '@radix-ui/react-alert-dialog'
 import { X, ArrowLeft, Inbox } from 'lucide-react'
 import type { Failure } from '../api/client'
 import { productName } from '../config'
-import { useWorkspace } from '../shared/workspace'
 
 export function Brand() {
   return (
@@ -42,7 +41,7 @@ export function Empty({ title, action }: { title: string; action?: ReactNode }) 
     </div>
   )
 }
-export function Notice({ error }: { error?: Failure }) {
+export function Notice({ error, retryOriginal }: { error?: Failure; retryOriginal?: () => void }) {
   return error ? (
     <div className="notice" role="alert">
       {error.message}{' '}
@@ -50,6 +49,11 @@ export function Notice({ error }: { error?: Failure }) {
         Object.entries(error.fields).map(([field, text]) =>
           text === error.message ? null : <span key={field}>{text}</span>,
         )}
+      {retryOriginal && (
+        <button className="btn" type="button" onClick={retryOriginal}>
+          Повторить отправку прежних данных
+        </button>
+      )}
     </div>
   ) : null
 }
@@ -89,7 +93,19 @@ export function Confirm({
     </Alert.Root>
   )
 }
+export function useEditorExit(close: () => void) {
+  const leaving = useRef(false)
+  return {
+    saved: () => {
+      leaving.current = true
+      close()
+    },
+    isLeaving: () => leaving.current,
+  }
+}
+
 export function Sheet({
+  isLeaving,
   title,
   children,
   dirty = false,
@@ -99,17 +115,18 @@ export function Sheet({
 }: {
   title: string
   children: ReactNode
+  isLeaving?: () => boolean
   dirty?: boolean
   back?: () => void
   close: () => void
   id: string
 }) {
-  const { saved: unblock } = useWorkspace()
-  const blocker = useBlocker(() => !!dirty && !unblock.current)
+  const unblock = useRef(false)
+  const blocker = useBlocker(() => !!dirty && !unblock.current && !isLeaving?.())
   const [discard, setDiscard] = useState(false)
   const previous = useRef<HTMLElement | null>(null)
   useBeforeUnload((e) => {
-    if (dirty && !unblock.current) e.preventDefault()
+    if (dirty && !unblock.current && !isLeaving?.()) e.preventDefault()
   })
   useEffect(() => {
     unblock.current = false
