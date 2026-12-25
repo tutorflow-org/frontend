@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { StudentConnection } from '../connections/StudentConnection'
 import { StudentActions } from './StudentActions'
 import { NewStudent } from './NewStudent'
 import { LessonRow } from '../schedule/LessonRows'
@@ -79,6 +80,7 @@ export function StudentCard({ id }: { id: string }) {
                 </button>
               </>
             )}
+            <StudentConnection student={student} />
             <StudentActions student={student} empty={history.data?.length === 0} />
             <h3>
               Все занятия <b className="count">{history.data?.length ?? '…'}</b>

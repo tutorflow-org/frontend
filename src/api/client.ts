@@ -58,10 +58,18 @@ export async function pages<T>(read: (offset: number) => Promise<T[]>) {
 
 export const header = (key: string) => ({ 'Idempotency-Key': key })
 export const api = {
+  previewInvitation: (token: string, accountId: string | undefined, signal: AbortSignal) =>
+    value(
+      http.POST('/api/invitations/preview', {
+        body: { token },
+        signal,
+        params: { header: accountId ? { 'X-Expected-Account': accountId } : {} },
+      }),
+    ),
   profile: (signal?: AbortSignal) =>
     value(http.GET('/api/me/profile', { signal, params: { header: { 'X-User-Activity': true } } })),
   login: (body: Models['SignIn']) => value(http.POST('/api/sessions', { body })),
-  register: (body: Models['RegisterTutor'], key: string) =>
+  register: (body: Models['RegistrationInput'], key: string) =>
     value(http.POST('/api/registrations', { body, params: { header: header(key) } })),
   confirm: (body: Models['ConfirmRegistration'], key: string) =>
     value(http.POST('/api/registrations/confirm', { body, params: { header: header(key) } })),
@@ -84,6 +92,26 @@ export function workspaceApi(accountId: string) {
   const owner = { 'X-Expected-Account': accountId }
   const command = (key: string) => ({ ...owner, ...header(key) })
   return {
+    connection: (student_id: string, signal: AbortSignal) =>
+      value(
+        http.GET('/api/students/{student_id}/connection', {
+          signal,
+          params: { path: { student_id }, header: owner },
+        }),
+      ),
+    changeConnection: (student_id: string, body: Models['ConnectionChange'], key: string) =>
+      value(
+        http.POST('/api/students/{student_id}/connection', {
+          body,
+          params: { path: { student_id }, header: command(key) },
+        }),
+      ),
+    acceptInvitation: (token: string) =>
+      value(http.POST('/api/invitations/accept', { body: { token }, params: { header: owner } })),
+    studentCalendar: (period: { start: string; end: string }, signal: AbortSignal) =>
+      value(
+        http.GET('/api/student/calendar', { signal, params: { header: owner, query: period } }),
+      ),
     updateProfile: (body: Models['UpdateProfile']) =>
       value(http.PATCH('/api/me/profile', { body, params: { header: owner } })),
     logout: () => http.DELETE('/api/sessions/current', { params: { header: owner } }),
@@ -290,3 +318,7 @@ export function workspaceApi(accountId: string) {
           ),
   }
 }
+
+export type StudentCalendar = Models['StudentCalendarView']
+export type StudentLesson = Models['StudentLessonView']
+export type CalendarLesson = Lesson | StudentLesson

@@ -1,7 +1,15 @@
 import { useMemo, useState, type KeyboardEvent } from 'react'
 import { Repeat2 } from 'lucide-react'
-import type { Lesson } from '../../api/client'
-import { arrange, hourHeight, minutesAt, minHeight } from '../../shared/calendar'
+import type { CalendarLesson } from '../../api/client'
+import {
+  arrange,
+  hourHeight,
+  minutesAt,
+  minHeight,
+  lessonName,
+  lessonTarget,
+  hasOverlap,
+} from '../../shared/calendar'
 import {
   cap,
   day,
@@ -30,10 +38,10 @@ export function TimeGrid({
   go,
 }: {
   days: string[]
-  byDay: Map<string, Lesson[]>
+  byDay: Map<string, CalendarLesson[]>
   go: (date: string) => void
 }) {
-  const { now, today, zone, open } = useWorkspace()
+  const { now, today, zone, open, profile } = useWorkspace()
   const current = minutesAt(new Date(now).toISOString(), zone)
   const [picked, pick] = useState({ date: days[0], hour: 9 })
   const placed = useMemo(
@@ -110,38 +118,49 @@ export function TimeGrid({
           </div>
           {days.map((d, i) => (
             <div className="week-col" key={d}>
-              <button
-                className="slot"
-                tabIndex={picked.date === d ? 0 : -1}
-                aria-label={
-                  'Добавить занятие, ' +
-                  pretty(d) +
-                  ', ' +
-                  time(picked.hour) +
-                  '. Выберите день и час стрелками'
-                }
-                onKeyDown={(e) => navigate(e, i)}
-                onPointerMove={(e) =>
-                  e.currentTarget.style.setProperty(
-                    '--hover-top',
-                    hourAt(e.currentTarget, e.clientY) * hourHeight + 'px',
-                  )
-                }
-                onClick={(e) =>
-                  open('new-lesson', {
-                    date: d,
-                    start: time(e.detail === 0 ? picked.hour : hourAt(e.currentTarget, e.clientY)),
-                  })
-                }
-              >
-                <span style={{ top: picked.hour * hourHeight }} />
-              </button>
+              {profile.role === 'tutor' && (
+                <button
+                  className="slot"
+                  tabIndex={picked.date === d ? 0 : -1}
+                  aria-label={
+                    'Добавить занятие, ' +
+                    pretty(d) +
+                    ', ' +
+                    time(picked.hour) +
+                    '. Выберите день и час стрелками'
+                  }
+                  onKeyDown={(e) => navigate(e, i)}
+                  onPointerMove={(e) =>
+                    e.currentTarget.style.setProperty(
+                      '--hover-top',
+                      hourAt(e.currentTarget, e.clientY) * hourHeight + 'px',
+                    )
+                  }
+                  onClick={(e) =>
+                    open('new-lesson', {
+                      date: d,
+                      start: time(
+                        e.detail === 0 ? picked.hour : hourAt(e.currentTarget, e.clientY),
+                      ),
+                    })
+                  }
+                >
+                  <span style={{ top: picked.hour * hourHeight }} />
+                </button>
+              )}
               {placed[i]?.map(({ row, start, end, lane, lanes }) => (
                 <button
                   key={row.id}
-                  onClick={() => open('lesson', { id: row.id })}
+                  onClick={() => open('lesson', lessonTarget(row, zone))}
+                  data-ui="calendar-lesson"
+                  data-entity={row.id}
                   title={
-                    row.student_name + ' · ' + lessonTime(row, zone) + ' · ' + lessonState(row, now)
+                    (hasOverlap(row) ? 'Пересечение · ' : '') +
+                    lessonName(row) +
+                    ' · ' +
+                    lessonTime(row, zone) +
+                    ' · ' +
+                    lessonState(row, now)
                   }
                   className={'event ' + row.status + (isLive(row, now) ? ' current' : '')}
                   style={{
@@ -155,9 +174,10 @@ export function TimeGrid({
                     {sameDate(row, d, zone) ? clock(row.starts_at, zone) : 'с 00:00'}
                     {timezoneLabel(row.starts_at, zone) !== timezoneLabel(row.ends_at, zone) &&
                       ' ' + timezoneLabel(row.starts_at, zone)}
-                    {row.series_id && <Repeat2 size={12} />}
+                    {'series_id' in row && row.series_id && <Repeat2 size={12} />}
                   </span>
-                  <strong>{row.student_name}</strong>
+                  <strong>{lessonName(row)}</strong>
+                  {hasOverlap(row) && <span className="overlap-label">Пересечение</span>}
                   <span className="sr-only">
                     {pretty(d)} · {lessonTime(row, zone)} · {lessonState(row, now)}
                   </span>

@@ -1,20 +1,20 @@
-import type { Lesson } from '../api/client'
+import type { CalendarLesson } from '../api/client'
 import { clock, dateOf, day, shift, minutes } from './time'
 export function minutesAt(instant: string, zone: string) {
   const value = clock(instant, zone)
   return Number(value.slice(0, 2)) * 60 + Number(value.slice(3))
 }
-export function groupLessons(
-  lessons: Lesson[],
+export function groupLessons<T extends CalendarLesson>(
+  lessons: T[],
   dates: string[],
   zone: string,
   includeCarry: boolean,
 ) {
-  const groups = new Map<string, Lesson[]>()
+  const groups = new Map<string, T[]>()
   const bounds = dates.map((date) => ({
     date,
     start: day(date).toZonedDateTime(zone).epochMilliseconds,
-    rows: [] as Lesson[],
+    rows: [] as T[],
   }))
   const last = dates.at(-1)
   if (!last) return groups
@@ -44,8 +44,8 @@ export function groupLessons(
 }
 export const hourHeight = 58
 export const minHeight = 24
-export function arrange(rows: Lesson[], zone: string, date: string) {
-  const result: { row: Lesson; start: number; end: number; lane: number; lanes: number }[] = []
+export function arrange<T extends CalendarLesson>(rows: T[], zone: string, date: string) {
+  const result: { row: T; start: number; end: number; lane: number; lanes: number }[] = []
   let ends: number[] = []
   let groupStart = 0
   function flush() {
@@ -71,4 +71,16 @@ export function arrange(rows: Lesson[], zone: string, date: string) {
   }
   flush()
   return result
+}
+
+export function lessonName(row: CalendarLesson) {
+  return 'tutor_name' in row ? row.tutor_name : row.student_name
+}
+
+export function lessonTarget(row: CalendarLesson, zone: string) {
+  return 'tutor_name' in row ? { id: row.id, date: dateOf(row.starts_at, zone) } : { id: row.id }
+}
+
+export function hasOverlap(row: CalendarLesson) {
+  return 'overlaps' in row && row.overlaps
 }

@@ -16,20 +16,16 @@ import {
   intervalZone,
 } from '../../shared/time'
 import { Empty, Heading } from '../../ui/primitives'
-import { groupLessons } from '../../shared/calendar'
+import { groupLessons, lessonName, hasOverlap } from '../../shared/calendar'
+import { calendarPeriod, studentReadOptions, validDate } from '../connections/studentCalendar'
+import type { CalendarLesson } from '../../api/client'
 
 const views = { day: 'День', week: 'Неделя', month: 'Месяц', list: 'Список' }
 type View = keyof typeof views
-function validDate(value: string | null, today: string) {
-  try {
-    return value ? day(value).toString() : today
-  } catch {
-    return today
-  }
-}
 export function Schedule() {
   const [params, change] = useSearchParams()
   const { today, api, profile, zone, open } = useWorkspace()
+  const readOnly = profile.role === 'student'
   const date = validDate(params.get('day'), today)
   const current = params.get('view') as View
   const mode: View = Object.hasOwn(views, current)
@@ -45,20 +41,17 @@ export function Schedule() {
     () => Array.from({ length: count }, (_, i) => shift(first, i)),
     [count, first],
   )
-  const period = useMemo(
-    () => ({
-      start: day(first).toZonedDateTime(zone).toInstant().toString(),
-      end: day(shift(first, count)).toZonedDateTime(zone).toInstant().toString(),
-    }),
-    [first, count, zone],
-  )
+  const period = useMemo(() => calendarPeriod(first, count, zone), [first, count, zone])
   const {
     data: lessons,
     isLoadingError,
     refetch,
-  } = useQuery({
-    queryKey: ['workspace', 'lessons', profile.id, period],
-    queryFn: ({ signal }) => api.lessons(signal, period),
+    isError,
+  } = useQuery<CalendarLesson[]>({
+    queryKey: ['workspace', readOnly ? 'student-schedule' : 'lessons', profile.id, period],
+    queryFn: async ({ signal }) =>
+      readOnly ? (await api.studentCalendar(period, signal)).lessons : api.lessons(signal, period),
+    ...(readOnly && studentReadOptions),
   })
   const byDay = useMemo(
     () => groupLessons(lessons ?? [], days, zone, mode === 'week' || mode === 'day'),
@@ -89,10 +82,22 @@ export function Schedule() {
         title="Расписание"
         sub={'Местное время · ' + zoneText}
         action={
-          <button className="btn dark" onClick={() => open('new-lesson')}>
-            <Plus />
-            Занятие
-          </button>
+          readOnly ? (
+            <input
+              className="calendar-date"
+              type="date"
+              aria-label="Дата календаря"
+              value={date}
+              onChange={(e) => {
+                if (e.target.value) go(e.target.value)
+              }}
+            />
+          ) : (
+            <button className="btn dark" onClick={() => open('new-lesson')}>
+              <Plus />
+              Занятие
+            </button>
+          )
         }
       />
       <section className="card schedule" data-ui="calendar">
@@ -117,7 +122,7 @@ export function Schedule() {
             ))}
           </div>
         </div>
-        {isLoadingError ? (
+        {isLoadingError || (readOnly && isError) ? (
           <div className="empty" role="alert">
             Не удалось загрузить расписание
             <button className="btn" onClick={() => void refetch()}>
@@ -147,9 +152,11 @@ export function Schedule() {
               <Empty
                 title="На эти дни занятий нет"
                 action={
-                  <button className="btn" onClick={() => open('new-lesson')}>
-                    Запланировать занятие
-                  </button>
+                  !readOnly && (
+                    <button className="btn" onClick={() => open('new-lesson')}>
+                      Запланировать занятие
+                    </button>
+                  )
                 }
               />
             )}
@@ -184,7 +191,8 @@ export function Schedule() {
                       .slice(0, 2)
                       .map((item) => (
                         <span key={item.id}>
-                          {clock(item.starts_at, zone)} {item.student_name}
+                          {clock(item.starts_at, zone)} {lessonName(item)}{' '}
+                          {hasOverlap(item) && '· Пересечение'}
                         </span>
                       ))}
                   </>

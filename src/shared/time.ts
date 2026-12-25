@@ -1,5 +1,5 @@
 import { Temporal } from '@js-temporal/polyfill'
-import type { Lesson } from '../api/client'
+import type { Lesson, CalendarLesson } from '../api/client'
 export const day = (date: string) => Temporal.PlainDate.from(date)
 export const dateOf = (instant: string, zone: string) =>
   Temporal.Instant.from(instant).toZonedDateTimeISO(zone).toPlainDate().toString()
@@ -13,7 +13,7 @@ export const localStart = (date: string, time: string, zone: string) =>
     .toZonedDateTime(zone, { disambiguation: 'reject' })
     .toInstant()
     .toString()
-export const minutes = (item: Lesson) =>
+export const minutes = (item: Pick<Lesson, 'starts_at' | 'ends_at'>) =>
   Math.round((Date.parse(item.ends_at) - Date.parse(item.starts_at)) / 60000)
 export const pretty = (
   date: string,
@@ -32,9 +32,9 @@ export const relativeDay = (date: string, today: string) =>
       : date === shift(today, -1)
         ? 'Вчера'
         : cap(pretty(date, { weekday: 'short', day: 'numeric', month: 'short' }))
-export const isLive = (row: Lesson, now: number) =>
+export const isLive = (row: CalendarLesson, now: number) =>
   row.status === 'planned' && Date.parse(row.starts_at) <= now && now < Date.parse(row.ends_at)
-export const sameDate = (row: Lesson, date: string, zone: string) =>
+export const sameDate = (row: CalendarLesson, date: string, zone: string) =>
   dateOf(row.starts_at, zone) === date
 export const timezoneLabel = (instant: string, zone: string) =>
   'UTC' +
@@ -51,11 +51,12 @@ export function attention(lessons: Lesson[], now: number) {
     )
     .sort((a, b) => Date.parse(b.ends_at) - Date.parse(a.ends_at))
 }
-export function lessonState(row: Lesson, now: number) {
+export function lessonState(row: CalendarLesson, now: number) {
   if (row.status === 'completed') return 'Проведено'
   if (row.status === 'cancelled') return 'Отменено'
   if (isLive(row, now)) return 'Сейчас'
-  return Date.parse(row.ends_at) <= now ? 'Без отметки' : 'Запланировано'
+  if (Date.parse(row.ends_at) > now) return 'Запланировано'
+  return 'tutor_name' in row ? 'Время прошло' : 'Без отметки'
 }
 
 export function intervalZone(start: string, end: string, zone: string) {

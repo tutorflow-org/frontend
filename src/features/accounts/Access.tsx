@@ -17,8 +17,26 @@ type FormValues = {
   remember: boolean
   code: string
 }
-export function Access({ ready, renew = false }: { ready: () => void; renew?: boolean }) {
-  const [step, setStep] = useState<'login' | 'signup' | 'verify' | 'welcome' | 'reset'>('login')
+type InvitationAccess = {
+  step: 'login' | 'signup'
+  token: string | null
+  onCreated: (id: string) => void
+  onLogin: (id: string) => void
+  back: () => void
+}
+
+export function Access({
+  ready,
+  renew = false,
+  invitation,
+}: {
+  ready: () => void
+  renew?: boolean
+  invitation?: InvitationAccess
+}) {
+  const [step, setStep] = useState<'login' | 'signup' | 'verify' | 'welcome' | 'reset'>(
+    invitation?.step ?? 'login',
+  )
   const [registration, setRegistration] = useState<Models['RegistrationView']>()
   const [welcomeId, setWelcomeId] = useState<string>()
   const { register, handleSubmit, resetField, getValues, setValue } = useForm<FormValues>()
@@ -31,7 +49,8 @@ export function Access({ ready, renew = false }: { ready: () => void; renew?: bo
     import.meta.env.VITE_PREVIEW_PASSWORD
   function signedIn(session: Models['SessionView']) {
     announceSession(session.account_id)
-    ready()
+    if (invitation) invitation.onLogin(session.account_id)
+    else ready()
   }
   function receive(entry: Models['RegistrationView'], receivedAt: number) {
     setRegistration(entry)
@@ -106,6 +125,10 @@ export function Access({ ready, renew = false }: { ready: () => void; renew?: bo
                   ),
                 (session) => {
                   announceSession(session.account_id)
+                  if (invitation) {
+                    invitation.onCreated(session.account_id)
+                    return
+                  }
                   setWelcomeId(session.account_id)
                   setStep('welcome')
                 },
@@ -119,6 +142,7 @@ export function Access({ ready, renew = false }: { ready: () => void; renew?: bo
                       email: form.email,
                       password: form.password,
                       password_confirmation: form.password_confirmation,
+                      ...(invitation?.token ? { invitation_token: invitation.token } : {}),
                     },
                     key,
                   ),
@@ -209,7 +233,7 @@ export function Access({ ready, renew = false }: { ready: () => void; renew?: bo
               {wait ? 'Новый код через ' + wait + ' с' : 'Получить новый код'}
             </button>
           )}
-          {step === 'login' && !renew && demo && (
+          {step === 'login' && !renew && !invitation && demo && (
             <button
               className="btn"
               type="button"
@@ -242,7 +266,7 @@ export function Access({ ready, renew = false }: { ready: () => void; renew?: bo
             Забыли пароль?
           </button>
         )}
-        {!renew && (
+        {!renew && (!invitation || invitation.token) && (
           <button
             disabled={cmd.pending}
             className="link"
@@ -250,6 +274,16 @@ export function Access({ ready, renew = false }: { ready: () => void; renew?: bo
           >
             {(signup || verify) && <ArrowLeft size={16} />}
             {verify ? 'Изменить почту' : signup ? 'Уже есть аккаунт' : 'Зарегистрироваться'}
+          </button>
+        )}
+        {invitation && (
+          <button
+            type="button"
+            className="link"
+            disabled={cmd.pending}
+            onClick={verify ? () => switchStep('login') : invitation.back}
+          >
+            {verify ? 'Войти в свой аккаунт' : 'К приглашению'}
           </button>
         )}
       </div>

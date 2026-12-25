@@ -1,7 +1,7 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import { StrictMode, Suspense, lazy } from 'react'
 import { createRoot } from 'react-dom/client'
-import { createBrowserRouter, RouterProvider } from 'react-router'
+import { createBrowserRouter, RouterProvider, useLocation } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useSession } from './features/accounts/useSession'
 import { Failure } from './api/client'
@@ -18,7 +18,11 @@ const cache = new QueryClient({
   defaultOptions: { queries: { retry: false, staleTime: 15000, refetchOnWindowFocus: true } },
 })
 const Cabinet = lazy(() => import('./Cabinet'))
+const Invitation = lazy(() =>
+  import('./features/connections/Invitation').then(({ Invitation }) => ({ default: Invitation })),
+)
 function App() {
+  const location = useLocation()
   const { profile, expired, reload, signOut, leaving } = useSession()
   if (leaving) return null
   if (profile.isPending)
@@ -27,9 +31,22 @@ function App() {
         <Brand />
       </main>
     )
+  const guest = profile.error instanceof Failure && profile.error.status === 401
+  if (location.pathname === '/invite' && (profile.data || guest) && !expired) {
+    return (
+      <Suspense
+        fallback={
+          <main className="access">
+            <Brand />
+          </main>
+        }
+      >
+        <Invitation key={location.key} profile={profile.data} reload={reload} />
+      </Suspense>
+    )
+  }
   if (!profile.data) {
-    if (profile.error instanceof Failure && profile.error.status === 401)
-      return <Access ready={reload} />
+    if (guest) return <Access ready={reload} />
     return (
       <main className="access">
         <div className="empty">

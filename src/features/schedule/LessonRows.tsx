@@ -1,10 +1,11 @@
-import type { Lesson } from '../../api/client'
+import { lessonName, lessonTarget, hasOverlap } from '../../shared/calendar'
+import type { Lesson, CalendarLesson } from '../../api/client'
 import { ChevronRight, Check, Clock3, WalletMinimal } from 'lucide-react'
 import { clock, dateOf, isLive, lessonState, minutes, relativeDay } from '../../shared/time'
 import { useWorkspace } from '../../shared/workspace'
 import { Avatar } from '../../ui/primitives'
 
-export function LessonRow({ row, showDate = false }: { row: Lesson; showDate?: boolean }) {
+export function LessonRow({ row, showDate = false }: { row: CalendarLesson; showDate?: boolean }) {
   const { zone, now, today, open } = useWorkspace()
   const state = lessonState(row, now)
   return (
@@ -17,15 +18,15 @@ export function LessonRow({ row, showDate = false }: { row: Lesson; showDate?: b
       }
       data-ui="lesson-row"
       data-entity={row.id}
-      onClick={() => open('lesson', { id: row.id })}
+      onClick={() => open('lesson', lessonTarget(row, zone))}
     >
       <span className="time">
         <strong>{clock(row.starts_at, zone)}</strong>
         <small>{clock(row.ends_at, zone)}</small>
       </span>
-      <Avatar name={row.student_name} />
+      <Avatar name={lessonName(row)} />
       <span className="row-label">
-        <strong>{row.student_name}</strong>
+        <strong>{lessonName(row)}</strong>
         <small>
           {showDate && relativeDay(dateOf(row.starts_at, zone), today) + ' · '}
           {minutes(row)} мин
@@ -33,8 +34,9 @@ export function LessonRow({ row, showDate = false }: { row: Lesson; showDate?: b
             (dateOf(row.starts_at, zone) < today && isLive(row, now)
               ? ' · со вчера'
               : ' · до следующего дня')}
-          {row.series_id ? ' · Каждую неделю' : ''}
+          {'series_id' in row && row.series_id ? ' · Каждую неделю' : ''}
         </small>
+        {hasOverlap(row) && <small className="overlap-label">Пересечение</small>}
       </span>
       <span className={'status ' + row.status}>
         {isLive(row, now) ? <i /> : row.status === 'completed' ? <Check size={14} /> : null}

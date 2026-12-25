@@ -30,12 +30,18 @@ import { LessonPanel } from './features/schedule/LessonCard'
 import { LessonForm } from './features/schedule/LessonForm'
 import { Schedule } from './features/schedule/Schedule'
 import { Finance } from './features/Finance'
+import { StudentHome } from './features/connections/StudentHome'
+import { StudentLessonPanel } from './features/connections/StudentLesson'
 const pages = [
   { path: '/', title: 'Главная', icon: House, page: Home },
   { path: '/schedule', title: 'Расписание', icon: CalendarDays, page: Schedule },
   { path: '/students', title: 'Ученики', icon: Users, page: Students },
   { path: '/finance', title: 'Финансы', icon: Wallet, page: Finance },
   { path: '/attention', title: 'Требует внимания', icon: Check, page: Tasks },
+]
+const studentPages = [
+  { path: '/', title: 'Главная', icon: House, page: StudentHome },
+  { path: '/schedule', title: 'Расписание', icon: CalendarDays, page: Schedule },
 ]
 function Navigation({ workspace: w }: { workspace: Workspace }) {
   return (
@@ -44,12 +50,14 @@ function Navigation({ workspace: w }: { workspace: Workspace }) {
         <Brand />
       </Link>
       <nav className="sections" aria-label="Разделы" data-ui="sections">
-        {pages.slice(0, 4).map(({ path, title, icon: Icon }) => (
-          <NavLink key={path} to={path} end>
-            <Icon aria-hidden="true" />
-            {title}
-          </NavLink>
-        ))}
+        {(w.profile.role === 'student' ? studentPages : pages.slice(0, 4)).map(
+          ({ path, title, icon: Icon }) => (
+            <NavLink key={path} to={path} end>
+              <Icon aria-hidden="true" />
+              {title}
+            </NavLink>
+          ),
+        )}
       </nav>
       <Menu.Root>
         <Menu.Trigger className="user">
@@ -76,10 +84,11 @@ export default function Cabinet({ profile, signOut }: { profile: Profile; signOu
   const location = useLocation()
   const { panel, id, open, close, overlay, instance } = usePanels()
   const api = useMemo(() => workspaceApi(profile.id), [profile.id])
-  const page = pages.find((p) => p.path === location.pathname)
+  const learner = profile.role === 'student'
+  const page = (learner ? studentPages : pages).find((p) => p.path === location.pathname)
   const Page = page?.page
-  const needStudents = Page === Home || Page === Students || panel === 'new-lesson'
-  const needLessons = Page === Home || Page === Students || Page === Tasks
+  const needStudents = !learner && (Page === Home || Page === Students || panel === 'new-lesson')
+  const needLessons = !learner && (Page === Home || Page === Students || Page === Tasks)
   const [now, setNow] = useState(Date.now)
   const [toast, notify] = useState('')
   const students = useQuery({
@@ -137,7 +146,7 @@ export default function Cabinet({ profile, signOut }: { profile: Profile; signOu
   return (
     <WorkspaceContext.Provider value={w}>
       <LessonUndoProvider>
-        <div className="workspace">
+        <div className="workspace" data-account-role={profile.role}>
           <Navigation workspace={w} />
           <main className="wrap main" data-ui={page?.path.slice(1) || 'home'}>
             {!profile.timezone && !detectedZone && (
@@ -176,15 +185,20 @@ export default function Cabinet({ profile, signOut }: { profile: Profile; signOu
           panel === 'new-student' ||
           panel === 'lesson') && (
           <>
-            {panel === 'student' && id && <StudentCard key={id} id={id} />}
-            {panel === 'new-student' && <NewStudent key={instance} />}
-            {panel === 'lesson' && <LessonPanel key={instance} id={id} overlay={overlay} />}
-            {panel === 'new-lesson' &&
-              (profile.timezone || detectedZone ? (
-                <LessonForm key={instance} />
-              ) : (
-                <ChooseTimeZone />
-              ))}
+            {learner && panel === 'lesson' && <StudentLessonPanel key={instance} id={id} />}
+            {!learner && (
+              <>
+                {panel === 'student' && id && <StudentCard key={id} id={id} />}
+                {panel === 'new-student' && <NewStudent key={instance} />}
+                {panel === 'lesson' && <LessonPanel key={instance} id={id} overlay={overlay} />}
+                {panel === 'new-lesson' &&
+                  (profile.timezone || detectedZone ? (
+                    <LessonForm key={instance} />
+                  ) : (
+                    <ChooseTimeZone />
+                  ))}
+              </>
+            )}
             {panel === 'settings' && <Settings />}
           </>
         )}

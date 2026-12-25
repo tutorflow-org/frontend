@@ -1,0 +1,96 @@
+.connection {
+  padding: 18px 0;
+  display: grid;
+  gap: 12px;
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.connection-status,
+.connection-tools,
+.connected-banner {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.connection-tools {
+  flex-wrap: wrap;
+  gap: 10px 20px;
+}
+.connection-tools:empty {
+  display: none;
+}
+.connection small,
+.connection label,
+[data-ui='invitation'] p {
+  color: var(--secondary);
+  line-height: 1.5;
+}
+.connection label {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+.connection input {
+  max-width: 100%;
+  min-width: 0;
+}
+.connection p,
+[data-ui='invitation'] strong {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.connection .danger {
+  color: var(--danger);
+}
+.connected-banner {
+  margin-bottom: 18px;
+  padding: 9px 16px;
+  border-radius: var(--control);
+  background: var(--positive-soft);
+  color: var(--positive);
+}
+.connected-banner .icon-btn {
+  margin-left: auto;
+}
+.tutor-list {
+  padding: var(--card-pad);
+  min-width: 0;
+}
+.tutor-list .row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.tutor-list .row div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tutor-list small {
+  color: var(--muted);
+}
+.calendar-date {
+  max-width: 160px;
+}
+.student-home .overlap-label,
+.overlap-label {
+  color: var(--warning);
+}
+[data-ui='invitation'] {
+  overflow-wrap: anywhere;
+}
+[data-ui='invitation'] .identity {
+  padding-block: 5px;
+}
+@media (max-width: 760px) {
+  [data-account-role='student'] .sections {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  [data-account-role='student'] .calendar-date {
+    max-width: 138px;
+  }
+  .student-home {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
