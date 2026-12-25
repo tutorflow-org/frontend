@@ -1,0 +1,15 @@
+**
+!index.html
+!package.json
+!package-lock.json
+!tsconfig.json
+!vite.config.ts
+!playwright.config.ts
+!eslint.config.js
+!.prettierignore
+!.prettierrc
+!src/
+!src/**
+!tests/
+!tests/**
+!Caddyfile

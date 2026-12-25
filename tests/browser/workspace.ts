@@ -37,7 +37,11 @@ export async function workspaceGet(page: Page, path: string) {
 export async function openWorkspace(page: Page, slot?: { timezone: string; start: string }) {
   const owner: Record<string, string> = {}
   const post = async (path: string, data: object) => {
-    const headers = { ...owner, 'Idempotency-Key': randomUUID(), Origin: 'http://127.0.0.1:5173' }
+    const headers = {
+      ...owner,
+      'Idempotency-Key': randomUUID(),
+      Origin: test.info().project.use.baseURL!,
+    }
     const send = () => page.request.post('/api/' + path, { headers, data })
     let response = await send()
     if (path.startsWith('registrations') && response.status() === 429) {
@@ -63,7 +67,7 @@ export async function openWorkspace(page: Page, slot?: { timezone: string; start
   })
   owner['X-Expected-Account'] = session.account_id
   const profile = await page.request.patch('/api/me/profile', {
-    headers: { ...owner, Origin: 'http://127.0.0.1:5173' },
+    headers: { ...owner, Origin: test.info().project.use.baseURL! },
     data: { name: 'Инна Комарова', timezone: slot?.timezone ?? 'Asia/Krasnoyarsk' },
   })
   await expect(profile).toBeOK()

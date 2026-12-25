@@ -9,7 +9,10 @@
     "preview": "vite preview",
     "api:generate": "openapi-typescript http://127.0.0.1:8767/openapi.json -o src/api/schema.d.ts",
     "format": "prettier --write src tests *.ts *.js package.json tsconfig.json index.html",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test --project=chromium",
+    "test:browsers": "playwright test",
+    "api:check": "./scripts/check-contract",
+    "verify": "npm run check && npm test"
   },
   "type": "module",
   "private": true,

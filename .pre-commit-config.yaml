@@ -1,0 +1,19 @@
+default_install_hook_types: [pre-commit, pre-push]
+repos:
+  - repo: local
+    hooks:
+      - id: format
+        name: Форматирование изменённых файлов
+        entry: node_modules/.bin/prettier --check
+        language: system
+        files: '^(src/|tests/|[^/]+\.(js|ts|json|html)$)'
+        exclude: '^package-lock\.json$'
+        types_or: [javascript, ts, tsx, css, json, html]
+        stages: [pre-commit]
+      - id: verify
+        name: Типы, линтер, форматирование и быстрые тесты
+        entry: npm run verify
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
