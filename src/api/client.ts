@@ -1,5 +1,5 @@
 import createClient from 'openapi-fetch'
-import type { components, paths } from './schema'
+import type { components, operations, paths } from './schema'
 
 export type Models = components['schemas']
 export type Lesson = Models['LessonResponse']
@@ -55,6 +55,30 @@ async function pages<T>(read: (offset: number) => Promise<T[]>) {
   }
 }
 
+async function save<T>(
+  request: Promise<T>,
+  key: string,
+  action: keyof operations,
+  expectedId?: string,
+) {
+  try {
+    return await request
+  } catch (error) {
+    const uncertain =
+      error instanceof Failure
+        ? error.status >= 500
+        : error instanceof TypeError || error instanceof SyntaxError
+    if (!uncertain) throw error
+    const receipt = await value(
+      http.GET('/api/actions/{key}', { params: { path: { key } } }),
+    ).catch(() => undefined)
+    if (!receipt || receipt.action !== action || (expectedId && receipt.result_id !== expectedId)) {
+      throw error
+    }
+    return { id: receipt.result_id }
+  }
+}
+
 const header = (key: string) => ({ 'Idempotency-Key': key })
 export const api = {
   profile: () =>
@@ -80,39 +104,79 @@ export const api = {
   student: (student_id: string) =>
     value(http.GET('/api/students/{student_id}', { params: { path: { student_id } } })),
   addStudent: (body: Models['StudentInput'], key: string) =>
-    value(http.POST('/api/students', { body, params: { header: header(key) } })),
+    save(
+      value(http.POST('/api/students', { body, params: { header: header(key) } })),
+      key,
+      'createStudent',
+    ),
   lessons: () =>
     pages<Lesson>((offset) =>
       value(http.GET('/api/lessons', { params: { query: { offset, limit: 100 } } })),
     ),
+  lesson: (lesson_id: string) =>
+    value(http.GET('/api/lessons/{lesson_id}', { params: { path: { lesson_id } } })),
   addLesson: (body: Models['LessonInput'], key: string) =>
-    value(http.POST('/api/lessons', { body, params: { header: header(key) } })),
+    save(
+      value(http.POST('/api/lessons', { body, params: { header: header(key) } })),
+      key,
+      'createLesson',
+    ),
   updateLesson: (lesson_id: string, body: Models['LessonUpdate'], key: string) =>
-    value(
-      http.PATCH('/api/lessons/{lesson_id}', {
-        body,
-        params: { path: { lesson_id }, header: header(key) },
-      }),
+    save(
+      value(
+        http.PATCH('/api/lessons/{lesson_id}', {
+          body,
+          params: { path: { lesson_id }, header: header(key) },
+        }),
+      ),
+      key,
+      'updateLesson',
+      lesson_id,
     ),
   async act(row: Lesson, action: PaymentAction, zone: string, key: string, date?: string) {
     const params = { path: { lesson_id: row.id }, header: { ...header(key), 'X-Timezone': zone } }
     switch (action) {
       case 'complete':
-        return http.POST('/api/lessons/{lesson_id}/complete', { params })
+        return save(
+          http.POST('/api/lessons/{lesson_id}/complete', { params }),
+          key,
+          'completeLesson',
+          row.id,
+        )
       case 'cancel':
-        return http.POST('/api/lessons/{lesson_id}/cancel', { params })
+        return save(
+          http.POST('/api/lessons/{lesson_id}/cancel', { params }),
+          key,
+          'cancelLesson',
+          row.id,
+        )
       case 'mark-paid':
-        return http.POST('/api/lessons/{lesson_id}/mark-paid', { params })
+        return save(
+          http.POST('/api/lessons/{lesson_id}/mark-paid', { params }),
+          key,
+          'markLessonPaid',
+          row.id,
+        )
       case 'clear-payment':
       case 'payment': {
         if (!row.payment_version) throw new Error('Данные оплаты изменились')
         const body = { price: row.price, version: row.payment_version }
         return action === 'clear-payment'
-          ? http.POST('/api/lessons/{lesson_id}/clear-payment', { params, body })
-          : http.PATCH('/api/lessons/{lesson_id}/payment', {
-              params,
-              body: { ...body, paid_on: date! },
-            })
+          ? save(
+              http.POST('/api/lessons/{lesson_id}/clear-payment', { params, body }),
+              key,
+              'clearLessonPayment',
+              row.id,
+            )
+          : save(
+              http.PATCH('/api/lessons/{lesson_id}/payment', {
+                params,
+                body: { ...body, paid_on: date! },
+              }),
+              key,
+              'changePaymentDate',
+              row.id,
+            )
       }
     }
   },

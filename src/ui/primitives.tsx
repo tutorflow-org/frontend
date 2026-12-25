@@ -15,7 +15,7 @@ export function Brand() {
         <path fill="white" d="M7 9h23l-2.8 5H20l-7 13h-6l7-13H4.4z" />
         <path fill="white" d="M22.2 17h5.7l-5.3 10H17z" opacity=".68" />
       </svg>
-      {productName}
+      <span>{productName}</span>
     </span>
   )
 }

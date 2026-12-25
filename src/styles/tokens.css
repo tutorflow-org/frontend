@@ -22,7 +22,8 @@
   --control: 10px;
   --shadow: 0 1px 3px #1c223005, 0 2px 6px #1c223003;
   --panel-shadow: 0 20px 70px #080f2029;
-  --gutter: clamp(20px, 4.6vw, 88px);
+  --gutter: clamp(24px, 2.4vw, 48px);
+  --sidebar-width: 216px;
   --card-pad: 26px;
   --motion: 150ms;
   --font: 'Inter Variable', Inter, Arial, sans-serif;

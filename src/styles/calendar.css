@@ -78,9 +78,27 @@
   color: var(--on-action);
 }
 .time-scroll {
-  max-height: clamp(380px, calc(100dvh - 342px), 990px);
   overflow: auto;
   scrollbar-width: thin;
+}
+@media (min-width: 761px) {
+  .main:has(.time-scroll) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    min-height: 610px;
+  }
+  .schedule:has(.time-scroll) {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+  .time-scroll {
+    min-height: 0;
+  }
+  .cal-top {
+    flex-shrink: 0;
+  }
 }
 .timeline {
   min-width: 696px;

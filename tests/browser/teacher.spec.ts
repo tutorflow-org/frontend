@@ -1,4 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
+import { Temporal } from '@js-temporal/polyfill'
+import type { Lesson } from '../../src/api/client'
 import { randomUUID, randomBytes } from 'node:crypto'
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -122,7 +124,10 @@ test('одно окно, фокус, прямой адрес и защита в�
   await expect(page.getByRole('dialog')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(row).toBeFocused()
+  const lessonId = new URL(url).searchParams.get('id')
+  const detail = page.waitForResponse((r) => r.url().endsWith('/api/lessons/' + lessonId))
   await page.goto(url)
+  expect((await detail).status()).toBe(200)
   await expect(page.getByRole('dialog')).toBeVisible()
   await button(page, 'Закрыть').click()
   await button(page, 'Занятие').click()
@@ -140,7 +145,9 @@ test('одно окно, фокус, прямой адрес и защита в�
 test('телефон открывает список и разворачивает карточку на весь экран', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await openWorkspace(page)
-  await page.getByRole('navigation').getByRole('link', { name: 'Расписание' }).click()
+  const nav = page.getByRole('navigation')
+  expect(await nav.evaluate((el) => el.getBoundingClientRect().bottom)).toBe(844)
+  await nav.getByRole('link', { name: 'Расписание' }).click()
   await expect(button(page, 'Список')).toHaveAttribute('aria-pressed', 'true')
   await page.locator('[data-ui="lesson-row"]').first().click()
   await expect(page.getByRole('dialog')).toHaveCSS('width', '390px')
@@ -187,4 +194,109 @@ test('правка цены сохраняет выбранное второе 0
   })
   const lessons = await page.request.get('/api/lessons')
   expect(await lessons.json()).toMatchObject([{ starts_at: '2027-10-31T01:30:00Z', price: 2100 }])
+})
+
+test('разделы слева от рабочей области, все подписи видны', async ({ page }) => {
+  await openWorkspace(page)
+  const nav = page.getByRole('navigation', { name: 'Разделы' })
+  for (const width of [1920, 1366, 1024, 761]) {
+    await page.setViewportSize({ width, height: 768 })
+    await expect(nav.getByRole('link')).toHaveText(['Главная', 'Расписание', 'Ученики', 'Финансы'])
+    const main = await page.getByRole('main').boundingBox()
+    const sections = await nav.boundingBox()
+    expect(sections!.x + sections!.width).toBeLessThanOrEqual(main!.x)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    expect(
+      await page
+        .locator('.day-picks button')
+        .evaluateAll((days) => days.every((day) => day.scrollWidth <= day.clientWidth)),
+    ).toBe(true)
+  }
+})
+
+test('обрыв связи до и после записи сохраняет ввод и не дублирует ученика', async ({ page }) => {
+  await openWorkspace(page)
+  await page.getByRole('navigation').getByRole('link', { name: 'Ученики' }).click()
+  await button(page, 'Ученик').click()
+  const name = page.getByLabel('Имя')
+  await name.fill('Лидия Лукина')
+  const keys: string[] = []
+  await page.route('**/api/students', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue()
+    keys.push(route.request().headers()['idempotency-key'])
+    if (keys.length === 2) await expect(await route.fetch()).toBeOK()
+    await route.abort('failed')
+  })
+  const add = button(page, 'Добавить ученика')
+  await add.click()
+  await expect(page.getByText(/Проверьте соединение/)).toBeVisible()
+  await expect(name).toHaveValue('Лидия Лукина')
+  const receipt = page.waitForResponse((r) => r.url().endsWith('/api/actions/' + keys[0]))
+  await add.click()
+  expect(await (await receipt).json()).toMatchObject({ action: 'createStudent' })
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.reload()
+  await expect(
+    page.locator('[data-ui="student-row"]').filter({ hasText: 'Лидия Лукина' }),
+  ).toHaveCount(1)
+  expect(keys).toEqual([keys[0], keys[0]])
+})
+
+test('из истории ученика можно исправить дату предоплаты, снять её и отменить занятие', async ({
+  page,
+}) => {
+  const today = await openWorkspace(page)
+  await page.getByRole('navigation').getByRole('link', { name: 'Ученики' }).click()
+  await page.locator('[data-ui="student-row"]').click()
+  const card = page.getByRole('dialog')
+  await card.locator('[data-ui="lesson-row"]').click()
+  await button(page, 'Отметить оплату').click()
+  const payment = card.getByRole('button', { name: /^Оплачено/ })
+  await payment.click()
+  const yesterday = Temporal.PlainDate.from(today).subtract({ days: 1 }).toString()
+  await page.getByLabel('Дата оплаты').fill(yesterday)
+  await button(page, 'Сохранить').click()
+  await expect(page.getByLabel('Дата оплаты')).toHaveCount(0)
+  await payment.click()
+  await expect(page.getByLabel('Дата оплаты')).toHaveValue(yesterday)
+  const confirm = page.getByRole('alertdialog')
+  for (const name of ['Снять оплату', 'Отменить занятие']) {
+    await button(page, name).click()
+    await confirm.getByRole('button', { name, exact: true }).click()
+    await expect(confirm).toHaveCount(0)
+  }
+  await expect(card.getByText('Отменено', { exact: true })).toBeVisible()
+  await expect(card.getByText('Не оплачено', { exact: true })).toBeVisible()
+})
+
+test('еженедельная серия включает последнюю дату, правка от середины сохраняет начало', async ({
+  page,
+}) => {
+  const today = Temporal.PlainDate.from(await openWorkspace(page))
+  const dates = [1, 2, 3].map((weeks) => today.add({ weeks }).toString())
+  await button(page, 'Занятие').click()
+  await page.locator('#student').selectOption({ label: 'Анна Орлова' })
+  await page.locator('[name="date"]').fill(dates[0])
+  await page.locator('[name="start"]').fill('17:00')
+  await button(page, '60').click()
+  await page.locator('[name="price"]').fill('1500')
+  await page.getByLabel('Повторять каждую неделю').check()
+  await page.getByLabel('До какой даты включительно').fill(dates[2])
+  await page.locator('[data-ui="save-lesson"]').click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+
+  async function series() {
+    const rows: Lesson[] = await (await page.request.get('/api/lessons')).json()
+    return rows.filter((row) => row.series_id)
+  }
+  const created = await series()
+  expect(created.map((row) => row.starts_at)).toEqual(dates.map((date) => date + 'T10:00:00Z'))
+  await page.goto('/schedule?view=list&day=' + dates[1])
+  await page.locator('[data-ui="lesson-row"][data-entity="' + created[1].id + '"]').click()
+  await button(page, 'Изменить').click()
+  await page.locator('[name="scope"]').selectOption('following')
+  await page.locator('[name="price"]').fill('1900')
+  await button(page, 'Сохранить').click()
+  await expect(page.getByRole('dialog').getByText(/1\s900/)).toBeVisible()
+  expect((await series()).map((row) => row.price)).toEqual([1500, 1900, 1900])
 })
