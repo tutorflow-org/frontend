@@ -1,0 +1,433 @@
+@media (max-width: 760px) {
+  :root {
+    --gutter: 16px;
+    --card-pad: 17px;
+    --radius: 14px;
+  }
+  .header-inner {
+    height: 60px;
+  }
+  .brand {
+    font-size: 19px;
+    gap: 8px;
+  }
+  .brand svg {
+    width: 30px;
+    height: 30px;
+  }
+  .user-name {
+    display: none;
+  }
+  .user {
+    gap: 7px;
+  }
+  .user .avatar {
+    width: 32px;
+    height: 32px;
+  }
+  nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 5;
+    justify-content: space-around;
+    gap: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    padding: 4px 5px calc(5px + env(safe-area-inset-bottom));
+  }
+  nav a {
+    flex-direction: column;
+    justify-content: center;
+    flex: 1;
+    gap: 4px;
+    padding: 7px 3px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  nav a.active {
+    background: none;
+    color: var(--ink);
+  }
+  nav a.active svg {
+    stroke-width: 2.4;
+  }
+  nav svg {
+    width: 21px;
+    height: 21px;
+  }
+  .main {
+    padding: 24px 0 calc(92px + env(safe-area-inset-bottom));
+  }
+  h1 {
+    font-size: 25px;
+  }
+  h2 {
+    font-size: 18px;
+  }
+  .page-heading {
+    gap: 10px;
+    margin-bottom: 21px;
+  }
+  .page-heading h1 {
+    overflow-wrap: anywhere;
+  }
+  .page-heading .btn {
+    font-size: 13px;
+    gap: 5px;
+    height: 40px;
+    padding-inline: 12px;
+  }
+  .page-heading .btn svg {
+    width: 17px;
+    height: 17px;
+  }
+  .subtitle {
+    font-size: 13px;
+    margin-top: 5px;
+  }
+  .section-title {
+    padding: 18px 0;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .dashboard {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .day-picks button {
+    position: relative;
+    padding: 11px 9px;
+    border-radius: 10px;
+  }
+  .day-picks {
+    gap: 6px;
+  }
+  .day-picks strong {
+    font-size: 13px;
+  }
+  .day-picks small {
+    font-size: 11px;
+    margin-top: 6px;
+  }
+  .day-picks b {
+    position: absolute;
+    right: 7px;
+    top: 10px;
+    font-size: 11px;
+    min-width: 18px;
+    height: 19px;
+    padding: 0 4px;
+    border-radius: 5px;
+  }
+  .day-picks button:nth-child(3) strong {
+    font-size: 0;
+  }
+  .day-picks button:nth-child(3) strong::after {
+    content: attr(data-short);
+    font-size: 13px;
+  }
+  .agenda-caption {
+    padding: 16px 0 9px;
+    font-size: 12px;
+  }
+  .lesson-row {
+    gap: 10px;
+    min-height: 68px;
+    padding: 11px 0;
+  }
+  .lesson-row .avatar {
+    display: none;
+  }
+  .lesson-row .time {
+    width: 47px;
+    margin-right: 0;
+    gap: 3px;
+    border: 0;
+  }
+  .lesson-row .time strong,
+  .row-label strong,
+  .student-grid .person strong {
+    font-size: 14px;
+  }
+  .row-label small,
+  .lesson-row .time small {
+    font-size: 12px;
+  }
+  .row-label {
+    gap: 3px;
+  }
+  .lesson-row .arrow {
+    display: none;
+  }
+  .lesson-row .status {
+    font-size: 11px;
+    gap: 3px;
+  }
+  .lesson-row .status.planned {
+    background: none;
+    padding: 0;
+  }
+  .lesson-row.live .status.planned {
+    background: var(--positive-soft);
+    padding: 5px;
+  }
+  .task {
+    padding: 16px 0;
+    gap: 12px;
+  }
+  .task-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+  }
+  .task .row-label {
+    gap: 4px;
+  }
+  .all-tasks {
+    min-height: 52px;
+    font-size: 13px;
+  }
+  .sheet {
+    border-radius: 0;
+    inset: 0;
+    transform: none;
+    width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    animation: fade var(--motion) ease-out;
+  }
+  .sheet-header {
+    padding: calc(12px + env(safe-area-inset-top)) 12px 12px 20px;
+  }
+  .sheet-body {
+    padding: 22px 20px calc(24px + env(safe-area-inset-bottom));
+  }
+  .sheet .btn,
+  .auth-card .btn {
+    min-height: 46px;
+  }
+  .sheet .actions > .btn:only-child {
+    width: 100%;
+  }
+  .pair {
+    gap: 10px;
+  }
+  .pair label {
+    font-size: 13px;
+    justify-content: space-between;
+  }
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+    padding-inline: 10px;
+    min-height: 46px;
+  }
+  input[type='date'],
+  input[type='time'] {
+    appearance: none;
+    min-width: 0;
+    width: 100%;
+    display: block;
+  }
+  input[type='date']::-webkit-date-and-time-value,
+  input[type='time']::-webkit-date-and-time-value {
+    text-align: left;
+  }
+  .chip {
+    min-height: 34px;
+    padding-inline: 8px;
+  }
+  .sheet .link {
+    min-height: 36px;
+    font-size: 13px;
+  }
+  .sheet-header .icon-btn {
+    width: 40px;
+    height: 40px;
+  }
+  .facts {
+    gap: 14px;
+  }
+  .toast {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+  .auth-card {
+    padding: 24px;
+    min-width: 0;
+  }
+  .directory-search span,
+  .table-head,
+  .student-grid > span:nth-child(3),
+  .student-grid > span:nth-child(4) {
+    display: none;
+  }
+  .directory-search {
+    padding-block: 15px;
+  }
+  .search {
+    width: 100%;
+  }
+  .student-grid.row {
+    grid-template-columns: minmax(0, 1fr) 18px;
+    gap: 3px 8px;
+    padding-block: 14px;
+  }
+  .student-grid .arrow {
+    grid-area: 1/2/3/3;
+  }
+  .student-grid > span:nth-child(2) {
+    font-size: 12px;
+    color: var(--muted);
+    margin-left: 50px;
+  }
+  .student-grid .person {
+    gap: 10px;
+  }
+  .student-grid .avatar {
+    margin-bottom: -19px;
+  }
+  .totals {
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .totals button {
+    padding: 15px 12px;
+  }
+  .totals span,
+  .totals small {
+    font-size: 12px;
+  }
+  .totals strong {
+    font-size: 22px;
+    overflow-wrap: anywhere;
+  }
+  .ledger .section-title {
+    flex-wrap: wrap;
+  }
+  .ledger .pager {
+    gap: 0;
+  }
+  .ledger-row {
+    gap: 9px;
+  }
+  .ledger-row > .avatar {
+    display: none;
+  }
+  .ledger-row > strong {
+    font-size: 14px;
+  }
+  .ledger-row .row-label small {
+    white-space: normal;
+  }
+  .cal-top {
+    padding: 12px;
+    justify-content: space-between;
+    gap: 9px;
+  }
+  .pager strong {
+    font-size: 13px;
+  }
+  .pager .icon-btn {
+    width: 30px;
+  }
+  .view-switch {
+    flex: 1 0 100%;
+    width: 100%;
+  }
+  .view-switch button {
+    flex: 1;
+    padding: 9px 5px;
+    font-size: 12px;
+  }
+  .today.btn {
+    height: 34px;
+    font-size: 12px;
+    padding: 0 8px;
+  }
+  .list-days h3 {
+    display: block;
+    font-size: 15px;
+  }
+  .list-days h3 small {
+    margin-top: 4px;
+    font-size: 12px;
+  }
+  .time-scroll {
+    max-height: calc(100dvh - 380px);
+  }
+  .month-grid button {
+    min-height: 67px;
+    padding-inline: 0;
+    align-items: center;
+  }
+  .month-grid button > span {
+    display: none;
+  }
+  .month-grid button small {
+    position: static;
+    background: var(--soft);
+    border-radius: 6px;
+    padding: 0 6px;
+  }
+  .month-grid b {
+    font-size: 13px;
+  }
+}
+@media (max-width: 400px) {
+  :root {
+    --card-pad: 14px;
+  }
+  .day-picks button {
+    padding-inline: 7px;
+  }
+  .day-picks strong {
+    font-size: 12px;
+  }
+  .lesson-row .status:not(.completed) {
+    font-size: 11px;
+  }
+  .lesson-row {
+    gap: 8px;
+  }
+  .row-label strong {
+    font-size: 14px;
+  }
+  .page-heading h1 {
+    font-size: 22px;
+  }
+  .page-heading .btn {
+    padding-inline: 10px;
+  }
+  .page-heading .subtitle {
+    font-size: 12px;
+  }
+}
+@media (max-width: 365px) {
+  .day-picks b {
+    position: static;
+    align-self: start;
+    margin-left: 4px;
+  }
+  .day-picks button {
+    display: block;
+    text-align: left;
+  }
+  .day-picks b {
+    display: none;
+  }
+  .lesson-row .status.completed svg {
+    display: none;
+  }
+  .task .row-label strong {
+    font-size: 13px;
+  }
+  .section-title h2 {
+    font-size: 17px;
+  }
+  .cal-top .today {
+    width: 100%;
+  }
+}

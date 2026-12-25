@@ -1,0 +1,59 @@
+import { Temporal } from '@js-temporal/polyfill'
+import type { Lesson } from '../api/client'
+export const day = (date: string) => Temporal.PlainDate.from(date)
+export const dateOf = (instant: string, zone: string) =>
+  Temporal.Instant.from(instant).toZonedDateTimeISO(zone).toPlainDate().toString()
+export const clock = (instant: string, zone: string) =>
+  Temporal.Instant.from(instant)
+    .toZonedDateTimeISO(zone)
+    .toPlainTime()
+    .toString({ smallestUnit: 'minute' })
+export const localStart = (date: string, time: string, zone: string) =>
+  Temporal.PlainDateTime.from(date + 'T' + time)
+    .toZonedDateTime(zone, { disambiguation: 'reject' })
+    .toInstant()
+    .toString()
+export const minutes = (item: Lesson) =>
+  Math.round((Date.parse(item.ends_at) - Date.parse(item.starts_at)) / 60000)
+export const pretty = (
+  date: string,
+  opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long' },
+) => day(date).toLocaleString('ru-RU', opts)
+export const cap = (s: string) => s[0].toLocaleUpperCase('ru') + s.slice(1)
+export const shift = (date: string, n: number) => day(date).add({ days: n }).toString()
+export const monthStep = (date: string, by: number) => day(date).add({ months: by }).toString()
+export const money = (price: number) => price.toLocaleString('ru-RU') + ' ₽'
+export const cost = (n: number | null) => (n === null ? '—' : n === 0 ? 'Бесплатно' : money(n))
+export const relativeDay = (date: string, today: string) =>
+  date === today
+    ? 'Сегодня'
+    : date === shift(today, 1)
+      ? 'Завтра'
+      : date === shift(today, -1)
+        ? 'Вчера'
+        : cap(pretty(date, { weekday: 'short', day: 'numeric', month: 'short' }))
+export const isLive = (row: Lesson, now: number) =>
+  row.status === 'planned' && Date.parse(row.starts_at) <= now && now < Date.parse(row.ends_at)
+export const sameDate = (row: Lesson, date: string, zone: string) =>
+  dateOf(row.starts_at, zone) === date
+export const timezoneLabel = (instant: string, zone: string) =>
+  'UTC' +
+  Temporal.Instant.from(instant)
+    .toZonedDateTimeISO(zone)
+    .offset.replace(/:00$/, '')
+    .replace(/^([+-])0/, '$1')
+export function attention(lessons: Lesson[], now: number) {
+  return lessons
+    .filter(
+      (row) =>
+        (row.status === 'planned' && Date.parse(row.ends_at) <= now) ||
+        (row.status === 'completed' && row.price > 0 && !row.paid_on),
+    )
+    .sort((a, b) => Date.parse(b.ends_at) - Date.parse(a.ends_at))
+}
+export function lessonState(row: Lesson, now: number) {
+  if (row.status === 'completed') return 'Проведено'
+  if (row.status === 'cancelled') return 'Отменено'
+  if (isLive(row, now)) return 'Сейчас'
+  return Date.parse(row.ends_at) <= now ? 'Без отметки' : 'Запланировано'
+}

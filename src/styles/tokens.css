@@ -1,0 +1,29 @@
+:root {
+  color-scheme: light;
+  --canvas: #f7f8f9;
+  --surface: #fff;
+  --soft: #f3f4f6;
+  --hover: #f6f7f8;
+  --ink: #191c22;
+  --secondary: #4e5561;
+  --muted: #69717e;
+  --line: #e4e6ea;
+  --subtle: #eef0f2;
+  --action: #20232b;
+  --action-hover: #343943;
+  --on-action: #fff;
+  --positive: #277151;
+  --positive-soft: #e7f4ed;
+  --warning: #80591d;
+  --warning-soft: #fff7e8;
+  --danger: #ac3439;
+  --focus: #466b9f;
+  --radius: 16px;
+  --control: 10px;
+  --shadow: 0 1px 3px #1c223005, 0 2px 6px #1c223003;
+  --panel-shadow: 0 20px 70px #080f2029;
+  --gutter: clamp(20px, 4.6vw, 88px);
+  --card-pad: 26px;
+  --motion: 150ms;
+  --font: 'Inter Variable', Inter, Arial, sans-serif;
+}
