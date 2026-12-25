@@ -34,6 +34,32 @@ export async function workspaceGet(page: Page, path: string) {
   return page.request.get(path, { headers: { 'X-Expected-Account': profile.id } })
 }
 
+type HttpResponse = { status(): number; headers(): Record<string, string> }
+
+export async function withinRequestBudget<T extends HttpResponse>(send: () => Promise<T>) {
+  const response = await send()
+  if (response.status() !== 429) return response
+  const seconds = Number(response.headers()['retry-after'])
+  if (!Number.isInteger(seconds) || seconds < 1 || seconds > 60) return response
+  test.setTimeout(test.info().timeout + seconds * 1000)
+  await wait(seconds * 1000)
+  return send()
+}
+
+export async function submitAuth(page: Page, name: string, path: string) {
+  const response = await withinRequestBudget(async () => {
+    const [result] = await Promise.all([
+      page.waitForResponse(
+        (r) => r.url().endsWith('/api/' + path) && r.request().method() === 'POST',
+      ),
+      button(page, name).click(),
+    ])
+    return result
+  })
+  expect(response.ok(), path + ' · HTTP ' + response.status()).toBe(true)
+  return response
+}
+
 export async function openWorkspace(page: Page, slot?: { timezone: string; start: string }) {
   const owner: Record<string, string> = {}
   const post = async (path: string, data: object) => {
@@ -43,15 +69,9 @@ export async function openWorkspace(page: Page, slot?: { timezone: string; start
       Origin: test.info().project.use.baseURL!,
     }
     const send = () => page.request.post('/api/' + path, { headers, data })
-    let response = await send()
-    if (path.startsWith('registrations') && response.status() === 429) {
-      const seconds = Number(response.headers()['retry-after'])
-      if (Number.isInteger(seconds) && seconds > 0 && seconds <= 60) {
-        test.setTimeout(test.info().timeout + seconds * 1000)
-        await wait(seconds * 1000)
-        response = await send()
-      }
-    }
+    const response = path.startsWith('registrations')
+      ? await withinRequestBudget(send)
+      : await send()
     await expect(response).toBeOK()
     return response.json()
   }

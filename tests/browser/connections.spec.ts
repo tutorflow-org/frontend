@@ -1,28 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { randomBytes, randomUUID } from 'node:crypto'
-import { setTimeout as wait } from 'node:timers/promises'
-import { button, openWorkspace, registrationCode } from './workspace'
-
-async function requestCode(page: Page) {
-  const buttonCode = button(page, 'Получить код')
-  const send = async () => {
-    const saved = page.waitForResponse(
-      (r) => r.url().endsWith('/api/registrations') && r.request().method() === 'POST',
-    )
-    await buttonCode.click()
-    return saved
-  }
-  let response = await send()
-  if (response.status() === 429) {
-    const delay = Number(response.headers()['retry-after'])
-    expect(delay).toBeLessThanOrEqual(60)
-    test.setTimeout(test.info().timeout + delay * 1000 + 3000)
-    await wait(delay * 1000 + 1200)
-    response = await send()
-  }
-  expect(response.status()).toBe(202)
-  return registrationCode((await response.json()).registration_id)
-}
+import { button, openWorkspace, registrationCode, submitAuth } from './workspace'
 
 async function issueInvitation(page: Page) {
   const changed = page.waitForResponse(
@@ -49,7 +27,8 @@ async function startInvitation(page: Page, recipient: Page) {
   await recipient.locator('[name=email]').fill(randomUUID() + '@example.com')
   await recipient.locator('[name=password]').fill(password)
   await recipient.locator('[name=password_confirmation]').fill(password)
-  const code = await requestCode(recipient)
+  const response = await submitAuth(recipient, 'Получить код', 'registrations')
+  const code = await registrationCode((await response.json()).registration_id)
   await recipient.locator('[name=code]').fill(code)
 }
 async function confirmAction(page: Page, title: string) {
@@ -67,7 +46,7 @@ test(
     })
     try {
       await startInvitation(page, student)
-      await button(student, 'Подтвердить почту').click()
+      await submitAuth(student, 'Подтвердить почту', 'registrations/confirm')
       await expect(student.locator('[data-ui="student-home"]')).toBeVisible()
       await expect(student.locator('[data-ui="lesson-row"]')).toContainText('Инна Комарова')
       await expect(student.getByRole('navigation').getByText('Финансы')).toHaveCount(0)
@@ -130,7 +109,7 @@ test(
       await startInvitation(page, student)
       await confirmAction(page, 'Отозвать ссылку')
       await expect(page.locator('[data-ui="student-connection"]')).toContainText('Не приглашён')
-      await button(student, 'Подтвердить почту').click()
+      await submitAuth(student, 'Подтвердить почту', 'registrations/confirm')
       await expect(
         student.getByText(/Аккаунт создан. Приглашение больше не действует/),
       ).toBeVisible()

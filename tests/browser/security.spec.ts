@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { button, registrationCode } from './workspace'
+import { button, registrationCode, submitAuth, withinRequestBudget } from './workspace'
 
 async function securityCode(email: string, opened: Set<string>) {
   const directory = process.env.DEV_MAILDIR
@@ -43,16 +43,23 @@ test(
     const initial = randomBytes(18).toString('hex')
     const password = randomBytes(18).toString('hex')
     const recovered = randomBytes(18).toString('hex')
-    const register = await page.request.post('/api/registrations', {
-      headers: { 'Idempotency-Key': randomUUID() },
-      data: { email, password: initial, password_confirmation: initial },
-    })
+    const registrationKey = randomUUID()
+    const register = await withinRequestBudget(() =>
+      page.request.post('/api/registrations', {
+        headers: { 'Idempotency-Key': registrationKey },
+        data: { email, password: initial, password_confirmation: initial },
+      }),
+    )
     await expect(register).toBeOK()
     const { registration_id } = await register.json()
-    const confirmation = await page.request.post('/api/registrations/confirm', {
-      headers: { 'Idempotency-Key': randomUUID() },
-      data: { registration_id, code: await registrationCode(registration_id) },
-    })
+    const confirmationKey = randomUUID()
+    const codeFromMail = await registrationCode(registration_id)
+    const confirmation = await withinRequestBudget(() =>
+      page.request.post('/api/registrations/confirm', {
+        headers: { 'Idempotency-Key': confirmationKey },
+        data: { registration_id, code: codeFromMail },
+      }),
+    )
     await expect(confirmation).toBeOK()
     const { account_id } = await confirmation.json()
 
@@ -62,15 +69,15 @@ test(
     await button(page, 'Изменить пароль').click()
     await page.getByLabel('Текущий пароль', { exact: true }).fill(initial)
     await newPassword(page, password)
-    await button(page, 'Сохранить пароль').click()
+    await submitAuth(page, 'Сохранить пароль', 'me/password')
     await expect(page.getByText('Пароль изменён. Остальные сеансы завершены.')).toBeVisible()
 
     await button(page, 'Изменить почту').click()
     await page.getByLabel('Новая почта').fill(updated)
     await page.getByLabel('Текущий пароль', { exact: true }).fill(password)
-    await button(page, 'Получить код').click()
+    await submitAuth(page, 'Получить код', 'me/email-changes')
     await page.getByLabel('Код из письма').fill(await securityCode(updated, opened))
-    await button(page, 'Подтвердить почту').click()
+    await submitAuth(page, 'Подтвердить почту', 'me/email-changes/confirm')
     await expect(
       page.getByText('Почта для входа изменена. Остальные сеансы завершены.'),
     ).toBeVisible()
@@ -82,7 +89,7 @@ test(
     await page.getByLabel('Почта').fill(updated)
     await button(page, 'Забыли пароль?').click()
     await expect(page.getByLabel('Почта для входа')).toHaveValue(updated)
-    await button(page, 'Получить код').click()
+    await submitAuth(page, 'Получить код', 'password-resets')
     await expect(page.getByText(/Если аккаунт/)).toContainText(updated)
     await expect(page.getByRole('button', { name: /Новый код через/ })).toBeDisabled()
     const code = await securityCode(updated, opened)
@@ -93,11 +100,11 @@ test(
     await page.getByLabel('Код из письма').fill(code)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
     await newPassword(page, recovered)
-    await button(page, 'Сохранить пароль').click()
+    await submitAuth(page, 'Сохранить пароль', 'password-resets/confirm')
     await expect(page.getByText(/Войдите с новым паролем/)).toBeVisible()
     await expect(page.getByLabel('Почта')).toHaveValue(updated)
     await page.locator('[name="password"]').fill(recovered)
-    await button(page, 'Войти').click()
+    await submitAuth(page, 'Войти', 'sessions')
     await expect(page.locator('[data-ui="agenda"]')).toBeVisible()
     expect((await (await page.request.get('/api/me/profile')).json()).id).toBe(account_id)
   },

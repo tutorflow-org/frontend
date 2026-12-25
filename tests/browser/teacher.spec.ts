@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { Temporal } from '@js-temporal/polyfill'
 import type { Lesson } from '../../src/api/client'
 import { randomUUID, randomBytes } from 'node:crypto'
-import { button, openWorkspace, registrationCode, workspaceGet } from './workspace'
+import { button, openWorkspace, registrationCode, submitAuth, workspaceGet } from './workspace'
 
 test(
   'регистрация, новый ученик, проведение и оплата через API',
@@ -15,11 +15,10 @@ test(
     await page.getByLabel('Почта').fill(address)
     await page.locator('[name="password"]').fill(password)
     await page.locator('[name="password_confirmation"]').fill(password)
-    const registration = page.waitForResponse((r) => r.url().endsWith('/api/registrations'))
-    await button(page, 'Получить код').click()
-    const id = (await (await registration).json()).registration_id
+    const registration = await submitAuth(page, 'Получить код', 'registrations')
+    const id = (await registration.json()).registration_id
     await page.getByLabel('Код подтверждения').fill(await registrationCode(id))
-    await button(page, 'Подтвердить почту').click()
+    await submitAuth(page, 'Подтвердить почту', 'registrations/confirm')
     await page.getByLabel('Имя').fill('Инна Комарова')
     await button(page, 'Открыть кабинет').click()
     await expect
