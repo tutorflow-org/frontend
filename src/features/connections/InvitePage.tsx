@@ -36,7 +36,7 @@ export function Invitation({
   })
   async function enter(id: string, connected = false) {
     await reload()
-    await navigate('/', { replace: true, state: connected ? { connected: id } : null })
+    await navigate('/cabinet', { replace: true, state: connected ? { connected: id } : null })
   }
   function accept(id: string, isNew: boolean) {
     if (!token) return
@@ -60,7 +60,7 @@ export function Invitation({
       },
     )
   }
-  if (invalidOwner) return <Navigate to="/" replace />
+  if (invalidOwner) return <Navigate to="/cabinet" replace />
   if (access && !profile)
     return (
       <Access

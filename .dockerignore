@@ -1,5 +1,8 @@
 **
 !index.html
+!public/
+!public/fenloop/
+!public/fenloop/**
 !package.json
 !package-lock.json
 !tsconfig.json

@@ -29,7 +29,7 @@ export function useSession() {
   useEffect(() => {
     if (leaving) {
       cache.clear()
-      window.location.replace('/')
+      window.location.replace('/login')
       return
     }
     function expiredSession() {

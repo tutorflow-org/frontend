@@ -28,14 +28,16 @@ type InvitationAccess = {
 export function Access({
   ready,
   renew = false,
+  registerFirst = false,
   invitation,
 }: {
   ready: () => void
   renew?: boolean
+  registerFirst?: boolean
   invitation?: InvitationAccess
 }) {
   const [step, setStep] = useState<'login' | 'signup' | 'verify' | 'welcome' | 'reset'>(
-    invitation?.step ?? 'login',
+    invitation?.step ?? (registerFirst ? 'signup' : 'login'),
   )
   const [registration, setRegistration] = useState<Models['RegistrationView']>()
   const [welcomeId, setWelcomeId] = useState<string>()

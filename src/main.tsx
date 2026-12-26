@@ -1,7 +1,7 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import { StrictMode, Suspense, lazy } from 'react'
 import { createRoot } from 'react-dom/client'
-import { createBrowserRouter, RouterProvider, useLocation } from 'react-router'
+import { createBrowserRouter, Navigate, RouterProvider, useLocation } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useSession } from './features/accounts/useSession'
 import { Failure } from './api/client'
@@ -46,7 +46,7 @@ function App() {
     )
   }
   if (!profile.data) {
-    if (guest) return <Access ready={reload} />
+    if (guest) return <Access ready={reload} registerFirst={location.pathname === '/register'} />
     return (
       <main className="access">
         <div className="empty">
@@ -54,9 +54,15 @@ function App() {
           <button className="btn" onClick={reload}>
             Повторить
           </button>
+          <a className="link" href="/#fennec-demo">
+            Открыть демо без входа
+          </a>
         </div>
       </main>
     )
+  }
+  if (location.pathname === '/login' || location.pathname === '/register') {
+    return <Navigate to="/cabinet" replace />
   }
   return (
     <>

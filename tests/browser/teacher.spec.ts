@@ -11,7 +11,7 @@ test(
     const address = 'ui-' + randomUUID() + '@example.com'
     const password = randomBytes(24).toString('hex')
     await page.goto('/')
-    await button(page, 'Зарегистрироваться').click()
+    await page.getByRole('link', { name: 'Создать кабинет', exact: true }).click()
     await page.getByLabel('Почта').fill(address)
     await page.locator('[name="password"]').fill(password)
     await page.locator('[name="password_confirmation"]').fill(password)

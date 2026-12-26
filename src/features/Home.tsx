@@ -181,7 +181,7 @@ export function Tasks() {
   const tasks = attention(lessons, now)
   return (
     <>
-      <Link className="link" to="/">
+      <Link className="link" to="/cabinet">
         <ArrowLeft />
         На главную
       </Link>
