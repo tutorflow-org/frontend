@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+port=${LOCAL_API_PORT:-8767}
+case "$port" in ''|*[!0-9]*) echo 'Проверьте LOCAL_API_PORT' >&2; exit 2 ;; esac
+dir=$(mktemp -d)
+trap 'rm -rf "$dir"' EXIT
+node_modules/.bin/openapi-typescript "${1:-http://127.0.0.1:$port/openapi.json}" -o "$dir/schema.d.ts"
+diff -u src/api/schema.d.ts "$dir/schema.d.ts"
