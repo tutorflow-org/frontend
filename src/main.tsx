@@ -19,7 +19,7 @@ const cache = new QueryClient({
 })
 const Cabinet = lazy(() => import('./Cabinet'))
 const Invitation = lazy(() =>
-  import('./features/connections/Invitation').then(({ Invitation }) => ({ default: Invitation })),
+  import('./features/connections/InvitePage').then(({ Invitation }) => ({ default: Invitation })),
 )
 function App() {
   const location = useLocation()
