@@ -1,5 +1,5 @@
 import { onPageReady } from './ready.js'
-// The five stops have real document positions. The browser owns scrolling and history.
+// The stops have real document positions. The browser owns scrolling and history.
 export const tutorFeatures = (() => {
   const block = document.getElementById('features')
   const stops = [...block.querySelectorAll('.flow-stop')]
@@ -36,7 +36,7 @@ export const tutorFeatures = (() => {
     }
     moveMarker()
     meter.querySelector('b').textContent = String(index + 1).padStart(2, '0')
-    // Visibility is changed for the whole page so its live form state survives.
+    // Visibility is changed for the whole page during the crossfade.
     if (transition) transition.cancel()
     outgoing = -1
     if (animate && staged.matches && old !== index && old !== -1) {
@@ -52,8 +52,7 @@ export const tutorFeatures = (() => {
         transition = null
         update()
       }
-      const art = (page) =>
-        page.querySelector('.workspace,.pupil-layout,.hw-wrap,.fin-layout,.ai-layout')
+      const art = (page) => page.querySelector('.workspace,.pupil-layout,.fin-layout')
       art(pages[old]).animate(
         [{ transform: 'none' }, { transform: 'translateY(' + -direction * 46 + 'px) scale(.96)' }],
         { duration: 350, easing: 'ease-in' },
@@ -126,7 +125,7 @@ export const tutorFeatures = (() => {
   function open(id, { push = true, smooth = true, focus = true } = {}) {
     const i = locate(id)
     if (i < 0) return
-    const hash = '#' + document.documentElement.dataset.view + '-' + id
+    const hash = '#fennec-' + id
     if (push && location.hash !== hash) history.pushState(null, '', hash)
     const here = block.getBoundingClientRect()
     const inStage = here.top < 3 && here.bottom >= innerHeight - 2
@@ -143,14 +142,19 @@ export const tutorFeatures = (() => {
     if (focus) pages[i].focus({ preventScroll: true })
   }
   function direct() {
-    const id = location.hash.replace(/^#(?:(?:fennec|lemur)-)?/, '')
+    const id = location.hash.replace(/^#(?:fennec-)?/, '')
     if (locate(id) >= 0) open(id, { push: false, smooth: false })
   }
-  document.querySelector('.see-features').onclick = () => open('features')
+  const total = buttons.length
   buttons.forEach((button, i) => {
     button.addEventListener('click', () => open(button.dataset.feature, { focus: false }))
     button.addEventListener('keydown', (event) => {
-      const next = { ArrowLeft: (i + 4) % 5, ArrowRight: (i + 1) % 5, Home: 0, End: 4 }[event.key]
+      const next = {
+        ArrowLeft: (i + total - 1) % total,
+        ArrowRight: (i + 1) % total,
+        Home: 0,
+        End: total - 1,
+      }[event.key]
       if (next === undefined) return
       event.preventDefault()
       buttons[next].focus({ preventScroll: true })

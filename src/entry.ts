@@ -9,7 +9,5 @@ if (url.pathname === '/' || url.pathname === '/index.html') {
   // Демо не запрашивает профиль и не зависит от готовности API.
   void import('./features/landing')
 } else {
-  document.title = 'Кабинет репетитора'
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#f8f8f7')
   void import('./main')
 }

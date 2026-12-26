@@ -1,5 +1,5 @@
 import * as Dialog from '@radix-ui/react-dialog'
-import { StrictMode, Suspense, lazy } from 'react'
+import { StrictMode, Suspense, lazy, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, Navigate, RouterProvider, useLocation } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -7,12 +7,14 @@ import { useSession } from './features/accounts/useSession'
 import { Failure } from './api/client'
 import { Brand } from './ui/primitives'
 import { Access } from './features/accounts/Access'
+import { productName } from './config'
 import '@fontsource-variable/inter'
 import './styles/tokens.css'
 import './styles/ui.css'
 import './styles/workspace.css'
 import './styles/calendar.css'
 import './styles/mobile.css'
+import './styles/entry.css'
 
 const cache = new QueryClient({
   defaultOptions: { queries: { retry: false, staleTime: 15000, refetchOnWindowFocus: true } },
@@ -24,6 +26,18 @@ const Invitation = lazy(() =>
 function App() {
   const location = useLocation()
   const { profile, expired, reload, signOut, leaving } = useSession()
+  useEffect(() => {
+    const title =
+      location.pathname === '/register'
+        ? 'Регистрация репетитора'
+        : location.pathname === '/login'
+          ? 'Вход в кабинет'
+          : 'Личный кабинет'
+    document.title = title + ' · ' + productName
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', profile.data ? '#f8f8f7' : '#efdeff')
+  }, [location.pathname, profile.data])
   if (leaving) return null
   if (profile.isPending)
     return (
@@ -61,7 +75,11 @@ function App() {
       </main>
     )
   }
-  if (location.pathname === '/login' || location.pathname === '/register') {
+  if (
+    location.pathname === '/login' ||
+    location.pathname === '/register' ||
+    (import.meta.env.DEV && location.pathname === '/preview')
+  ) {
     return <Navigate to="/cabinet" replace />
   }
   return (

@@ -75,69 +75,7 @@ function escapeText(text) {
   node.textContent = text
   return node.innerHTML
 }
-// Distinct tasks for the lesson created during onboarding.
-const personalTasks = {
-  Математика: {
-    topic: 'Периметр квадрата',
-    task: 'Сторона квадрата равна 6 см. Чему равен его периметр в сантиметрах?',
-    material:
-      'Периметр — это сумма длин всех сторон. У квадрата четыре равные стороны, поэтому длину одной стороны можно умножить на 4.',
-    answer: '24',
-    unit: 'см',
-    hint: 'Сколько сторон у квадрата? Сложи длины всех сторон.',
-    success: 'Верно! Периметр квадрата равен 6 × 4 = 24 см.',
-  },
-  'Английский язык': {
-    topic: 'Present Simple',
-    task: 'Поставь глагол read в нужную форму. She ___ a book every evening.',
-    material:
-      'В Present Simple после he, she или it к глаголу обычно добавляется окончание -s. Например, he runs, she plays.',
-    answer: 'reads',
-    unit: '',
-    hint: 'Вспомни, какое окончание нужно после she.',
-    success: 'Верно! She reads a book every evening.',
-  },
-  Физика: {
-    topic: 'Средняя скорость',
-    task: 'Автобус проехал 120 км за 2 часа. Чему равна его средняя скорость в км/ч?',
-    material:
-      'Раздели весь путь на время в дороге. Например, путь в 90 км за 3 часа даёт среднюю скорость 30 км/ч.',
-    answer: '60',
-    unit: 'км/ч',
-    hint: 'Раздели пройденное расстояние на время.',
-    success: 'Верно! 120 км за 2 часа — это 60 км/ч.',
-  },
-}
-const cleanWork = () => ({ state: 'draft', reply: '', comment: '', feedback: null, draft: '' })
-function putLesson(profile) {
-  const task = personalTasks[profile.subject]
-  if (!task) return
-  const old = entries[3]
-  const work =
-    old && old.subject === profile.subject && old.name === profile.name ? old : cleanWork()
-  entries[3] = { ...work, ...task, ...profile, face: 3 }
-}
-section.addEventListener('personalize-lesson', ({ detail }) => {
-  putLesson(detail)
-  index = 3
-  student = false
-  filter = 'all'
-  screen = 'home'
-  render(false)
-  window.dispatchEvent(new Event('redraw'))
-})
-section.addEventListener('visit-my-lesson', () => {
-  if (entries[3]) {
-    index = 3
-    student = false
-    filter = 'all'
-    screen = 'home'
-    render(false)
-  }
-  section.dispatchEvent(new Event('visit-tour'))
-})
 function reset() {
-  const personal = entries?.[3]
   entries = lessons.map((lesson, i) => ({
     ...lesson,
     state: ['draft', 'review', 'done'][i],
@@ -146,8 +84,7 @@ function reset() {
     feedback: null,
     draft: '',
   }))
-  if (personal) entries.push({ ...personal, ...cleanWork() })
-  index = personal ? 3 : 0
+  index = 0
   filter = 'all'
   student = false
   screen = 'home'
@@ -221,7 +158,7 @@ function overview() {
     .join('')
   return (
     '<div class="tour-heading"><h3>' +
-    (entries[3] ? 'Кабинет · ' + escapeText(entries[3].teacher) : 'Сегодня в работе') +
+    'Сегодня в работе' +
     '</h3><span>' +
     date +
     '</span></div>' +
@@ -523,18 +460,8 @@ function jump(smooth) {
     behavior: smooth && !reduce.matches ? 'smooth' : 'instant',
   })
 }
-section.addEventListener('visit-tour', ({ detail }) => {
-  if (detail?.example) {
-    // Open an existing example without resetting submissions or the custom lesson.
-    const which = detail.example
-    index = which === 'practice' ? 0 : which === 'review' ? 1 : 2
-    if (which === 'practice' && entries[index].state === 'draft') entries[index].state = 'sent'
-    student = which !== 'review' || entries[index].state !== 'review'
-    screen = which === 'memo' ? 'memo' : 'lesson'
-    render(false)
-  }
-
-  const hash = '#' + document.documentElement.dataset.view + '-demo'
+section.addEventListener('visit-tour', () => {
+  const hash = '#fennec-demo'
   if (location.hash !== hash) history.pushState(null, '', hash)
   jump(true)
 })

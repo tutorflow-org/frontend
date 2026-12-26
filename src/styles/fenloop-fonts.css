@@ -1,0 +1,38 @@
+@font-face {
+  font-family: Onest;
+  src: url(/fenloop/latin.woff2);
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Onest;
+  src: url(/fenloop/ru.woff2);
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+400-45F, U+490-491, U+2116;
+}
+@font-face {
+  font-family: Poster;
+  src: url(/fenloop/sofia-sans-condensed.woff2);
+  font-weight: 1 1000;
+  font-display: swap;
+}
+@font-face {
+  font-family: Note;
+  src: url(/fenloop/caveat.woff2);
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: Wide;
+  src: url(/fenloop/unbounded-latin-wght-normal.woff2);
+  font-weight: 200 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Wide;
+  src: url(/fenloop/unbounded-cyrillic-wght-normal.woff2);
+  font-weight: 200 900;
+  font-display: swap;
+  unicode-range: U+400-45F, U+490-491, U+2116;
+}

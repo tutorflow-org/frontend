@@ -6,7 +6,7 @@ const tabs = Array.from(section.querySelectorAll('[role=tab]'))
 const routes = Array.from(document.querySelectorAll('[data-go]'))
 let timer
 const body = section.querySelector('.faq-body')
-const hashFor = (id) => '#' + document.documentElement.dataset.view + (id === 'top' ? '' : '-' + id)
+const hashFor = (id) => (id === 'top' ? '#fennec' : '#fennec-' + id)
 const writeHash = (hash) => {
   if (location.hash !== hash) history.pushState(null, '', hash)
 }
@@ -17,17 +17,11 @@ function jump(node, smooth = true) {
     behavior: smooth && !reduced.matches ? 'smooth' : 'instant',
   })
 }
-function links() {
-  for (const a of routes) a.href = hashFor(a.dataset.go)
-}
-links()
-window.addEventListener('redraw', links)
-section.addEventListener('visit-faq', () => {
-  writeHash(hashFor('faq'))
-  jump(section)
-})
+for (const a of routes) a.href = hashFor(a.dataset.go)
 function direct() {
-  if (location.hash.endsWith('-faq') || location.hash === '#faq') jump(section, false)
+  const id = location.hash.replace(/^#(?:fennec-)?/, '')
+  if (['about', 'start', 'faq'].includes(id)) jump(document.getElementById(id), false)
+  if (id === 'fennec') window.scrollTo({ top: 0, behavior: 'instant' })
 }
 addEventListener('hashchange', direct)
 onPageReady(direct)
@@ -37,13 +31,9 @@ for (const a of routes)
     if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.button !== 0) return
     e.preventDefault()
     clearTimeout(timer)
-    const { go, lesson } = a.dataset
+    const { go } = a.dataset
     if (go === 'demo') {
-      document
-        .querySelector('#demo')
-        .dispatchEvent(new CustomEvent('visit-tour', { detail: { example: lesson } }))
-    } else if (go === 'homework') {
-      document.querySelector('#schedule').dispatchEvent(new Event('visit-homework'))
+      document.querySelector('#demo').dispatchEvent(new Event('visit-tour'))
     } else if (tutorFeatures.has(go)) {
       tutorFeatures.open(go)
     } else {
