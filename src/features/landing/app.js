@@ -46,7 +46,18 @@ const scenes = new IntersectionObserver(
   },
   { rootMargin: '0px 0px -8% 0px' },
 )
-for (const scene of document.querySelectorAll(
-  '.about,.schedule,.students,.finance,.getting-started',
-))
-  scenes.observe(scene)
+scenes.observe($('.about'))
+
+const panel = $('#panel')
+$('.close').onclick = () => panel.close()
+panel.addEventListener('click', (event) => {
+  if (event.target !== panel) return
+  const { left, right, top, bottom } = panel.getBoundingClientRect()
+  if (
+    event.clientX < left ||
+    event.clientX > right ||
+    event.clientY < top ||
+    event.clientY > bottom
+  )
+    panel.close()
+})

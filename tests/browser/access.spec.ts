@@ -39,5 +39,12 @@ test(
     await expect(page.locator('[data-ui=agenda]')).toBeVisible()
     await page.goto('/register')
     await expect(page).toHaveURL(/\/cabinet$/)
+    await page.goto('/#fennec-signup')
+    const section = page.locator('#signup')
+    await expect(section.getByRole('link', { name: 'Открыть кабинет' })).toHaveAttribute(
+      'href',
+      '/cabinet',
+    )
+    await expect(section.getByLabel('Почта')).toHaveCount(0)
   },
 )

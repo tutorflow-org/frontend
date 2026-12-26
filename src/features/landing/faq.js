@@ -19,8 +19,9 @@ function jump(node, smooth = true) {
 }
 for (const a of routes) a.href = hashFor(a.dataset.go)
 function direct() {
-  const id = location.hash.replace(/^#(?:fennec-)?/, '')
-  if (['about', 'start', 'faq'].includes(id)) jump(document.getElementById(id), false)
+  const anchor = location.hash.replace(/^#(?:fennec-)?/, '')
+  const id = anchor === 'start' ? 'signup' : anchor
+  if (['about', 'signup', 'faq'].includes(id)) jump(document.getElementById(id), false)
   if (id === 'fennec') window.scrollTo({ top: 0, behavior: 'instant' })
 }
 addEventListener('hashchange', direct)
@@ -31,9 +32,13 @@ for (const a of routes)
     if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.button !== 0) return
     e.preventDefault()
     clearTimeout(timer)
-    const { go } = a.dataset
+    const { go, lesson } = a.dataset
     if (go === 'demo') {
-      document.querySelector('#demo').dispatchEvent(new Event('visit-tour'))
+      document
+        .querySelector('#demo')
+        .dispatchEvent(new CustomEvent('visit-tour', { detail: { example: lesson } }))
+    } else if (go === 'homework') {
+      document.querySelector('#schedule').dispatchEvent(new Event('visit-homework'))
     } else if (tutorFeatures.has(go)) {
       tutorFeatures.open(go)
     } else {
@@ -44,6 +49,15 @@ for (const a of routes)
       } else jump(document.getElementById(go))
     }
   })
+
+document.querySelector('#pricing').addEventListener('choose-plan', ({ detail }) => {
+  const signup = document.querySelector('#signup')
+  const summary = signup.querySelector('[slot="plan"]')
+  summary.hidden = false
+  summary.textContent = detail
+  writeHash(hashFor('signup'))
+  jump(signup)
+})
 
 const react = () => section.dispatchEvent(new Event('answer'))
 function change(tab) {

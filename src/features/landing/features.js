@@ -52,7 +52,8 @@ export const tutorFeatures = (() => {
         transition = null
         update()
       }
-      const art = (page) => page.querySelector('.workspace,.pupil-layout,.fin-layout')
+      const art = (page) =>
+        page.querySelector('.workspace,.pupil-layout,.hw-wrap,.fin-layout,.ai-layout')
       art(pages[old]).animate(
         [{ transform: 'none' }, { transform: 'translateY(' + -direction * 46 + 'px) scale(.96)' }],
         { duration: 350, easing: 'ease-in' },

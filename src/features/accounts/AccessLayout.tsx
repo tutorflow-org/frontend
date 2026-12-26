@@ -8,6 +8,7 @@ const titles = {
   verify: ['Проверьте', 'почту'],
   welcome: ['Как к вам', 'обращаться?'],
   reset: ['Восстановить', 'пароль'],
+  signedIn: ['Ваш', 'кабинет'],
 }
 
 export type AccessStep = keyof typeof titles
@@ -52,11 +53,13 @@ export function AccessLayout({
   step,
   renew,
   invited,
+  embedded,
   children,
 }: {
   step: AccessStep
   renew?: boolean
   invited?: boolean
+  embedded?: boolean
   children: ReactNode
 }) {
   const [title, accent] = titles[step]
@@ -68,16 +71,20 @@ export function AccessLayout({
         {children}
       </div>
     )
-  const tutor = !invited && (step === 'signup' || step === 'verify' || step === 'welcome')
+  const tutor = !invited && step !== 'login' && step !== 'reset'
+  const Container = embedded ? 'div' : 'main'
+  const Heading = embedded ? 'h2' : 'h1'
   return (
-    <main className="entry-page">
+    <Container className="entry-page">
       <div className="entry-inner">
         <div className="auth-card" data-ui="account-access">
-          <a className="entry-back" href="/" aria-label="На главную Fenloop">
-            <ArrowLeft size={18} />
-            <Brand />
-          </a>
-          <h1>
+          {!embedded && (
+            <a className="entry-back" href="/" aria-label="На главную Fenloop">
+              <ArrowLeft size={18} />
+              <Brand />
+            </a>
+          )}
+          <Heading className="entry-title">
             {title}{' '}
             <em>
               {accent}
@@ -85,7 +92,8 @@ export function AccessLayout({
                 <path d="M5 18Q118 1 289 9M91 23Q162 14 259 17" />
               </svg>
             </em>
-          </h1>
+          </Heading>
+          {embedded && step === 'signup' && <slot name="plan" />}
           {step === 'signup' && (
             <p className="entry-about">
               {invited
@@ -102,6 +110,6 @@ export function AccessLayout({
         </div>
         <Pass label={invited ? 'Ученик' : tutor ? 'Репетитор' : 'Fenloop'} />
       </div>
-    </main>
+    </Container>
   )
 }

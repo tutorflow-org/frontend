@@ -289,6 +289,47 @@ function reminder() {
   }
   return item
 }
+function paperclip() {
+  const item = new Group(),
+    points = []
+  const arc = (y, r, left) => {
+    for (let i = 0; i <= 30; i++) {
+      const a = (i / 30) * PI
+      points.push(
+        new Vector3(
+          left + r * Math.cos(a) * (y > 0 ? 1 : -1),
+          y + Math.sin(a) * r * (y > 0 ? 1 : -1),
+          0.012 * Math.sin(a),
+        ),
+      )
+    }
+  }
+  points.push(new Vector3(0.294, -0.41, 0))
+  arc(0.54, 0.294, 0)
+  arc(-0.57, 0.23, -0.064)
+  arc(0.354, 0.167, -0.001)
+  points.push(new Vector3(-0.168, -0.38, 0))
+  pathTube(item, points, 0.055, paint(0xee97fe, 0.96, 0.29))
+  return item
+}
+function pencil() {
+  const item = new Group()
+  const gold = paint(0xffc225, 0.76),
+    wood = paint(0xffcc89, 0.24),
+    black = paint(0x352a42, 0.38),
+    pink = paint(0xff6694, 0.66)
+  rod(item, [0, -0.58, 0], [0, 0.622, 0], 0.12, gold, 8)
+  rod(item, [0, 0.608, 0], [0, 0.773, 0], 0.123, chrome, 48)
+  for (const t of [0.615, 0.653, 0.737, 0.77])
+    piece(item, new TorusGeometry(0.124, 0.009, 14, 48), chrome, 0, t, 0).rotation.x = PI / 2
+  rod(item, [0, 0.773, 0], [0, 0.854, 0], 0.113, pink, 40)
+  piece(item, new SphereGeometry(0.114, 40, 20), pink, 0, 0.848, 0).scale.y = 0.55
+  piece(item, new CylinderGeometry(0.12, 0.036, 0.246, 8), wood, 0, -0.703, 0)
+  piece(item, new CylinderGeometry(0.037, 0.009, 0.088, 16), black, 0, -0.87, 0)
+  return item
+}
+// A row of optical acrylic prisms. The bevels are geometry. The coloured
+// perimeter, band of light and glints simulate internal studio reflections.
 function crystal(dimensions, lo, hi) {
   const rgb = (v) => new Vector3(v >> 16, (v >> 8) & 255, v & 255).divideScalar(255)
   return new ShaderMaterial({
@@ -462,6 +503,36 @@ function ruble() {
   return item
 }
 // The wand pivots at the grip. Its rounded tip uses the same geometry as the small glints.
+function gem() {
+  const glint = star()
+  glint.children[0].material = paint(0xcb94ff, 0.94, 0.13)
+  return glint
+}
+function wand() {
+  const item = new Group(),
+    stick = new Group()
+  const lilac = paint(0xb27bff, 0.96, 0.08),
+    deep = paint(0x692be8, 0.8, 0.09)
+  const gold = paint(0xffbb27, 0.9, 0.22)
+  item.add(stick)
+  const cap = star()
+  cap.position.y = 0.59
+  cap.scale.set(0.49, 0.54, 0.48)
+  stick.add(cap)
+  rod(stick, [0, -0.8, 0], [0, 0.32, 0], 0.085, lilac, 48)
+  rod(stick, [0, -0.78, 0], [0, -0.31, 0], 0.092, deep, 48)
+  for (const height of [-0.815, -0.35, 0.2, 0.27]) {
+    piece(stick, new TorusGeometry(0.085, 0.021, 20, 44), gold, 0, height, 0).rotation.x = PI / 2
+  }
+  piece(stick, new SphereGeometry(0.091, 36, 24), deep, 0, -0.813, 0)
+  const points = []
+  for (let i = 0; i < 101; i++) {
+    const a = (2 * PI * i) / 40
+    points.push(new Vector3(0.085 * Math.cos(a), -0.33 + (0.52 * i) / 100, 0.085 * Math.sin(a)))
+  }
+  pathTube(stick, points, 0.014, chrome)
+  return item
+}
 const ivory = paint(0xfff9e9, 0.85)
 const violet = paint(0x8651f6, 0.87)
 const butter = paint(0xffd028, 0.94)
@@ -628,6 +699,7 @@ function endless() {
   }
   return item
 }
+// A moving school bell. The clapper swings on a separate pivot inside the shell.
 function schoolBell() {
   const item = new Group(),
     body = new Group(),
@@ -687,7 +759,6 @@ function schoolBell() {
   }
   return item
 }
-// The key pivots around its shaft, independently of the tag hanging next to it.
 function questionMark(material, side) {
   const item = new Group()
   const points = [
@@ -729,6 +800,8 @@ const models = {
   schoolBell,
   trio,
   endless,
+  gem,
+  wand,
   growth,
   ruble,
   flower,
@@ -736,6 +809,8 @@ const models = {
   star,
   alarm,
   reminder,
+  paperclip,
+  pencil,
 }
 const media = matchMedia('(prefers-reduced-motion: reduce)')
 function init(canvas, area) {
@@ -824,6 +899,17 @@ function init(canvas, area) {
         'ZXY',
       )
       const cast = (now - arrival) / 1060
+      if (!media.matches && cast >= 0 && cast < 1 && el.dataset.model === 'wand') {
+        const strike = Math.sin(PI * cast) ** 2
+        mesh.rotation.z += 0.56 * strike - 0.17 * Math.sin(2 * PI * cast)
+        mesh.position.y -= 0.14 * strike
+        mesh.position.x -= 0.27 * strike
+      }
+      if (el.dataset.model === 'gem') {
+        const burst = !media.matches && cast >= 0 && cast < 1 ? Math.sin(PI * cast) ** 2 : 0
+        mesh.scale.setScalar(1 + burst * 0.42)
+        mesh.rotation.z += burst * 0.85
+      }
       mesh.userData.play?.(t, !media.matches && cast > 0 && cast < 1 ? cast : 0)
     })
     renderer.render(scene, camera)
@@ -848,7 +934,7 @@ function init(canvas, area) {
   new ResizeObserver(resized).observe(canvas)
   window.addEventListener('redraw', resized)
   area.addEventListener('align-art', resized)
-  for (const name of ['ring', 'answer'])
+  for (const name of ['enterbook', 'deposit', 'cast', 'launch', 'ring', 'unlock', 'answer'])
     area.addEventListener(name, () => {
       arrival = performance.now()
       update()
@@ -879,7 +965,7 @@ const nearby = new IntersectionObserver(
   { rootMargin: '75% 0px' },
 )
 for (const area of document.querySelectorAll(
-  '.schedule, .finance, .getting-started, .tour, .faq',
+  '.schedule, .homework, .finance, .assistant, .pricing, .tour, .faq',
 )) {
   nearby.observe(area)
 }

@@ -460,7 +460,17 @@ function jump(smooth) {
     behavior: smooth && !reduce.matches ? 'smooth' : 'instant',
   })
 }
-section.addEventListener('visit-tour', () => {
+section.addEventListener('visit-tour', ({ detail }) => {
+  if (detail?.example) {
+    // Open an existing example without resetting submissions.
+    const which = detail.example
+    index = which === 'practice' ? 0 : which === 'review' ? 1 : 2
+    if (which === 'practice' && entries[index].state === 'draft') entries[index].state = 'sent'
+    student = which !== 'review' || entries[index].state !== 'review'
+    screen = which === 'memo' ? 'memo' : 'lesson'
+    render(false)
+  }
+
   const hash = '#fennec-demo'
   if (location.hash !== hash) history.pushState(null, '', hash)
   jump(true)

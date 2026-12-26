@@ -8,25 +8,36 @@ test(
     const api: string[] = []
     const errors: string[] = []
     page.on('pageerror', (error) => errors.push(error.message))
-    await page.route('**/api/**', (route) => {
-      api.push(route.request().method())
-      return route.abort()
-    })
+    await page.route(
+      (url) => url.pathname.startsWith('/api/'),
+      (route) => {
+        api.push(route.request().method())
+        return route.abort()
+      },
+    )
     await page.goto('/')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
       /Меньше\s*рутины\s*Больше\s*времени/i,
     )
     const register = page.getByRole('link', { name: 'Начать бесплатно' })
-    await expect(register).toHaveAttribute('href', '/register')
+    await expect(register).toHaveAttribute('href', '#fennec-signup')
+    await expect(page.locator('header').getByRole('link', { name: 'Регистрация' })).toHaveAttribute(
+      'href',
+      '#fennec-signup',
+    )
     await expect(page.locator('header').getByRole('link', { name: 'Войти' })).toHaveAttribute(
       'href',
       '/login',
     )
-    await expect(page.locator('[data-switch], .dock, #objects, #panel, .night')).toHaveCount(0)
-    await expect(page.locator('.flow-stop :is(input, select, textarea, button, form)')).toHaveCount(
-      0,
-    )
-    await expect(page.locator('main')).not.toContainText(/Лемур|тариф|ИИ-помощник/i)
+    await expect(page.locator('[data-switch], .dock, #objects, .night')).toHaveCount(0)
+    await expect(page.locator('main')).not.toContainText(/Лемур/i)
+    await expect(page.locator('[data-feature]')).toHaveText([
+      'Расписание',
+      'Ученики',
+      'Домашка',
+      'Оплаты',
+      'ИИ-помощник',
+    ])
     await page.evaluate(() => document.fonts.ready)
     for (const [width, height] of [
       [1920, 1080],
@@ -67,10 +78,11 @@ test('Навигация по возможностям поддерживает 
     .and(page.locator('[data-feature]'))
   await expect(roster).toHaveAttribute('aria-current', 'location')
   await roster.press('ArrowRight')
-  await expect(page).toHaveURL(/#fennec-finance$/)
+  await expect(page).toHaveURL(/#fennec-homework$/)
   await page.goBack()
   await expect(roster).toHaveAttribute('aria-current', 'location')
   await roster.press('End')
+  await expect(page).toHaveURL(/#fennec-ai$/)
   await page.keyboard.press('ArrowRight')
   await expect(page).toHaveURL(/#fennec-schedule$/)
 })
@@ -89,23 +101,71 @@ test('Ученик видит инструкции по приглашению, 
   await page.keyboard.press('Escape')
   await expect(menu).toBeFocused()
   await menu.click()
-  await page.locator('header').getByRole('link', { name: 'Как начать' }).click()
-  await expect(page).toHaveURL(/#fennec-start$/)
-  const start = page.locator('#start')
-  await expect(start.getByRole('link', { name: 'Создать кабинет' })).toHaveAttribute(
-    'href',
-    '/register',
-  )
-  const student = start.getByRole('article', { name: 'Ученику' })
-  await expect(student).toContainText('личную ссылку')
-  await expect(student.getByRole('link')).toHaveAttribute('href', '/login')
+  await page.locator('header').getByRole('link', { name: 'Тарифы' }).click()
+  await expect(page).toHaveURL(/#fennec-pricing$/)
+  await expect(page.locator('#pricing')).toBeInViewport()
   await page.getByRole('tab', { name: 'Ученику' }).click()
-  await expect(page.getByRole('tabpanel')).toContainText('личную ссылку')
+  await expect(page.locator('#answers-student')).toContainText('личную ссылку')
   await page.getByRole('tab', { name: 'Ученику' }).press('ArrowRight')
+  await expect(page.getByRole('tab', { name: 'Тарифы' })).toHaveAttribute('aria-selected', 'true')
+  await button(page, 'Сколько стоит подписка?').click()
+  await expect(page.locator('#answer-plans-1')).toContainText('4 900 ₽')
+  await page.getByRole('tab', { name: 'Тарифы' }).press('ArrowRight')
   await expect(page.getByRole('tab', { name: 'Вход' })).toHaveAttribute('aria-selected', 'true')
   await button(page, 'Как восстановить пароль?').click()
   await expect(page.getByRole('link', { name: 'Перейти ко входу' })).toHaveAttribute(
     'href',
     '/login',
   )
+})
+
+test('Задание из ИИ-помощника можно открыть в домашней работе', async ({ page }) => {
+  await page.goto('/#fennec-ai')
+  const question = page.locator('.ai-question')
+  await expect(question).not.toBeEmpty()
+  const first = await question.innerText()
+  await button(page, 'Ещё вариант').click()
+  await expect(question).not.toHaveText(first)
+  const draft = await question.innerText()
+  await button(page, 'В домашнюю работу').click()
+  await expect(page).toHaveURL(/#fennec-homework$/)
+  await expect(page.locator('#teacher-side')).toContainText(draft)
+})
+
+test('Тарифы, годовая скидка, сравнение и выбор в форме регистрации', async ({ page }) => {
+  await page.goto('/#fennec-compare')
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole('switch').click()
+  await expect(dialog.getByRole('switch')).toHaveAttribute('aria-checked', 'true')
+  await expect(dialog.getByRole('row', { name: /Пробный период/ })).toContainText('14 дней')
+  await page.keyboard.press('Escape')
+  await expect(dialog).not.toBeVisible()
+  await expect(page).toHaveURL(/#fennec-pricing$/)
+  const prices = page.locator('#pricing .fare strong')
+  await expect(prices).toHaveText(['1 900 ₽', '4 900 ₽'])
+  await page
+    .locator('#pricing')
+    .getByRole('button', { name: /На год/ })
+    .click()
+  await expect(prices).toHaveText(['1 615 ₽', '4 165 ₽'])
+  await button(page, 'Сравнить тарифы').click()
+  await expect(dialog).toContainText('19 380 ₽')
+  await expect(dialog).toContainText('49 980 ₽')
+  await dialog.getByRole('button', { name: 'Выбрать тариф «Про»' }).click()
+  await expect(page).toHaveURL(/#fennec-signup$/)
+  const signup = page.locator('#signup')
+  const summary = signup.getByRole('status')
+  await expect(summary).toBeInViewport()
+  await expect(summary).toHaveText('«Про» · 4 165 ₽ в месяц · 49 980 ₽ за год')
+  const email = signup.getByLabel('Почта', { exact: true })
+  await email.fill('tutor@example.com')
+  await page.goBack()
+  await expect(page).toHaveURL(/#fennec-pricing$/)
+  await button(page, 'На месяц').click()
+  await button(page, 'Подробнее о «Старте»').click()
+  await expect(dialog).toHaveAccessibleName('Тариф «Старт»')
+  await button(page, 'Выбрать «Старт»').click()
+  await expect(summary).toHaveText('«Старт» · 1 900 ₽ в месяц')
+  await expect(email).toHaveValue('tutor@example.com')
 })

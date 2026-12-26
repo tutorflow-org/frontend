@@ -31,11 +31,13 @@ export function Access({
   ready,
   renew = false,
   registerFirst = false,
+  embedded = false,
   invitation,
 }: {
   ready: () => void
   renew?: boolean
   registerFirst?: boolean
+  embedded?: boolean
   invitation?: InvitationAccess
 }) {
   const navigate = useNavigate()
@@ -66,6 +68,10 @@ export function Access({
     setStep('verify')
   }
   function switchStep(next: 'signup' | 'login' | 'reset') {
+    if (embedded && next === 'login') {
+      window.location.assign('/login')
+      return
+    }
     tick(Date.now())
     cmd.clear()
     setSuccess('')
@@ -82,7 +88,7 @@ export function Access({
     }
     setStep(next)
   }
-  const layout = { step, renew, invited: !!invitation }
+  const layout = { step, renew, invited: !!invitation, embedded }
   if (step === 'reset')
     return (
       <AccessLayout {...layout}>
