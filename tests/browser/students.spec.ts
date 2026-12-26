@@ -79,6 +79,8 @@ test(
   'часовой пояс меняет отображение, сохраняя исходный момент урока',
   { tag: ['@UC-061', '@BR-052'] },
   async ({ page }) => {
+    // В 11:00 Красноярска и 07:00 Москвы «Сегодня» означает один и тот же день.
+    await page.clock.setFixedTime(new Date().setUTCHours(4, 0, 0, 0))
     await openWorkspace(page)
     const time = page.locator('[data-ui="agenda"] [data-ui="lesson-row"] .time strong')
     await expect(time).toHaveText('12:00')
