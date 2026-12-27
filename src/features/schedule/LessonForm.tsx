@@ -215,7 +215,13 @@ export function LessonForm({
     const duration = Number(form.duration),
       price = Number(form.price)
     if (row) {
-      const changes = lessonPatch(row, { starts_at, duration, price }, scope, confirmed, weekly)
+      const changes = lessonPatch(
+        row,
+        { starts_at, duration, price, topic: saveTopic ? undefined : form.topic.trim() },
+        scope,
+        confirmed,
+        weekly,
+      )
       if (!changes) {
         if (saveTopic && form.topic.trim() !== lessonTopic(row, following)) return done(row)
         exit.saved()
@@ -226,6 +232,7 @@ export function LessonForm({
       void cmd.run(
         api.addLesson({
           student_id: form.student,
+          ...(!saveTopic && form.topic.trim() ? { topic: form.topic.trim() } : {}),
           starts_at,
           duration,
           price,
@@ -298,12 +305,10 @@ export function LessonForm({
               )}
             </>
           )}
-          {saveTopic && (
-            <label>
-              Тема занятия
-              <input maxLength={150} placeholder="Необязательно" {...register('topic')} />
-            </label>
-          )}
+          <label>
+            Тема занятия
+            <input maxLength={150} placeholder="Необязательно" {...register('topic')} />
+          </label>
           <div className="pair">
             <DateField
               label={following ? 'Начиная с' : 'Дата'}

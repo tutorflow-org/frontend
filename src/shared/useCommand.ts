@@ -96,7 +96,9 @@ export function useSave() {
     }
     return cache.invalidateQueries({
       predicate: ({ queryKey: [root, area, id] }) =>
-        root === 'workspace' && id === profile.id && areas.includes(String(area)),
+        root === 'workspace' &&
+        id === profile.id &&
+        (areas.includes(String(area)) || area === 'learning'),
     })
   }
   async function previousSaved(old: Submission): Promise<never> {

@@ -98,6 +98,7 @@ export function StudentConnection({ student }: { student: Models['StudentView'] 
       },
       (result) => {
         cache.setQueryData(key, result)
+        void cache.invalidateQueries({ queryKey: ['workspace', 'learning', profile.id] })
         if (action === 'issue' && seen.state === 'none' && result.token) {
           void copy(address(result.token))
           return

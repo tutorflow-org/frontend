@@ -92,6 +92,12 @@ export function workspaceApi(accountId: string) {
   const owner = { 'X-Expected-Account': accountId }
   const command = (key: string) => ({ ...owner, ...header(key) })
   return {
+    learning: (signal: AbortSignal) =>
+      value(http.GET('/api/learning', { signal, params: { header: owner } })),
+    bank: (signal: AbortSignal) =>
+      value(http.GET('/api/learning/catalog', { signal, params: { header: owner } })),
+    changeLearning: (body: Models['LearningChange'], key: string) =>
+      value(http.PATCH('/api/learning', { body, params: { header: command(key) } })),
     connection: (student_id: string, signal: AbortSignal) =>
       value(
         http.GET('/api/students/{student_id}/connection', {
@@ -299,6 +305,13 @@ export function workspaceApi(accountId: string) {
         },
       }
     },
+    financeReport: (month: string, zone: string, signal: AbortSignal) =>
+      value(
+        http.GET('/api/finances/report', {
+          signal,
+          params: { header: { ...owner, 'X-Timezone': zone }, query: { month } },
+        }),
+      ),
     ledger: (paid: boolean, month: string, zone: string, offset: number, signal: AbortSignal) =>
       paid
         ? value(

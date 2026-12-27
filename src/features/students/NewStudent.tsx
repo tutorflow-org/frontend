@@ -34,7 +34,8 @@ export function NewStudent({
       duration: student?.duration?.toString() ?? '',
       price: student?.price?.toString() ?? '',
       contacts: student?.contacts ?? '',
-      guardian: student && guardian ? guardian.read(profile.id, student.id) : '',
+      guardian:
+        student && guardian ? guardian.read(profile.id, student.id) : (student?.guardian ?? ''),
       notes: student?.notes ?? '',
     },
   })
@@ -58,6 +59,7 @@ export function NewStudent({
             duration: values.duration ? Number(values.duration) : null,
             price: values.price ? Number(values.price) : null,
             contacts: values.contacts.trim() || null,
+            ...(guardian ? {} : { guardian: values.guardian.trim() || null }),
             notes: values.notes.trim() || null,
           }
           const changes = Object.fromEntries(
@@ -137,19 +139,17 @@ export function NewStudent({
             </div>
           </div>
           <label>
-            {guardian ? 'Контакты ученика' : 'Контакты'}
+            Контакты ученика
             <input
               maxLength={2000}
               placeholder="Телефон, почта или мессенджер"
               {...register('contacts')}
             />
           </label>
-          {guardian && (
-            <label>
-              Контакты родителя
-              <input maxLength={2000} placeholder="Имя и способ связи" {...register('guardian')} />
-            </label>
-          )}
+          <label>
+            Контакты родителя
+            <input maxLength={2000} placeholder="Имя и способ связи" {...register('guardian')} />
+          </label>
           <label>
             Личные заметки
             <textarea

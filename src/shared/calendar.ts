@@ -74,6 +74,7 @@ export function arrange<T extends CalendarLesson>(rows: T[], zone: string, date:
 }
 
 export function lessonTopic(row?: CalendarLesson, following = false) {
+  if (following && row && 'series_topic' in row) return row.series_topic ?? ''
   if (following && row && 'seriesTopic' in row && typeof row.seriesTopic === 'string')
     return row.seriesTopic
   return row && 'topic' in row && typeof row.topic === 'string' ? row.topic : ''
