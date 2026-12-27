@@ -964,8 +964,6 @@ const nearby = new IntersectionObserver(
   },
   { rootMargin: '75% 0px' },
 )
-for (const area of document.querySelectorAll(
-  '.schedule, .homework, .finance, .assistant, .pricing, .tour, .faq',
-)) {
+for (const area of document.querySelectorAll('.features, .pricing, .faq')) {
   nearby.observe(area)
 }

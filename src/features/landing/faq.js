@@ -32,13 +32,9 @@ for (const a of routes)
     if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.button !== 0) return
     e.preventDefault()
     clearTimeout(timer)
-    const { go, lesson } = a.dataset
+    const { go, path } = a.dataset
     if (go === 'demo') {
-      document
-        .querySelector('#demo')
-        .dispatchEvent(new CustomEvent('visit-tour', { detail: { example: lesson } }))
-    } else if (go === 'homework') {
-      document.querySelector('#schedule').dispatchEvent(new Event('visit-homework'))
+      tutorFeatures.demo(path)
     } else if (tutorFeatures.has(go)) {
       tutorFeatures.open(go)
     } else {

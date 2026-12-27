@@ -56,7 +56,7 @@ function quote(plan) {
 function choose(plan) {
   const { per, total } = quote(plan)
   const detail =
-    '«' + plan.name + '» · ' + per + ' в месяц' + (annual ? ' · ' + total + ' за год' : '')
+    'Расчёт для «' + plan.name + '», ' + per + ' в месяц' + (annual ? ', ' + total + ' за год' : '')
   if (panel.open) panel.close()
   section.dispatchEvent(new CustomEvent('choose-plan', { detail }))
 }
@@ -144,7 +144,7 @@ function details(plan, card) {
     (pro ? '<b>14 дней бесплатно</b>' : '') +
     '<p>' +
     (annual
-      ? total + ' за год · экономия ' + savings
+      ? total + ' за год, экономия ' + savings
       : 'При оплате за год — ' + lower + ' в месяц') +
     '</p></div>' +
     '<button class="dialog-btn confirm-plan" type="button">' +

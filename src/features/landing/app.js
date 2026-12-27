@@ -35,7 +35,6 @@ document.addEventListener('keydown', (e) => {
   }
 })
 
-$('[data-open="tour"]').onclick = () => $('#demo').dispatchEvent(new Event('visit-tour'))
 const scenes = new IntersectionObserver(
   (entries) => {
     for (const { target, isIntersecting } of entries) {
