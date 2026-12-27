@@ -32,11 +32,12 @@ test(
     await expect(page.locator('[data-switch], .dock, #objects, .night')).toHaveCount(0)
     await expect(page.locator('main')).not.toContainText(/Лемур/i)
     await expect(page.locator('[data-feature]')).toHaveText([
+      'Главная',
       'Расписание',
       'Ученики',
-      'Домашка',
-      'Оплаты',
-      'ИИ-помощник',
+      'Задания',
+      'Финансы',
+      'Ученику',
     ])
     await page.evaluate(() => document.fonts.ready)
     for (const [width, height] of [
@@ -56,16 +57,13 @@ test(
     }
     await button(page, 'Открыть демо').click()
     await expect(page).toHaveURL(/#fennec-demo$/)
-    const demo = page.locator('#demo')
-    await demo.getByRole('button', { name: /Аня Смирнова/ }).click()
-    await demo.getByRole('button', { name: 'Выдать задание' }).click()
-    await expect(demo).toHaveAttribute('data-viewer', 'student')
-    await demo.getByLabel('Ваш ответ').fill('40')
-    await demo.getByRole('button', { name: 'Сдать работу' }).click()
-    await demo.getByRole('button', { name: 'Проверить ответ' }).click()
-    await expect(demo).toHaveAttribute('data-viewer', 'teacher')
-    await expect(demo.locator('.tour-reply')).toHaveText('40')
-    await expect(demo.locator('.tour-correct')).toContainText('Верно')
+    const demo = page.frameLocator('#workspace-view iframe')
+    await expect(demo.getByText('Ближайшие занятия').first()).toBeVisible()
+    await button(page, 'Ученик').click()
+    await expect(demo.getByText('Следующее занятие').first()).toBeVisible()
+    await button(page, 'Закрыть демо').click()
+    await expect(page).toHaveURL(/\/$/)
+    await expect(register).toBeInViewport()
     expect(api).toEqual([])
     expect(errors).toEqual([])
   },
@@ -82,9 +80,9 @@ test('Навигация по возможностям поддерживает 
   await page.goBack()
   await expect(roster).toHaveAttribute('aria-current', 'location')
   await roster.press('End')
-  await expect(page).toHaveURL(/#fennec-ai$/)
+  await expect(page).toHaveURL(/#fennec-student$/)
   await page.keyboard.press('ArrowRight')
-  await expect(page).toHaveURL(/#fennec-schedule$/)
+  await expect(page).toHaveURL(/#fennec-home$/)
 })
 
 test('Ученик видит инструкции по приглашению, реальная регистрация доступна репетитору', async ({
@@ -119,22 +117,71 @@ test('Ученик видит инструкции по приглашению, 
   )
 })
 
-test('Задание из ИИ-помощника можно открыть в домашней работе', async ({ page }) => {
-  await page.goto('/#fennec-ai')
-  const question = page.locator('.ai-question')
-  await expect(question).not.toBeEmpty()
-  const first = await question.innerText()
-  await button(page, 'Ещё вариант').click()
-  await expect(question).not.toHaveText(first)
-  const draft = await question.innerText()
-  await button(page, 'В домашнюю работу').click()
+test('Один тест в двух кабинетах, разворачивание и возврат в демо', async ({ page }) => {
+  const requests: string[] = []
+  await page.route(
+    (url) => url.pathname.startsWith('/api/'),
+    (route) => {
+      requests.push(route.request().url())
+      return route.abort()
+    },
+  )
+  await page.goto('/#fennec-homework')
+  const preview = page.frameLocator('#workspace-view iframe')
+  const action = (name: string) => preview.getByRole('button', { name, exact: true })
+  await expect(preview.locator('.ex-preview')).toContainText('Уравнения и степени')
+  await button(page, 'На весь экран').click()
+  await action('Выдать работу').click()
+  await preview.getByRole('button', { name: /Получатели/ }).click()
+  await preview.getByRole('menuitemcheckbox', { name: /Анна Смирнова/ }).click()
+  await preview.getByRole('menuitem', { name: /Готово/ }).click()
+  await action('Выдать тест').click()
+  await expect(preview.getByRole('dialog')).toHaveCount(0)
+  await button(page, 'Ученик').click()
+  const assigned = preview.getByRole('button', { name: /Уравнения и степени/ })
+  await assigned.click()
+  await action('Начать тест').click()
+  await preview.getByLabel('Краткий ответ').fill('21')
+  await action('Сохранить ответ').click()
+  await action('Сдать тест').click()
+  await action('Подтвердить сдачу').click()
+  await expect(preview.getByRole('dialog')).toContainText('1 из 4')
+  await button(page, 'Репетитор').click()
+  const row = preview.locator('[data-ui=issued-work]').filter({ hasText: 'Уравнения и степени' })
+  await expect(row).toContainText('Анна Смирнова')
+  await expect(row).toContainText(/1\s*(из|\/)\s*4/)
+  await button(page, 'Закрыть демо').click()
   await expect(page).toHaveURL(/#fennec-homework$/)
-  await expect(page.locator('#teacher-side')).toContainText(draft)
+  await expect(row).toBeVisible()
+  await expect(button(page, 'На весь экран')).toBeFocused()
+  await page.reload()
+  await expect(preview.locator('.ex-preview')).toContainText('Уравнения и степени')
+  await button(page, 'На весь экран').click()
+  await button(page, 'Ученик').click()
+  await expect(preview.getByText('Графики и производная').first()).toBeVisible()
+  await expect(assigned).toHaveCount(0)
+  expect(requests).toEqual([])
+})
+
+test('Прямая ссылка на демо, выход и переход к экрану ученика', async ({ page }) => {
+  await page.goto('/#fennec-demo')
+  await expect(button(page, 'Закрыть демо')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page).toHaveURL(/#fennec-features$/)
+  const preview = page.frameLocator('#workspace-view iframe')
+  await page.locator('[data-feature=student]').click()
+  await expect(preview.getByText('Следующее занятие').first()).toBeVisible()
+  await preview.getByRole('link', { name: 'Материалы' }).click()
+  await expect(preview.getByRole('heading', { name: 'Материалы', exact: true })).toBeVisible()
+  await button(page, 'На весь экран').click()
+  await expect(preview.getByRole('heading', { name: 'Материалы', exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page).toHaveURL(/#fennec-student$/)
 })
 
 test('Тарифы, годовая скидка, сравнение и выбор в форме регистрации', async ({ page }) => {
   await page.goto('/#fennec-compare')
-  const dialog = page.getByRole('dialog')
+  const dialog = page.locator('#panel')
   await expect(dialog).toBeVisible()
   await dialog.getByRole('switch').click()
   await expect(dialog.getByRole('switch')).toHaveAttribute('aria-checked', 'true')
@@ -157,7 +204,7 @@ test('Тарифы, годовая скидка, сравнение и выбо�
   const signup = page.locator('#signup')
   const summary = signup.getByRole('status')
   await expect(summary).toBeInViewport()
-  await expect(summary).toHaveText('«Про» · 4 165 ₽ в месяц · 49 980 ₽ за год')
+  await expect(summary).toHaveText('Расчёт для «Про», 4 165 ₽ в месяц, 49 980 ₽ за год')
   const email = signup.getByLabel('Почта', { exact: true })
   await email.fill('tutor@example.com')
   await page.goBack()
@@ -166,6 +213,116 @@ test('Тарифы, годовая скидка, сравнение и выбо�
   await button(page, 'Подробнее о «Старте»').click()
   await expect(dialog).toHaveAccessibleName('Тариф «Старт»')
   await button(page, 'Выбрать «Старт»').click()
-  await expect(summary).toHaveText('«Старт» · 1 900 ₽ в месяц')
+  await expect(summary).toHaveText('Расчёт для «Старт», 1 900 ₽ в месяц')
   await expect(email).toHaveValue('tutor@example.com')
+})
+
+test('Демо приглашения остаётся внутри примера даже при запрете встраивания страниц', async ({
+  page,
+}) => {
+  const api: string[] = []
+  await page.route(
+    (url) => url.pathname.startsWith('/api/'),
+    (route) => {
+      api.push(route.request().url())
+      return route.abort()
+    },
+  )
+  await page.route('**/demo.html', async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({ response, headers: { ...response.headers(), 'x-frame-options': 'DENY' } })
+  })
+  await page.goto('/#fennec-students')
+  const demo = page.frameLocator('#workspace-view iframe')
+  await demo.getByRole('button', { name: 'Пригласить', exact: true }).click()
+  await demo.locator('#invite-student').click()
+  await demo.getByRole('option', { name: /Миша Орлов/ }).click()
+  await demo.locator('[data-ui=issue-invitation]').click()
+  await expect(demo.locator('[data-ui=copy-invitation]')).toHaveCount(0)
+  await demo.locator('[data-ui=open-invitation]').click()
+  await demo.getByRole('button', { name: 'Войти как Миша Орлов' }).click()
+  await demo.getByRole('button', { name: 'Подключиться', exact: true }).click()
+  await expect(demo.getByRole('button', { name: 'Вы подключены' })).toBeVisible()
+  expect(api).toEqual([])
+})
+
+test('Реальные формы и приглашения используют HTTP-клиент независимо от демо', async ({ page }) => {
+  const requests: string[] = []
+  await page.route(
+    (url) => url.pathname.startsWith('/api/'),
+    (route) => {
+      const request = route.request()
+      const path = new URL(request.url()).pathname
+      if (path === '/api/me/profile')
+        return route.fulfill({ status: 401, json: { code: 'session_required', detail: 'Войдите' } })
+      requests.push(request.method() + ' ' + path)
+      if (path === '/api/registrations') {
+        expect(request.headers()['idempotency-key']).toBeTruthy()
+        expect(Object.keys(request.postDataJSON()).sort()).toEqual([
+          'email',
+          'password',
+          'password_confirmation',
+        ])
+        return route.fulfill({
+          status: 202,
+          json: {
+            registration_id: '00000000-0000-4000-8000-000000000001',
+            message: 'Проверьте почту',
+            expires_in: 600,
+            retry_after: 30,
+          },
+        })
+      }
+      if (path === '/api/sessions')
+        return route.fulfill({
+          status: 401,
+          json: { code: 'invalid_credentials', detail: 'Проверьте почту и пароль' },
+        })
+      if (path === '/api/invitations/preview') {
+        expect(request.postDataJSON()).toEqual({ token: 'test-invitation' })
+        return route.fulfill({
+          json: { tutor_name: 'Тестовый репетитор', already_connected: false },
+        })
+      }
+      return route.abort()
+    },
+  )
+  await page.goto('/#fennec-demo')
+  await expect(page.frameLocator('iframe').locator('.v-logo')).toBeVisible()
+  await button(page, 'Закрыть демо').click()
+  await page.getByRole('link', { name: 'Начать бесплатно' }).click()
+  const signup = page.locator('#signup')
+  const email = 'tutor@example.test'
+  const password = 'DemoPassword-01'
+  await signup.locator('[name=email]').fill(email)
+  await signup.locator('[name=password]').fill(password)
+  await signup.locator('[name=password_confirmation]').fill(password)
+  await signup.getByRole('button', { name: 'Получить код' }).click()
+  await expect(signup.getByLabel('Код подтверждения')).toBeVisible()
+  await page.locator('header').getByRole('link', { name: 'Войти' }).click()
+  await expect(page).toHaveURL(/\/login$/)
+  await page.locator('[name=email]').fill(email)
+  await page.locator('[name=password]').fill(password)
+  await button(page, 'Войти').click()
+  await expect(page.getByText('Проверьте почту и пароль')).toBeVisible()
+  await page.goto('/invite#test-invitation')
+  await expect(page.locator('[data-ui=invitation]')).toContainText('Тестовый репетитор')
+  // StrictMode can cancel and restart the invitation preview on mount.
+  expect(requests.slice(0, 2)).toEqual(['POST /api/registrations', 'POST /api/sessions'])
+  expect(requests.length).toBeGreaterThan(2)
+  expect(new Set(requests.slice(2))).toEqual(new Set(['POST /api/invitations/preview']))
+})
+
+test('При недоступности демо можно повторить загрузку и вернуться на страницу', async ({
+  page,
+}) => {
+  await page.route('**/demo.html', (route) => route.fulfill({ status: 503, body: 'Unavailable' }), {
+    times: 1,
+  })
+  await page.goto('/#fennec-demo')
+  await expect(page.getByText('Демо временно недоступно')).toBeVisible()
+  await button(page, 'Попробовать снова').click()
+  await expect(page.frameLocator('iframe').locator('.v-logo')).toBeVisible()
+  await button(page, 'Закрыть демо').click()
+  await expect(page).toHaveURL(/#fennec-features$/)
 })
