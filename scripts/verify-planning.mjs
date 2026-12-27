@@ -86,8 +86,10 @@ try {
     expect(bounds.x + bounds.width).toBeLessThanOrEqual(width)
     expect(bounds.y + bounds.height).toBeLessThanOrEqual(height)
     await snap('time-' + width)
-    const box = await hour.boundingBox()
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.7)
+    // Wait until the popup has settled after the viewport change, then click the next hour.
+    const nextHour = hour.locator('[data-current=true] + span').nth(1)
+    await expect(nextHour).toHaveText('08')
+    await nextHour.click()
     await expect(hour).toHaveAttribute('aria-valuenow', '8')
     await click('Отмена')
     await expect(start).toHaveValue('07:05')

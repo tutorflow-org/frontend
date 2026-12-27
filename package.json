@@ -5,6 +5,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "build:designbook": "tsc --noEmit && node scripts/build-designbook.mjs",
+    "test:workspace": "node scripts/verify-live.mjs",
     "test:designbook": "node scripts/verify-designbook.mjs && node scripts/verify-workbench.mjs && node scripts/verify-planning.mjs && node scripts/verify-exam.mjs && node scripts/verify-variants.mjs && node scripts/verify-student.mjs",
     "check": "tsc --noEmit && eslint src tests && prettier --check src tests *.ts *.js package.json tsconfig.json index.html",
     "test": "vitest run --exclude 'tests/browser/**'",

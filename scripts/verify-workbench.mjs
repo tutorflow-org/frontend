@@ -636,7 +636,7 @@ async function fillDate() {
 }
 async function accounts() {
   await page.goto(url + '#/access')
-  await click('Зарегистрироваться')
+  await click('Регистрация репетитора')
   await fill('email', 'new@example.test', page)
   await fill('password', 'Example-2026!', page)
   await fill('password_confirmation', 'Example-2026!', page)
