@@ -85,11 +85,11 @@ test('Навигация по возможностям поддерживает 
   await expect(page).toHaveURL(/#fennec-home$/)
 })
 
-test('Прокрутка ведёт к тарифам и не переключает вкладку возможностей', async ({ page }) => {
-  for (const [width, height] of [
-    [1366, 768],
-    [390, 844],
-  ] as const) {
+for (const [width, height] of [
+  [1366, 768],
+  [390, 844],
+] as const) {
+  test(`Прокрутка ведёт к тарифам без смены вкладки при ширине ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await page.goto('/#fennec-schedule')
@@ -117,8 +117,8 @@ test('Прокрутка ведёт к тарифам и не переключа
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await expect(page.locator('#students .folder')).toHaveCSS('animation-name', 'none')
     await expect(page.locator('#features .flow-stop:visible')).toHaveCount(1)
-  }
-})
+  })
+}
 
 test('Ученик видит инструкции по приглашению, реальная регистрация доступна репетитору', async ({
   page,
