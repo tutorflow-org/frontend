@@ -836,7 +836,7 @@ function init(canvas, area) {
     visible = false,
     req = 0,
     last = 0,
-    arrival = -Infinity
+    arrival = stop?.classList.contains('is-current') ? performance.now() : -Infinity
   let pixelSize = ''
   function refreshVisibility() {
     visible = intersecting && (!stop || getComputedStyle(stop).visibility !== 'hidden')
@@ -934,7 +934,7 @@ function init(canvas, area) {
   new ResizeObserver(resized).observe(canvas)
   window.addEventListener('redraw', resized)
   area.addEventListener('align-art', resized)
-  for (const name of ['enterbook', 'deposit', 'cast', 'launch', 'ring', 'unlock', 'answer'])
+  for (const name of ['scene-enter', 'launch', 'unlock', 'answer'])
     area.addEventListener(name, () => {
       arrival = performance.now()
       update()
@@ -964,6 +964,6 @@ const nearby = new IntersectionObserver(
   },
   { rootMargin: '75% 0px' },
 )
-for (const area of document.querySelectorAll('.features, .pricing, .faq')) {
+for (const area of document.querySelectorAll('.feature-scene:has(canvas), .pricing, .faq')) {
   nearby.observe(area)
 }

@@ -166,34 +166,35 @@
           <svg aria-hidden="true" viewBox="0 0 65 64"><use href="#dots" /></svg>Возможности
         </h2>
         <div class="flow-choices" role="navigation" aria-label="Возможности Fenloop">
-          <button type="button" data-feature="home" aria-controls="workspace-view">
+          <span class="flow-marker" aria-hidden="true"></span>
+          <button type="button" data-feature="home" aria-controls="home">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M3 10 12 3l9 7v9q0 2-2 2h-4v-8H9v8H5q-2 0-2-2Z" /></svg
             ><span>Главная</span></button
-          ><button type="button" data-feature="schedule" aria-controls="workspace-view">
+          ><button type="button" data-feature="schedule" aria-controls="schedule">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path
                 d="M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM8 3v4m8-4v4M3 11h18M8 15h2m4 0h2"
               /></svg
             ><span>Расписание</span></button
-          ><button type="button" data-feature="students" aria-controls="workspace-view">
+          ><button type="button" data-feature="students" aria-controls="students">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="9" cy="8" r="3.6" />
               <path d="M2 20c0-7.7 14-7.7 14 0m0-15a3.3 3.3 0 0 1 0 6.4m2 3a5 5 0 0 1 4 5" /></svg
             ><span>Ученики</span></button
-          ><button type="button" data-feature="homework" aria-controls="workspace-view">
+          ><button type="button" data-feature="homework" aria-controls="homework">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path
                 d="M5 4h12q2 0 2 2v5M5 4q-2 0-2 2v12q0 2 2 2h5M8 4v16M12 9h3m-2 11 .5-3 6-6 2.5 2.5-6 6Z"
               /></svg
             ><span>Задания</span></button
-          ><button type="button" data-feature="finance" aria-controls="workspace-view">
+          ><button type="button" data-feature="finance" aria-controls="finance">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path
                 d="M18 8V3L5 5q-2 .4-2 3v10q0 2 2 2h14q2 0 2-2V10q0-2-2-2H3m18 4h-5a2 2 0 1 0 0 4h5"
               /></svg
             ><span>Финансы</span></button
-          ><button type="button" data-feature="student" aria-controls="workspace-view">
+          ><button type="button" data-feature="student" aria-controls="student">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="m2 9 10-5 10 5-10 5ZM6 11v6q6 5 12 0v-6m4-2v7" /></svg
             ><span>Ученику</span>
@@ -208,63 +209,412 @@
       </div>
     </div>
 
-    <div class="flow-intro">
-      <div
-        class="prop alarm"
-        data-model="alarm"
-        data-rotation=".17 .35 .27"
-        aria-hidden="true"
-      ></div>
-      <div
-        class="prop reminder"
-        data-model="reminder"
-        data-rotation=".16 -.35 -.26"
-        aria-hidden="true"
-      ></div>
-      <h3 aria-live="polite">
-        <span></span>
-        <em
-          ><span></span
-          ><svg viewBox="0 0 430 35" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M5 24Q164 -3 424 13M100 29Q218 16 357 19" /></svg
-        ></em>
-      </h3>
-      <div class="flow-caption">
-        <p></p>
-        <button type="button" data-expand aria-haspopup="dialog">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 10V4h6m4 0h6v6m0 4v6h-6M4 14v6h6" />
-          </svg>
-          На весь экран
-        </button>
-      </div>
-    </div>
-    <canvas aria-hidden="true"></canvas>
-    <div class="flow-frame">
-      <dialog id="workspace-view" open aria-label="Демонстрация кабинета">
-        <div class="preview-tools">
-          <span>Данные вымышлены</span>
-          <div role="group" aria-label="Роль в демо">
-            <button type="button" data-role="tutor">Репетитор</button>
-            <button type="button" data-role="student">Ученик</button>
+    <div class="flow-stop">
+      <section
+        class="feature-scene scene-wide"
+        id="home"
+        aria-labelledby="home-title"
+        tabindex="-1"
+      >
+        <div class="scene-layout">
+          <div class="flow-intro">
+            <h3 id="home-title">
+              Весь день
+              <em
+                >перед глазами<svg
+                  viewBox="0 0 430 35"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  <path d="M5 24Q164 -3 424 13M100 29Q218 16 357 19" /></svg
+              ></em>
+            </h3>
+            <p>Ближайшие уроки, нагрузка на неделю и дела, которые требуют внимания.</p>
           </div>
-          <button type="button" data-collapse aria-label="Закрыть демо">
-            <span>Закрыть</span
-            ><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6" /></svg>
-          </button>
+          <div class="scene-art" aria-hidden="true">
+            <img class="scene-fox" loading="lazy" src="/fenloop/fennec-pointer.webp" alt="" />
+            <svg class="s shine-left" viewBox="0 0 48 48"><use href="#spark" /></svg>
+            <svg class="s shine-right" viewBox="0 0 48 48"><use href="#spark" /></svg>
+          </div>
+          <div class="flow-frame">
+            <picture>
+              <source
+                media="(max-width: 700px)"
+                srcset="/fenloop/screens/home-mobile.webp"
+                width="780"
+                height="1500"
+              />
+              <img
+                src="/fenloop/screens/home.webp"
+                width="2640"
+                height="1600"
+                loading="lazy"
+                draggable="false"
+                alt="Главная репетитора с ближайшими занятиями и графиком недели"
+              />
+            </picture>
+          </div>
+          <div
+            class="prop tour-bell"
+            data-model="schoolBell"
+            data-rotation="-.4 -.38 -.54"
+            aria-hidden="true"
+          ></div>
+          <div
+            class="prop tour-glint"
+            data-model="star"
+            data-rotation=".25 -.3 -.18"
+            aria-hidden="true"
+          ></div>
         </div>
-        <div class="preview-screen">
-          <iframe title="Интерактивные кабинеты Fenloop"></iframe>
-          <div class="preview-status" role="status">
-            <span>Открываем кабинет…</span>
-            <button type="button" hidden>Попробовать снова</button>
+        <canvas aria-hidden="true"></canvas>
+      </section>
+    </div>
+    <div class="flow-stop">
+      <section
+        class="feature-scene scene-wide"
+        id="schedule"
+        aria-labelledby="schedule-title"
+        tabindex="-1"
+      >
+        <div class="scene-layout">
+          <div class="flow-intro">
+            <h3 id="schedule-title">
+              Расписание
+              <em
+                >без накладок<svg
+                  viewBox="0 0 430 35"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  <path d="M5 24Q164 -3 424 13M100 29Q218 16 357 19" /></svg
+              ></em>
+            </h3>
+            <p>Свободные окна, переносы и пересечения занятий видны в одном календаре.</p>
+          </div>
+          <div class="scene-art" aria-hidden="true">
+            <svg class="s shine-left" viewBox="0 0 48 48"><use href="#spark" /></svg>
+            <svg class="s shine-right" viewBox="0 0 48 48"><use href="#spark" /></svg>
+          </div>
+          <div class="flow-frame">
+            <picture>
+              <source
+                media="(max-width: 700px)"
+                srcset="/fenloop/screens/schedule-mobile.webp"
+                width="780"
+                height="1500"
+              />
+              <img
+                src="/fenloop/screens/schedule.webp"
+                width="2640"
+                height="1600"
+                loading="lazy"
+                draggable="false"
+                alt="Расписание занятий с именами учеников и временем уроков"
+              />
+            </picture>
+          </div>
+          <div
+            class="prop alarm"
+            data-model="alarm"
+            data-rotation=".17 .35 .27"
+            aria-hidden="true"
+          ></div>
+          <div
+            class="prop reminder"
+            data-model="reminder"
+            data-rotation=".16 -.35 -.26"
+            aria-hidden="true"
+          ></div>
+          <div
+            class="prop comet"
+            data-model="star"
+            data-rotation=".1 .28 -.15"
+            aria-hidden="true"
+          ></div>
+          <div
+            class="prop curl"
+            data-model="spring"
+            data-rotation="-.4 .36 .67"
+            aria-hidden="true"
+          ></div>
+        </div>
+        <canvas aria-hidden="true"></canvas>
+      </section>
+    </div>
+    <div class="flow-stop">
+      <section
+        class="feature-scene scene-split"
+        id="students"
+        aria-labelledby="students-title"
+        tabindex="-1"
+      >
+        <div class="scene-layout">
+          <div class="flow-intro">
+            <h3 id="students-title">
+              Всё об
+              <em
+                >ученике<svg viewBox="0 0 430 35" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M5 24Q164 -3 424 13M100 29Q218 16 357 19" /></svg
+              ></em>
+            </h3>
+            <p>
+              В карточке ученика собраны контакты, история занятий, результаты работ и темы для
+              повторения.
+            </p>
+          </div>
+          <div class="scene-art" aria-hidden="true">
+            <div class="pupil-art" aria-hidden="true">
+              <svg class="pupil-line" viewBox="0 0 540 220">
+                <path d="M-65 194Q76 86 137 149C192 207 79 218 99 148Q114 84 295 125T555 31" />
+              </svg>
+              <div class="folder">
+                <div class="folder-back"></div>
+                <div class="file-photo"><span class="portrait" data-face="1"></span></div>
+                <div class="file-photo"><span class="portrait" data-face="0"></span></div>
+                <div class="file-photo"><span class="portrait" data-face="2"></span></div>
+                <div class="folder-front">
+                  <img src="/fenloop/star.webp" width="290" height="290" alt="" />
+                </div>
+              </div>
+              <img class="pupil-clip" src="/fenloop/paperclip.webp" alt="" />
+              <svg class="pupil-star" viewBox="0 0 48 48"><use href="#spark" /></svg>
+              <svg class="pupil-spark" viewBox="0 0 48 48"><use href="#spark" /></svg>
+            </div>
+
+            <svg class="s shine-left" viewBox="0 0 48 48"><use href="#spark" /></svg>
+            <svg class="s shine-right" viewBox="0 0 48 48"><use href="#spark" /></svg>
+          </div>
+          <div class="flow-frame">
+            <picture>
+              <source
+                media="(max-width: 700px)"
+                srcset="/fenloop/screens/students-mobile.webp"
+                width="780"
+                height="1500"
+              />
+              <img
+                src="/fenloop/screens/students.webp"
+                width="2640"
+                height="1600"
+                loading="lazy"
+                draggable="false"
+                alt="Список учеников с ближайшими уроками и статусом подключения"
+              />
+            </picture>
           </div>
         </div>
-      </dialog>
+      </section>
     </div>
-    <p class="flow-note">
-      Интерактивное демо на вымышленных данных. Изменения сохраняются до перезагрузки.
-    </p>
+    <div class="flow-stop">
+      <section
+        class="feature-scene scene-split"
+        id="homework"
+        aria-labelledby="homework-title"
+        tabindex="-1"
+      >
+        <div class="scene-layout">
+          <div class="flow-intro">
+            <h3 id="homework-title">
+              Задания
+              <em
+                >к ЕГЭ и ОГЭ<svg viewBox="0 0 430 35" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M5 24Q164 -3 424 13M100 29Q218 16 357 19" /></svg
+              ></em>
+            </h3>
+            <p>
+              Тесты, тренажёры и листы для печати по математике и русскому языку. Готовые работы
+              можно выдавать повторно.
+            </p>
+          </div>
+          <div class="scene-art" aria-hidden="true">
+            <div class="airspace" aria-hidden="true">
+              <svg class="flight-path" viewBox="0 0 432 154" fill="none">
+                <path d="M5 80C103 108 142 6 199 46C233 69 189 106 174 75C154 31 261 7 430 35" />
+              </svg>
+              <div class="pilot">
+                <img
+                  class="pilot-fox"
+                  src="/fenloop/fennec-flight.webp"
+                  width="1000"
+                  height="610"
+                  decoding="async"
+                  alt=""
+                />
+              </div>
+              <svg class="hw-ray" viewBox="0 0 65 64"><use href="#dots" /></svg>
+              <svg viewBox="0 0 48 48" class="s shine-a"><use href="#spark" /></svg
+              ><svg viewBox="0 0 48 48" class="s shine-b"><use href="#spark" /></svg>
+            </div>
+
+            <svg class="s shine-left" viewBox="0 0 48 48"><use href="#spark" /></svg>
+            <svg class="s shine-right" viewBox="0 0 48 48"><use href="#spark" /></svg>
+          </div>
+          <div class="flow-frame">
+            <picture>
+              <source
+                media="(max-width: 700px)"
+                srcset="/fenloop/screens/homework-mobile.webp"
+                width="780"
+                height="1500"
+              />
+              <img
+                src="/fenloop/screens/homework.webp"
+                width="2640"
+                height="1600"
+                loading="lazy"
+                draggable="false"
+                alt="Журнал заданий с работами учеников, статусами проверки и черновиком"
+              />
+            </picture>
+          </div>
+          <div
+            class="prop hw-clip"
+            data-model="paperclip"
+            data-rotation="-.34 -.26 -.58"
+            aria-hidden="true"
+          ></div>
+          <div
+            class="prop hw-pencil"
+            data-model="pencil"
+            data-rotation="-.07 .16 .64"
+            aria-hidden="true"
+          ></div>
+          <div
+            class="prop hw-star"
+            data-model="star"
+            data-rotation=".25 .31 -.16"
+            aria-hidden="true"
+          ></div>
+        </div>
+        <canvas aria-hidden="true"></canvas>
+      </section>
+    </div>
+    <div class="flow-stop">
+      <section
+        class="feature-scene scene-split"
+        id="finance"
+        aria-labelledby="finance-title"
+        tabindex="-1"
+      >
+        <div class="scene-layout">
+          <div class="flow-intro">
+            <h3 id="finance-title">
+              Оплаты
+              <em
+                >без путаницы<svg
+                  viewBox="0 0 430 35"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  <path d="M5 24Q164 -3 424 13M100 29Q218 16 357 19" /></svg
+              ></em>
+            </h3>
+            <p>Доход по месяцам, неоплаченные уроки и прогноз поступлений до конца месяца.</p>
+          </div>
+          <div class="scene-art" aria-hidden="true">
+            <div class="money-art">
+              <div
+                class="prop income-sculpture"
+                data-model="growth"
+                data-rotation="0 0 0"
+                aria-hidden="true"
+              ></div>
+            </div>
+            <svg class="s shine-left" viewBox="0 0 48 48"><use href="#spark" /></svg>
+            <svg class="s shine-right" viewBox="0 0 48 48"><use href="#spark" /></svg>
+          </div>
+          <div class="flow-frame">
+            <picture>
+              <source
+                media="(max-width: 700px)"
+                srcset="/fenloop/screens/finance-mobile.webp"
+                width="780"
+                height="1500"
+              />
+              <img
+                src="/fenloop/screens/finance.webp"
+                width="2640"
+                height="1600"
+                loading="lazy"
+                draggable="false"
+                alt="Поступления по месяцам, прогноз дохода и история платежей"
+              />
+            </picture>
+          </div>
+          <div
+            class="prop fin-ruble"
+            data-model="ruble"
+            data-rotation="-.18 -.35 -.39"
+            aria-hidden="true"
+          ></div>
+        </div>
+        <canvas aria-hidden="true"></canvas>
+      </section>
+    </div>
+    <div class="flow-stop">
+      <section
+        class="feature-scene scene-split"
+        id="student"
+        aria-labelledby="student-title"
+        tabindex="-1"
+      >
+        <div class="scene-layout">
+          <div class="flow-intro">
+            <h3 id="student-title">
+              Кабинет
+              <em
+                >ученика<svg viewBox="0 0 430 35" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M5 24Q164 -3 424 13M100 29Q218 16 357 19" /></svg
+              ></em>
+            </h3>
+            <p>Расписание всех репетиторов, домашние работы и материалы к урокам.</p>
+          </div>
+          <div class="scene-art" aria-hidden="true">
+            <img class="scene-fox" loading="lazy" src="/fenloop/fennec-reader.webp" alt="" />
+            <svg class="s shine-left" viewBox="0 0 48 48"><use href="#spark" /></svg>
+            <svg class="s shine-right" viewBox="0 0 48 48"><use href="#spark" /></svg>
+          </div>
+          <div class="flow-frame">
+            <picture>
+              <source
+                media="(max-width: 700px)"
+                srcset="/fenloop/screens/student-mobile.webp"
+                width="780"
+                height="1500"
+              />
+              <img
+                src="/fenloop/screens/student.webp"
+                width="2640"
+                height="1600"
+                loading="lazy"
+                draggable="false"
+                alt="Главная ученика с расписанием и ближайшим уроком"
+              />
+            </picture>
+          </div>
+          <div
+            class="prop ai-wand"
+            data-model="wand"
+            data-rotation="-.19 .24 .72"
+            aria-hidden="true"
+          ></div>
+          <div
+            class="prop ai-fleck"
+            data-model="gem"
+            data-rotation=".25 -.3 -.23"
+            aria-hidden="true"
+          ></div>
+          <div
+            class="prop ai-small"
+            data-model="star"
+            data-rotation=".29 .11 -.23"
+            aria-hidden="true"
+          ></div>
+        </div>
+        <canvas aria-hidden="true"></canvas>
+      </section>
+    </div>
   </section>
   <section id="pricing" class="pricing" aria-labelledby="pricing-title" tabindex="-1">
     <div class="price-layout">
@@ -415,6 +765,26 @@
     </div>
     <img src="/fenloop/fennec-flight.webp" alt="" loading="lazy" />
   </section>
+  <dialog id="workspace-view" aria-label="Демонстрация кабинета">
+    <div class="preview-tools">
+      <span>Данные вымышлены</span>
+      <div role="group" aria-label="Роль в демо">
+        <button type="button" data-role="tutor">Репетитор</button>
+        <button type="button" data-role="student">Ученик</button>
+      </div>
+      <button type="button" data-collapse aria-label="Закрыть демо">
+        <span>Закрыть</span
+        ><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6" /></svg>
+      </button>
+    </div>
+    <div class="preview-screen">
+      <iframe title="Интерактивные кабинеты Fenloop"></iframe>
+      <div class="preview-status" role="status">
+        <span>Открываем кабинет…</span>
+        <button type="button" hidden>Попробовать снова</button>
+      </div>
+    </div>
+  </dialog>
   <section id="signup" class="signup" tabindex="-1" aria-label="Регистрация репетитора">
     <div id="signup-form" class="signup-fallback">
       <img src="/fenloop/fennec-badge.webp" alt="" />
@@ -552,7 +922,7 @@
                     Перетащите занятие на другой день или время и подтвердите перенос. Дату и время
                     также можно изменить в карточке занятия.
                   </p>
-                  <a data-go="schedule" href="#schedule">Открыть расписание</a>
+                  <a data-go="schedule" href="#schedule">Посмотреть расписание</a>
                 </div>
               </div>
             </div>
@@ -605,7 +975,7 @@
                     Укажите срок или оставьте работу без срока. После выдачи она появится в кабинете
                     ученика.
                   </p>
-                  <a data-go="homework" href="#homework">Открыть задания</a>
+                  <a data-go="homework" href="#homework">Посмотреть задания</a>
                 </div>
               </div>
             </div>
@@ -626,7 +996,9 @@
                     черновик и сохраните работу как тест, тренажёр или письменную работу. В демо
                     доступны учебные примеры по математике и русскому языку.
                   </p>
-                  <a data-go="homework" href="#homework">Открыть банк заданий</a>
+                  <a data-go="demo" data-path="/tutor/bank?work=equations" href="#demo"
+                    >Попробовать банк заданий</a
+                  >
                 </div>
               </div>
             </div>
@@ -646,7 +1018,7 @@
                     В разделе «Финансы» видны оплаты за месяц и проведённые уроки, за которые ещё не
                     заплатили. Получив деньги, отметьте оплату в карточке занятия.
                   </p>
-                  <a data-go="finance" href="#finance">Открыть финансы</a>
+                  <a data-go="finance" href="#finance">Посмотреть финансы</a>
                 </div>
               </div>
             </div>

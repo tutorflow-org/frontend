@@ -85,6 +85,25 @@ test('Навигация по возможностям поддерживает 
   await expect(page).toHaveURL(/#fennec-home$/)
 })
 
+test('Прокрутка меняет сцену и сохраняет неподвижный снимок', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/#fennec-schedule')
+  const active = page.locator('#features .flow-stop.is-current')
+  await expect(active.locator('[data-model=alarm]')).toBeInViewport()
+  await page.mouse.move(640, 470)
+  await page.mouse.wheel(0, 480)
+  await expect(active.locator('.folder')).toBeInViewport()
+  await expect(active.locator('.flow-frame img')).toHaveAttribute(
+    'src',
+    '/fenloop/screens/students.webp',
+  )
+  await expect(active.locator('.folder')).toHaveCSS('animation-name', 'lift-folder')
+  await expect(active.locator('.flow-frame img')).toHaveCSS('animation-name', 'none')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(page.locator('#students .folder')).toHaveCSS('animation-name', 'none')
+})
+
 test('Ученик видит инструкции по приглашению, реальная регистрация доступна репетитору', async ({
   page,
 }) => {
@@ -117,7 +136,9 @@ test('Ученик видит инструкции по приглашению, 
   )
 })
 
-test('Один тест в двух кабинетах, разворачивание и возврат в демо', async ({ page }) => {
+test('Отдельное демо сохраняет работу между ролями и сбрасывает после перезагрузки', async ({
+  page,
+}) => {
   const requests: string[] = []
   await page.route(
     (url) => url.pathname.startsWith('/api/'),
@@ -126,11 +147,13 @@ test('Один тест в двух кабинетах, разворачиван
       return route.abort()
     },
   )
-  await page.goto('/#fennec-homework')
+  await page.goto('/')
+  const tutor = button(page, 'Я репетитор')
+  await tutor.click()
+  await expect(page).toHaveURL(/#fennec-demo$/)
   const preview = page.frameLocator('#workspace-view iframe')
   const action = (name: string) => preview.getByRole('button', { name, exact: true })
   await expect(preview.locator('.ex-preview')).toContainText('Уравнения и степени')
-  await button(page, 'На весь экран').click()
   await action('Выдать работу').click()
   await preview.getByRole('button', { name: /Получатели/ }).click()
   await preview.getByRole('menuitemcheckbox', { name: /Анна Смирнова/ }).click()
@@ -151,32 +174,69 @@ test('Один тест в двух кабинетах, разворачиван
   await expect(row).toContainText('Анна Смирнова')
   await expect(row).toContainText(/1\s*(из|\/)\s*4/)
   await button(page, 'Закрыть демо').click()
-  await expect(page).toHaveURL(/#fennec-homework$/)
-  await expect(row).toBeVisible()
-  await expect(button(page, 'На весь экран')).toBeFocused()
+  await expect(page).toHaveURL(/\/$/)
+  await expect(tutor).toBeFocused()
+  await expect(page.locator('#workspace-view')).toBeHidden()
   await page.reload()
+  await tutor.click()
   await expect(preview.locator('.ex-preview')).toContainText('Уравнения и степени')
-  await button(page, 'На весь экран').click()
   await button(page, 'Ученик').click()
   await expect(preview.getByText('Графики и производная').first()).toBeVisible()
   await expect(assigned).toHaveCount(0)
   expect(requests).toEqual([])
 })
 
-test('Прямая ссылка на демо, выход и переход к экрану ученика', async ({ page }) => {
-  await page.goto('/#fennec-demo')
-  await expect(button(page, 'Закрыть демо')).toBeVisible()
-  await page.keyboard.press('Escape')
-  await expect(page).toHaveURL(/#fennec-features$/)
+test('Галерея содержит только снимки. Просмотр и клики не загружают демо', async ({ page }) => {
+  const requests: string[] = []
+  page.on('request', (req) => {
+    const url = new URL(req.url())
+    if (url.pathname === '/demo.html' || url.pathname.startsWith('/api/'))
+      requests.push(url.pathname)
+  })
+  await page.goto('/#fennec-features')
+  const section = page.locator('#features')
+  await expect(
+    section.locator('iframe,dialog,[data-expand],.flow-frame :is(a,button,input,[tabindex])'),
+  ).toHaveCount(0)
+  await expect(button(page, 'На весь экран')).toHaveCount(0)
+  for (const width of [1366, 390]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 768 })
+    for (const id of ['home', 'schedule', 'students', 'homework', 'finance', 'student']) {
+      const tab = section.locator('[data-feature=' + id + ']')
+      await tab.click()
+      await expect(tab).toHaveAttribute('aria-current', 'location')
+      const shot = section.locator('#' + id + ' picture img')
+      await expect(shot).toBeInViewport()
+      await expect
+        .poll(() =>
+          shot.evaluate((img: HTMLImageElement) =>
+            img.complete && img.naturalWidth > 0 ? img.currentSrc.split('/').pop() : null,
+          ),
+        )
+        .toBe(id + (width === 390 ? '-mobile' : '') + '.webp')
+      const box = await shot.boundingBox()
+      if (!box) throw Error('Не виден снимок')
+      await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.33)
+      await expect(page).toHaveURL(new RegExp('#fennec-' + id + '$'))
+      await expect(page.locator('#workspace-view')).toBeHidden()
+    }
+  }
+  expect(requests).toEqual([])
+})
+
+test('Ученик открывает интерактивное демо отдельно от снимков', async ({ page }) => {
+  await page.goto('/#fennec-student')
+  const learner = button(page, 'Я ученик')
+  await learner.click()
+  await expect(page).toHaveURL(/#fennec-demo$/)
   const preview = page.frameLocator('#workspace-view iframe')
-  await page.locator('[data-feature=student]').click()
-  await expect(preview.getByText('Следующее занятие').first()).toBeVisible()
-  await preview.getByRole('link', { name: 'Материалы' }).click()
-  await expect(preview.getByRole('heading', { name: 'Материалы', exact: true })).toBeVisible()
-  await button(page, 'На весь экран').click()
+  await expect(preview.getByRole('heading', { name: 'Домашняя работа', exact: true })).toBeVisible()
+  await preview.getByRole('link', { name: 'Материалы', exact: true }).click()
   await expect(preview.getByRole('heading', { name: 'Материалы', exact: true })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page).toHaveURL(/#fennec-student$/)
+  await expect(learner).toBeFocused()
+  await expect(learner).toBeInViewport()
 })
 
 test('Тарифы, годовая скидка, сравнение и выбор в форме регистрации', async ({ page }) => {
@@ -232,8 +292,9 @@ test('Демо приглашения остаётся внутри пример
     const response = await route.fetch()
     await route.fulfill({ response, headers: { ...response.headers(), 'x-frame-options': 'DENY' } })
   })
-  await page.goto('/#fennec-students')
+  await page.goto('/#fennec-demo')
   const demo = page.frameLocator('#workspace-view iframe')
+  await demo.getByRole('link', { name: 'Ученики', exact: true }).click()
   await demo.getByRole('button', { name: 'Пригласить', exact: true }).click()
   await demo.locator('#invite-student').click()
   await demo.getByRole('option', { name: /Миша Орлов/ }).click()

@@ -1,4 +1,4 @@
-import { onPageReady } from './ready.js'
+import { onPageReady, onSectionChange } from './ready.js'
 const section = document.querySelector('#pricing')
 const panel = document.querySelector('#panel')
 const layout = section.querySelector('.price-layout')
@@ -306,7 +306,7 @@ function direct() {
   if (location.hash.endsWith('-pricing') || location.hash === '#pricing') jump(false)
 }
 onPageReady(direct)
-addEventListener('hashchange', direct)
+onSectionChange(direct)
 render(false)
 const observer = new IntersectionObserver(
   ([entry]) => {

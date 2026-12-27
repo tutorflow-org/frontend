@@ -6,3 +6,12 @@ export function onPageReady(callback) {
     window.addEventListener('load', callback, { once: true })
   }
 }
+
+// Closing the demo restores the viewport at the opener. The URL can still
+// refer to a section the visitor scrolled away from before opening it.
+export function onSectionChange(callback) {
+  window.addEventListener('hashchange', ({ oldURL }) => {
+    const hash = new URL(oldURL).hash
+    if (hash !== '#fennec-demo' && hash !== '#demo') callback()
+  })
+}

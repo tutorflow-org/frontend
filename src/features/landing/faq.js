@@ -1,5 +1,6 @@
+import { demo } from './demo.js'
 import { tutorFeatures } from './features.js'
-import { onPageReady } from './ready.js'
+import { onPageReady, onSectionChange } from './ready.js'
 const section = document.querySelector('#faq')
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const tabs = Array.from(section.querySelectorAll('[role=tab]'))
@@ -24,7 +25,7 @@ function direct() {
   if (['about', 'signup', 'faq'].includes(id)) jump(document.getElementById(id), false)
   if (id === 'fennec') window.scrollTo({ top: 0, behavior: 'instant' })
 }
-addEventListener('hashchange', direct)
+onSectionChange(direct)
 onPageReady(direct)
 
 for (const a of routes)
@@ -34,7 +35,7 @@ for (const a of routes)
     clearTimeout(timer)
     const { go, path } = a.dataset
     if (go === 'demo') {
-      tutorFeatures.demo(path)
+      demo(path)
     } else if (tutorFeatures.has(go)) {
       tutorFeatures.open(go)
     } else {
