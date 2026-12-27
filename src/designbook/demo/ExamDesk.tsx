@@ -19,7 +19,7 @@ function Answer({
   locked: boolean
 }) {
   const value = given[0] ?? ''
-  const multi = q.correct.length > 1
+  const multi = q.multiple ?? q.correct.length > 1
   if (q.options)
     return (
       <fieldset className="qa-checks" disabled={locked}>
@@ -215,7 +215,7 @@ export function ExamDesk({
       <TaskList q={q} preview />
     </>
   )
-  const feedback = locked || (practice && saved[id] && !dirty)
+  const feedback = (locked || (practice && saved[id] && !dirty)) && (!sheet.scores || id in sheet.scores)
   return (
     <div className="qa-desk" data-ui="exam-desk">
       <div className="qa-progress">

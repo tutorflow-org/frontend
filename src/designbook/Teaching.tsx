@@ -1,3 +1,4 @@
+import { useLive } from '../learning/context'
 import { MaterialContent, Notes } from './demo/StudentLibrary'
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -47,7 +48,7 @@ export function Materials({
   const [subject, pick] = useState('')
   const subjects = ['', 'Математика', 'Русский язык']
   const [tab, go] = useState<'all' | 'saved' | 'unread'>(unreadOnly ? 'unread' : 'all')
-  const group = library.filter(
+  const group = (useLive()?.notes ?? library).filter(
     (m) =>
       (!subject || subject === m.subject) &&
       norm([m.title, m.author, m.subject, m.content].join(' ')).includes(norm(query)),
@@ -201,7 +202,7 @@ export function Materials({
 }
 export function Reader({ id }: { id: number }) {
   const { show } = useBook()
-  const m = library.find((m) => m.id === id)!
+  const m = (useLive()?.notes ?? library).find((m) => m.id === id)!
   return (
     <DialogPanel title={m.title} onClose={() => show(null)}>
       <MaterialContent note={m} />

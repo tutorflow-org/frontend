@@ -7,6 +7,7 @@ const result = await build({
   publicDir: false,
   plugins: [react()],
   define: {
+    'import.meta.env.BOOK_MODE': 'true',
     'import.meta.env.VITE_PRODUCT_NAME': '"Fenloop"',
     'process.env.NODE_ENV': '"production"',
   },
@@ -22,11 +23,17 @@ const js = output.find((x) => x.type === 'chunk' && x.isEntry)
 const css = output.find((x) => x.fileName.endsWith('.css'))
 if (!js || !css || output.length !== 2) throw Error('Проверьте состав автономной сборки')
 const template = await readFile('designbook.html', 'utf8')
+const logo = (await readFile('public/fenloop/fenloop.svg')).toString('base64')
 const doc = template
   .replace('</head>', () => '<style>' + css.source + '</style></head>')
   .replace(
     /<script type="module".*?<\/script>/,
-    () => '<script>' + js.code.replace(/<\/script/gi, '<\\/script') + '</script>',
+    () =>
+      '<script>' +
+      js.code
+        .replaceAll('/fenloop/fenloop.svg', 'data:image/svg+xml;base64,' + logo)
+        .replace(/<\/script/gi, '<\\/script') +
+      '</script>',
   )
 await mkdir('dist-designbook', { recursive: true })
 await writeFile('dist-designbook/index.html', doc)

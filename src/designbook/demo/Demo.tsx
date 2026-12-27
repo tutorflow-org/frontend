@@ -42,10 +42,19 @@ import overview from './studentOverview.css?inline'
 import { useBook } from '../state'
 import { ArrowLeft } from 'lucide-react'
 
-const style = [ui, workspace, calendar, mobile, skin, overview, works, finance, tasks, study].join(
-  '\n',
-)
-const pages = {
+export const cabinetStyle = [
+  ui,
+  workspace,
+  calendar,
+  mobile,
+  skin,
+  overview,
+  works,
+  finance,
+  tasks,
+  study,
+].join('\n')
+export const pages = {
   home: Home,
   finance: FinanceDashboard,
   schedule: DemoSchedule,
@@ -56,7 +65,7 @@ const pages = {
   bank: Activities,
   work: Activities,
 }
-const paths: Record<string, string> = {
+export const paths: Record<string, string> = {
   home: '/',
   people: '/students',
   students: '/students',
@@ -80,7 +89,7 @@ export function Demo({ dark, toggle }: { dark: boolean; toggle: () => void }) {
   }, [])
   return (
     <Theme.Provider value={{ dark, toggle, refresh: () => update((v) => v + 1) }}>
-      <style>{style}</style>
+      <style>{cabinetStyle}</style>
       {lost && (
         <div role="alert" className="v-storage">
           Хранилище браузера недоступно. Изменения сохранятся до перезагрузки.

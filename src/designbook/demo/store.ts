@@ -36,7 +36,6 @@ export type Entry = Lesson & {
   hidden?: boolean
   hiddenAt?: string
   excludedFromCalendar?: boolean
-  topic?: string
   seriesTopic?: string
 }
 export const isOutstanding = (r: Entry) =>

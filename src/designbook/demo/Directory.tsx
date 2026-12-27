@@ -10,8 +10,7 @@ import { LessonStudent } from './DemoSchedule'
 import { NewStudent } from '../../features/students/NewStudent'
 import { StudentConnection } from '../../features/connections/StudentConnection'
 import { clock, cost, dateOf, relativeDay } from '../../shared/time'
-import { read, ownerCards } from './store'
-import { connection } from './people'
+import { useCards } from '../../learning/context'
 
 export function InviteButton({ label = 'Пригласить' }: { label?: string }) {
   const [params, change] = useSearchParams()
@@ -99,8 +98,7 @@ export function Directory() {
   const [text, search] = useState('')
   const all = archived ? (archive.data ?? []) : students
   const rows = all.filter((s) => s.name.toLowerCase().includes(text.toLowerCase().trim()))
-  const db = read(),
-    cards = ownerCards(db, profile.id)
+  const cards = useCards()
   return (
     <>
       <Heading
@@ -167,7 +165,7 @@ export function Directory() {
                   r.student_id === s.id && r.status === 'planned' && Date.parse(r.ends_at) > now,
               )
               const card = cards.find((c) => c.id === s.id),
-                state = card ? connection(db, card).state : 'none'
+                state = card?.state ?? 'none'
               return (
                 <button
                   className="v-person"

@@ -1,3 +1,4 @@
+import { useLive } from '../learning/context'
 import { shift } from '../shared/time'
 import { variants, type TaskLayout } from './demo/variants'
 import { useEffect } from 'react'
@@ -13,44 +14,48 @@ export type Question = TaskLayout & {
   stem: string
   options?: string[]
   correct: string[]
+  multiple?: boolean
 }
 export const fractionPrompt = 'Вычислите $\\frac{5}{6}-\\frac{1}{12}$.'
-export const questions: Question[] = [
-  {
-    id: 1,
-    topic: 'Дроби',
-    stem: 'Вычислите $\\frac{3}{4} + \\frac{1}{4}$.',
-    options: ['1/2', '1', '2'],
-    correct: ['1'],
-  },
-  {
-    id: 2,
-    topic: 'Уравнения',
-    stem: 'Найдите больший корень уравнения $x^2-5x+6=0$.',
-    correct: ['3'],
-  },
-  {
-    id: 3,
-    topic: 'Проценты',
-    stem: 'Какие из этих чисел равны $25\\%$? Отметьте все подходящие варианты.',
-    options: ['0,25', '1/4', '2,5', '1/5'],
-    correct: ['0,25', '1/4'],
-  },
-  { id: 4, topic: 'Степени', stem: 'Вычислите $2^3\\cdot 2^2$.', correct: ['32'] },
-  {
-    id: 5,
-    topic: 'Геометрия',
-    stem: 'Катеты прямоугольного треугольника равны 3 и 4. Чему равна гипотенуза?',
-    correct: ['5'],
-  },
-  {
-    id: 6,
-    topic: 'Уравнения',
-    stem: 'Решите уравнение $\\sqrt{x+5}=4$.',
-    options: ['9', '11', '21'],
-    correct: ['11'],
-  },
-]
+export const questions: Question[] =
+  import.meta.env.BANK_API === 'server'
+    ? []
+    : [
+        {
+          id: 1,
+          topic: 'Дроби',
+          stem: 'Вычислите $\\frac{3}{4} + \\frac{1}{4}$.',
+          options: ['1/2', '1', '2'],
+          correct: ['1'],
+        },
+        {
+          id: 2,
+          topic: 'Уравнения',
+          stem: 'Найдите больший корень уравнения $x^2-5x+6=0$.',
+          correct: ['3'],
+        },
+        {
+          id: 3,
+          topic: 'Проценты',
+          stem: 'Какие из этих чисел равны $25\\%$? Отметьте все подходящие варианты.',
+          options: ['0,25', '1/4', '2,5', '1/5'],
+          correct: ['0,25', '1/4'],
+        },
+        { id: 4, topic: 'Степени', stem: 'Вычислите $2^3\\cdot 2^2$.', correct: ['32'] },
+        {
+          id: 5,
+          topic: 'Геометрия',
+          stem: 'Катеты прямоугольного треугольника равны 3 и 4. Чему равна гипотенуза?',
+          correct: ['5'],
+        },
+        {
+          id: 6,
+          topic: 'Уравнения',
+          stem: 'Решите уравнение $\\sqrt{x+5}=4$.',
+          options: ['9', '11', '21'],
+          correct: ['11'],
+        },
+      ]
 export const findQuestion = (id: number) =>
   sampleById.get(id) ?? questions.find((q) => q.id === id)!
 export const library = [
@@ -112,6 +117,8 @@ export const library = [
 ]
 export type Assessment = { points: number; comment: string }
 export type TestSheet = {
+  scores?: Record<number, number>
+  corrections?: Record<number, string[]>
   variant?: boolean
   demoTeacher?: string
   source?: string
@@ -164,7 +171,9 @@ export function makeSheet(
   }
 }
 export function sheetQuestion(sheet: TestSheet, position: number) {
-  return findQuestion(sheet.copies?.[position] ?? position)
+  const question = findQuestion(sheet.copies?.[position] ?? position)
+  const keys = sheet.corrections?.[position]
+  return keys ? { ...question, correct: keys } : question
 }
 export function normalizedAnswer(value: string) {
   const text = value.trim().replace(/\s+/g, ' ').replace('−', '-')
@@ -180,6 +189,7 @@ export function normalizedAnswer(value: string) {
 export function autoPoints(sheet: TestSheet, id: number) {
   const item = sheetQuestion(sheet, id)
   if (item.written) return 0
+  if (sheet.scores) return sheet.scores[id] ?? 0
   const right = item.correct
   const given = sheet.saved[id] ?? []
   if (item.unordered && given.length === 1)
@@ -270,9 +280,11 @@ export function closeExpired(sheets: TestSheet[], today: string) {
   return changed ? next : sheets
 }
 export function useStudy() {
+  const online = !!useLive()
   const [collections, setCollections] = useSaved<Record<string, Template[]>>('collections', {})
   const [sheets, setSheets] = useSaved('sheets', initial, restoreAssignments)
   useEffect(() => {
+    if (online) return
     function sync() {
       const today = todayIn(zone)
       setSheets((list) => closeExpired(list, today))
@@ -285,7 +297,7 @@ export function useStudy() {
       window.clearInterval(timer)
       window.removeEventListener('focus', sync)
     }
-  }, [setSheets])
+  }, [setSheets, online])
   const [writing, saveWriting] = useSaved<Record<number, Record<number, string[]>>>('writing', {})
   const [draft, compose] = useSaved('draft', [2, 4, 5])
   const [title, rename] = useSaved('title', 'Алгебра и геометрия')

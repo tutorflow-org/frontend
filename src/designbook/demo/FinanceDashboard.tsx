@@ -1,3 +1,4 @@
+import { useLive } from '../../learning/context'
 import { expandCalendar } from './lessons'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -14,9 +15,10 @@ const short = (s: string) => cap(pretty(s, { month: 'short' })).replace('.', '')
 const compact = (v: number) => Number((v / 1000).toFixed(1)).toLocaleString('ru-RU')
 
 function Report({ month, paid, select, income, outstanding }: FinanceReportProps) {
-  const { profile, zone, today, now, open } = useWorkspace()
+  const { profile, zone, today, now, open, api } = useWorkspace()
+  const live = useLive()
   const [expanded, toggle] = useState(false)
-  const { data } = useQuery({
+  const { data, isError, refetch } = useQuery({
     queryKey: [
       'workspace',
       'paid',
@@ -27,7 +29,11 @@ function Report({ month, paid, select, income, outstanding }: FinanceReportProps
       month,
       Math.floor(now / 60000),
     ],
-    queryFn: () => {
+    queryFn: async ({ signal }) => {
+      if (live) {
+        const report = await api.financeReport(month.slice(0, 7), zone, signal)
+        return { ...report, lastDay: report.last_day }
+      }
       const db = read()
       const end = monthStep(today.slice(0, 7) + '-01', 1)
       if (expandCalendar(db, day(end).toZonedDateTime(zone).toInstant().toString())) save(db)
@@ -41,6 +47,11 @@ function Report({ month, paid, select, income, outstanding }: FinanceReportProps
     data?.compare && month <= data.month ? Math.round((Math.abs(diff) * 100) / data.compare) : null
   return (
     <>
+      {isError && (
+        <button className="btn" onClick={() => void refetch()}>
+          Повторить загрузку отчёта
+        </button>
+      )}
       {data && (
         <div className="fn-summary">
           <section className="card fn-trend">

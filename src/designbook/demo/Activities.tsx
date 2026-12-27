@@ -1,3 +1,4 @@
+import { useLive } from '../../learning/context'
 import { useLocation } from 'react-router'
 import { useWorkspace } from '../../shared/workspace'
 import { Heading, Empty } from '../../ui/primitives'
@@ -9,6 +10,7 @@ import { WorkBuilder } from './WorkBuilder'
 
 export function Activities() {
   const { profile } = useWorkspace()
+  const live = useLive()
   const { pathname } = useLocation()
   const [, , section, detail] = pathname.split('/')
   if (profile.role === 'tutor') {
@@ -27,7 +29,7 @@ export function Activities() {
         <StudentTasks original={profile.id === student} />
       ) : (
         <div className="v-activities">
-          {profile.id !== student ? (
+          {(live ? !live.notes.length : profile.id !== student) ? (
             <Empty title="Материалов пока нет" />
           ) : (
             <Materials inside unreadOnly={detail === 'unread'} />

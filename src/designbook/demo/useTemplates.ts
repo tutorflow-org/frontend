@@ -1,3 +1,4 @@
+import { useLive } from '../../learning/context'
 import { useNavigate } from 'react-router'
 import { useBook } from '../state'
 import { read, tutor, uid } from './store'
@@ -8,7 +9,7 @@ export const shelfPath = (id: string) => '/tutor/bank?work=' + id
 
 export function useTemplates() {
   const { study, notify, show } = useBook()
-  const owner = read().selected.tutor
+  const owner = useLive()?.profile.id ?? read().selected.tutor
   const navigate = useNavigate()
   const list =
     study.collections[owner] ??

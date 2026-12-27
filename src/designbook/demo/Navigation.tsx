@@ -1,3 +1,4 @@
+import { useLive } from '../../learning/context'
 import { createContext, useContext, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
@@ -76,7 +77,8 @@ const menus = {
   ],
 }
 export function Navigation() {
-  const { profile, zone, now, today, open, lessons } = useWorkspace()
+  const { profile, zone, now, today, open, lessons, logout } = useWorkspace()
+  const live = useLive()
   const { dark, toggle } = useContext(Theme)
   const { pathname, state } = useLocation()
   const { study, show } = useBook()
@@ -155,31 +157,36 @@ export function Navigation() {
             <Settings2 />
             <span>Настройки</span>
           </button>
-          <button
-            aria-label="Деморежим"
-            title="Деморежим"
-            onClick={() => {
-              drawer(false)
-              pick('tools')
-            }}
-          >
-            <SlidersHorizontal />
-            <span>Деморежим</span>
-          </button>
-          <Link to="/overview" title="Дизайн-бук" aria-label="Дизайн-бук">
-            <Pile />
-            <span>Дизайн-бук</span>
-            <ArrowUpRight size={17} />
-          </Link>
-          <Link
-            to={'/' + other + '/home'}
-            title={child ? 'Вид репетитора' : 'Вид ученика'}
-            aria-label={child ? 'Вид репетитора' : 'Вид ученика'}
-            className="v-role"
-          >
-            <Other />
-            <span>Вид {child ? 'репетитора' : 'ученика'}</span>
-          </Link>
+          {!live && (
+            <>
+              {' '}
+              <button
+                aria-label="Деморежим"
+                title="Деморежим"
+                onClick={() => {
+                  drawer(false)
+                  pick('tools')
+                }}
+              >
+                <SlidersHorizontal />
+                <span>Деморежим</span>
+              </button>
+              <Link to="/overview" title="Дизайн-бук" aria-label="Дизайн-бук">
+                <Pile />
+                <span>Дизайн-бук</span>
+                <ArrowUpRight size={17} />
+              </Link>
+              <Link
+                to={'/' + other + '/home'}
+                title={child ? 'Вид репетитора' : 'Вид ученика'}
+                aria-label={child ? 'Вид репетитора' : 'Вид ученика'}
+                className="v-role"
+              >
+                <Other />
+                <span>Вид {child ? 'репетитора' : 'ученика'}</span>
+              </Link>
+            </>
+          )}
         </div>
       </>
     )
@@ -270,8 +277,12 @@ export function Navigation() {
                   <h3>{profile.display_name}</h3>
                 </div>
                 <p>
-                  {account(read(), profile.id).email}
-                  <br />
+                  {!live && (
+                    <>
+                      {account(read(), profile.id).email}
+                      <br />
+                    </>
+                  )}
                   {zone}, {tz}
                 </p>
                 <button
@@ -292,21 +303,37 @@ export function Navigation() {
                 >
                   Настроить главную
                 </button>
-                <button className="btn" onClick={() => pick('tools')}>
-                  Управление деморежимом
-                </button>
-                <Link to={'/' + other + '/home'} className="btn">
-                  Вид {child ? 'репетитора' : 'ученика'}
-                </Link>
-                <button
-                  className="link"
-                  onClick={() => {
-                    pick(undefined)
-                    void navigate('/access')
-                  }}
-                >
-                  <LogOut /> Войти в другой аккаунт
-                </button>
+                {live ? (
+                  <button
+                    className="link"
+                    onClick={() =>
+                      void live
+                        .flush()
+                        .then(logout)
+                        .catch(() => {})
+                    }
+                  >
+                    <LogOut /> Выйти
+                  </button>
+                ) : (
+                  <>
+                    <button className="btn" onClick={() => pick('tools')}>
+                      Управление деморежимом
+                    </button>
+                    <Link to={'/' + other + '/home'} className="btn">
+                      Вид {child ? 'репетитора' : 'ученика'}
+                    </Link>
+                    <button
+                      className="link"
+                      onClick={() => {
+                        pick(undefined)
+                        void navigate('/access')
+                      }}
+                    >
+                      <LogOut /> Войти в другой аккаунт
+                    </button>
+                  </>
+                )}
               </>
             ) : (
               <>

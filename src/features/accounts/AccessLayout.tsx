@@ -63,7 +63,7 @@ export function AccessLayout({
   children: ReactNode
 }) {
   const [title, accent] = titles[step]
-  if (renew)
+  if (renew || import.meta.env.BOOK_MODE)
     return (
       <div className="auth-card" data-ui="account-access">
         <Brand />

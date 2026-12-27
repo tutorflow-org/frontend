@@ -6,7 +6,7 @@ import { portraits } from './portraits'
 
 const labels = ['В фиолетовом худи', 'В оранжевой футболке', 'В красных очках', 'В синем худи']
 
-function PortraitPicker({ name, value, onChange }: PortraitField) {
+export function PortraitPicker({ name, value, onChange }: PortraitField) {
   return (
     <fieldset className="v-portraits" data-ui="portrait-picker">
       <legend>Аватар</legend>

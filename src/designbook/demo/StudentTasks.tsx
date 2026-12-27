@@ -1,3 +1,4 @@
+import { useLive } from '../../learning/context'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { ArrowUpRight, ChevronRight, Check, ArrowRight, Download } from 'lucide-react'
@@ -133,6 +134,7 @@ function VariantDownload({ sheet }: { sheet: TestSheet }) {
 
 export function StudentTasks({ original }: { original: boolean }) {
   const { study, show, answers } = useBook()
+  const notes = useLive()?.notes ?? (original ? library : [])
   const [tab, pick] = useState<'open' | 'all'>('open')
   const variants = study.personal.filter((s) => s.variant)
   const tasks = study.personal.filter((s) => !s.variant)
@@ -196,7 +198,7 @@ export function StudentTasks({ original }: { original: boolean }) {
             )}
           </Tabs>
         </section>
-        {original && (
+        {notes.length > 0 && (
           <section className="card ex-box qa-books">
             <div className="ex-line">
               <h2>Материалы</h2>
@@ -204,7 +206,7 @@ export function StudentTasks({ original }: { original: boolean }) {
                 Все материалы <ArrowUpRight size={16} />
               </Link>
             </div>
-            {library.slice(0, 2).map((m) => (
+            {notes.slice(0, 2).map((m) => (
               <button
                 key={m.id}
                 onClick={() => {

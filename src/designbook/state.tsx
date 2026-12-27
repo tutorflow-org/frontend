@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useRef, useEffect, type ReactNode } from 'react'
+import { useLive } from '../learning/context'
 import { useSaved } from './demo/saved'
 import { useLocation } from 'react-router'
 import { read, student, tutor, todayIn } from './demo/store'
@@ -89,22 +90,25 @@ export function Session({ children }: { children: ReactNode }) {
 }
 export function useBook() {
   const context = useContext(Context)
+  const live = useLive()
   const { pathname } = useLocation()
   if (!context) throw Error('Нужен Session')
   const [, role, section] = pathname.split('/')
   if ((role !== 'tutor' && role !== 'student') || !section || section === 'tasks') return context
-  const db = read(),
-    owner = db.selected[role]
+  const db = live ? null : read(),
+    owner = live?.profile.id ?? db!.selected[role]
   const original = role === 'student' ? owner === student : owner === tutor
-  const sheets = context.study.sheets.filter(({ assignment: a, variant, demoTeacher, started }) =>
-    role === 'tutor' && ((variant && !started) || demoTeacher)
-      ? false
-      : !a
-        ? original
-        : role === 'tutor'
-          ? a.owner === owner
-          : a.recipient === owner && db.cards.some((c) => c.id === a.card && c.link === owner),
-  )
+  const sheets = live
+    ? context.study.sheets
+    : context.study.sheets.filter(({ assignment: a, variant, demoTeacher, started }) =>
+        role === 'tutor' && ((variant && !started) || demoTeacher)
+          ? false
+          : !a
+            ? original
+            : role === 'tutor'
+              ? a.owner === owner
+              : a.recipient === owner && db!.cards.some((c) => c.id === a.card && c.link === owner),
+      )
   const today = todayIn(zone)
   const personal = sheets
     .filter((x) => x.assignment || x.people.includes(0))

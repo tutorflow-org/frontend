@@ -9,8 +9,9 @@ import { ChoiceMenu } from './ChoiceMenu'
 import { DueField } from './Deadline'
 import { formats, questionCount, revealLabels, type Reveal } from './exam'
 import { useTemplates } from './useTemplates'
-import { portraits } from './portraits'
-import { read, account, ownerCards, todayIn } from './store'
+import { read, account, todayIn } from './store'
+import { useCards, useLive, deliveryId } from '../../learning/context'
+import { Link } from 'react-router'
 
 export function RevealChoice({
   value,
@@ -36,10 +37,9 @@ export function RevealChoice({
 export function Issue({ student, template }: { student?: number; template?: string }) {
   const { study, show, notify } = useBook()
   const { ready } = useTemplates()
-  const db = read(),
-    owner = db.selected.tutor
-  const cards = ownerCards(db, owner).filter((c) => !c.archived_at)
-  const faces = portraits(db)
+  const live = useLive()
+  const owner = live?.profile.id ?? read().selected.tutor
+  const cards = useCards().filter((c) => !c.archived_at)
   const [stamp] = useState(Date.now)
   const [selected, select] = useState(template ?? ready[0]?.id)
   const work = ready.find((w) => w.id === selected)
@@ -78,19 +78,12 @@ export function Issue({ student, template }: { student?: number; template?: stri
         setChecking(false)
       }
     }
-    const current = read()
-    const targets = ownerCards(current, owner).filter(
-      (c) =>
-        !c.archived_at &&
-        c.link &&
-        recipients.includes(c.id) &&
-        cards.some((old) => old.id === c.id && old.link === c.link),
-    )
-    if (current.selected.tutor !== owner || targets.length !== recipients.length) {
+    const targets = connected.filter((c) => recipients.includes(c.id))
+    if (targets.length !== recipients.length) {
       warn('Список учеников изменился. Откройте выдачу заново.')
       return
     }
-    const start = Math.max(stamp, ...study.sheets.map((s) => s.id + 1))
+    const start = live ? deliveryId() : Math.max(stamp, ...study.sheets.map((s) => s.id + 1))
     const tests = targets.map((c, i) => ({
       ...makeSheet(
         start + i,
@@ -107,10 +100,21 @@ export function Issue({ student, template }: { student?: number; template?: stri
         card: c.id,
         name: c.name,
         recipient: c.link!,
-        teacher: account(current, owner).profile.display_name,
+        teacher: live?.profile.display_name ?? account(read(), owner).profile.display_name,
       },
     }))
     study.setSheets((sheets) => [...tests, ...sheets])
+    if (live) {
+      setChecking(true)
+      try {
+        await live.flush()
+      } catch {
+        warn('Не удалось подтвердить выдачу. Проверьте статус сохранения.')
+        return
+      } finally {
+        setChecking(false)
+      }
+    }
     show(null)
     notify('Работа выдана. Получателей — ' + tests.length)
   }
@@ -152,15 +156,15 @@ export function Issue({ student, template }: { student?: number; template?: stri
               options={connected.map((c) => ({
                 id: c.id,
                 label: c.name,
-                icon: <Face name={c.name} portrait={faces.get(c.id)} />,
+                icon: <Face name={c.name} portrait={c.portrait} />,
               }))}
             />
             {cards.length > connected.length || !connected.length ? (
               <small>
                 Здесь только подключённые ученики.{' '}
-                <a className="link" href="#/tutor/people?invite=1" onClick={() => show(null)}>
+                <Link className="link" to="/tutor/people?invite=1" onClick={() => show(null)}>
                   Пригласить ученика
-                </a>
+                </Link>
               </small>
             ) : null}
             <DueField today={today} value={due} onChange={schedule} />
@@ -194,9 +198,9 @@ export function Issue({ student, template }: { student?: number; template?: stri
         ) : (
           <>
             <p>Сначала сохраните готовую работу в банке.</p>
-            <a className="btn dark" href="#/tutor/bank" onClick={() => show(null)}>
+            <Link className="btn dark" to="/tutor/bank" onClick={() => show(null)}>
               Открыть банк заданий
-            </a>
+            </Link>
           </>
         )}
       </form>

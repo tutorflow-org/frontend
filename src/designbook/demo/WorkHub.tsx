@@ -12,7 +12,8 @@ import { score, awaitingReview } from '../study'
 import { norm } from '../Teaching'
 import { useTemplates, editorPath, shelfPath } from './useTemplates'
 import { formats, scope, questionCount, revealLabels, type Template } from './exam'
-import { tutor, ownerCards, read, todayIn } from './store'
+import { useCards } from '../../learning/context'
+import { tutor, todayIn } from './store'
 import { practiceHistory, summarize, total, type WorkResult } from './studentReport'
 import { Accuracy, Topics } from './StudentProgress'
 import { Download, SearchBox, WorkItems } from './WorkBuilder'
@@ -132,7 +133,7 @@ export function WorkHub({ pending }: { pending: boolean }) {
         open: () => show({ kind: 'work', role: 'tutor', item: 'fraction' }),
       })
   }
-  const previous = ownerCards(read(), profile.id)
+  const previous = useCards()
     .filter((c) => !c.archived_at)
     .flatMap((c) => practiceHistory(profile.id, c.id).map((w, i) => ({ c, w, i })))
   previous.sort((a, b) => a.i - b.i)

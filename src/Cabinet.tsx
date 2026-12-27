@@ -88,7 +88,7 @@ export type Presentation = {
   guardian?: Workspace['guardian']
   saveTopic?: Workspace['saveTopic']
   navigation: ComponentType
-  inviteLink: (token: string) => string
+  inviteLink?: (token: string) => string
 }
 export default function Cabinet({
   profile,

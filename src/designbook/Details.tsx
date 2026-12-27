@@ -1,3 +1,4 @@
+import { useLive } from '../learning/context'
 import { Issue } from './demo/Issue'
 import { read } from './demo/store'
 import { portraits } from './demo/portraits'
@@ -499,12 +500,14 @@ function PaymentPanel({ paid, other }: Inner<'payment'>) {
 }
 export function Details({ panel }: { panel: Exclude<Panel, { kind: 'search' }> }) {
   const { show } = useBook()
+  const live = useLive()
   if (panel.kind === 'layout') return <HomeSettings role={panel.role} onClose={() => show(null)} />
   if (panel.kind === 'plan') return <Planner panel={panel} />
   if (panel.kind === 'move') return <Move row={panel.row} />
   if (panel.kind === 'quiz') return <Quiz {...panel} />
   if (panel.kind === 'read') return <Reader id={panel.id} />
-  if (panel.kind === 'assign' && /^#\/?tutor\//.test(location.hash)) return <Issue {...panel} />
+  if (panel.kind === 'assign' && (live || /^#\/?tutor\//.test(location.hash)))
+    return <Issue {...panel} />
   if (panel.kind === 'assign') return <Assign student={panel.student} />
   if (panel.kind === 'profile' || panel.kind === 'inbox')
     return <DeskPanel role={panel.role} type={panel.kind} />

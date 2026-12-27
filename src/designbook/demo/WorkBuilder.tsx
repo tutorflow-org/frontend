@@ -200,7 +200,10 @@ export function WorkBuilder() {
     if (!params.has('draft')) navigate({ draft: key }, { replace: true, preventScrollReset: true })
   }
   const group = [...samples, ...variantTasks].filter(
-    (q) => q.exam === exam && q.subject === subject,
+    (q) =>
+      q.exam === exam &&
+      q.subject === subject &&
+      Boolean('original' in q && q.original) === (source === 'official'),
   )
   const nums = [...new Set(group.map((q) => q.position))].sort((a, b) => a - b)
   const selected = position && nums.includes(position) ? position : undefined
@@ -294,7 +297,7 @@ export function WorkBuilder() {
               </div>
             </>
           )}
-          {source === 'official' ? (
+          {source === 'official' && !group.length ? (
             <div className="ex-message">
               <h3>Оригиналы пока не подключены</h3>
               <p>
@@ -320,7 +323,13 @@ export function WorkBuilder() {
                 }}
               />
               <div className="ex-line ex-source">
-                <small>{source === 'local' ? 'Личный банк' : 'Учебные примеры Fenloop'}</small>
+                <small>
+                  {source === 'local'
+                    ? 'Личный банк'
+                    : source === 'official'
+                      ? 'ФИПИ'
+                      : 'Учебные примеры Fenloop'}
+                </small>
                 <small>{questionCount(filtered.length)}</small>
               </div>
               <div className="ex-results">

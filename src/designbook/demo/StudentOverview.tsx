@@ -22,15 +22,9 @@ import { Avatar, Sheet } from '../../ui/primitives'
 import { Tabs } from '../../ui/fenloop/Picker'
 import { Almanac } from '../../ui/fenloop/Marks'
 import { useBook } from '../state'
-import { ownerCards, read } from './store'
-import {
-  guardian,
-  lessonSummary,
-  practiceHistory,
-  studentWork,
-  summarize,
-  total,
-} from './studentReport'
+import { MaterialSender } from '../../learning/MaterialSender'
+import { useCards } from '../../learning/context'
+import { lessonSummary, practiceHistory, studentWork, summarize, total } from './studentReport'
 import { Accuracy, StudentHomework, StudentProgress } from './StudentProgress'
 
 function tabName(label: string, short: string) {
@@ -103,11 +97,15 @@ function Contact({
 }
 
 function Contacts({ student, compact = false }: { student: Student; compact?: boolean }) {
-  const { profile } = useWorkspace()
+  const { profile, guardian } = useWorkspace()
   return (
     <div className={compact ? 'sc-contacts compact' : 'sc-contacts'}>
       <Contact label="Ученик" value={student.contacts} compact={compact} />
-      <Contact label="Родитель" value={guardian.read(profile.id, student.id)} compact={compact} />
+      <Contact
+        label="Родитель"
+        value={guardian?.read(profile.id, student.id) ?? student.guardian ?? ''}
+        compact={compact}
+      />
       {!!student.notes && (
         <div className="sc-note">
           <span>Личная заметка</span>
@@ -245,8 +243,7 @@ export const StudentOverview: StudentDetails = ({ student, rows, failed, retry, 
   }
   const card = student.id
   const owner = profile.id
-  const db = read()
-  const mine = ownerCards(db, owner)
+  const mine = useCards()
   const account = mine.find((s) => s.id === card)
   const connected = !!account?.link
   const archived = !!student.archived_at
@@ -301,7 +298,7 @@ export const StudentOverview: StudentDetails = ({ student, rows, failed, retry, 
                   ? 'В архиве'
                   : connected
                     ? 'Подключён'
-                    : account?.token && Date.parse(account.expires!) > now
+                    : account?.state === 'pending'
                       ? 'Ожидает подключения'
                       : 'Без аккаунта'}
               </span>
@@ -408,7 +405,10 @@ export const StudentOverview: StudentDetails = ({ student, rows, failed, retry, 
               <LessonHistory rows={rows ?? []} filter={filter} choose={(by) => go('lessons', by)} />
             ))}
           {section === 'work' && (
-            <StudentHomework current={current} history={history} recipient={recipient} />
+            <>
+              <StudentHomework current={current} history={history} recipient={recipient} />
+              <MaterialSender card={card} />
+            </>
           )}
           {section === 'progress' && <StudentProgress works={works} />}
           {section === 'contacts' && (

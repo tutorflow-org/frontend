@@ -19,7 +19,7 @@ import './styles/entry.css'
 const cache = new QueryClient({
   defaultOptions: { queries: { retry: false, staleTime: 15000, refetchOnWindowFocus: true } },
 })
-const Cabinet = lazy(() => import('./Cabinet'))
+const Cabinet = lazy(() => import('./learning/Workspace'))
 const Invitation = lazy(() =>
   import('./features/connections/InvitePage').then(({ Invitation }) => ({ default: Invitation })),
 )
