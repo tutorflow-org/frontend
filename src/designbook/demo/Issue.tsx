@@ -69,6 +69,11 @@ export function Issue({ student, template }: { student?: number; template?: stri
         for (const source of sources) {
           if (work.format === 'paper' && !sourceReady(source, 'print'))
             throw new Error('Печать недоступна')
+          if (
+            (work.format === 'practice' || (work.format === 'test' && reveal !== 'never')) &&
+            !sourceReady(source, 'keys')
+          )
+            throw new Error('Показ ответов недоступен')
           await decodeSource(source, 'assign')
         }
       } catch {

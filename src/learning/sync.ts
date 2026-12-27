@@ -4,7 +4,7 @@ import { deliveryId, type Member } from './context'
 
 type Data = Snapshot['data']
 type State = { base: Snapshot; draft: Data; error?: string; pending: boolean }
-type Batch = { body: Models['LearningChange']; key: string; target: Data }
+type Batch = { more?: boolean; body: Models['LearningChange']; key: string; target: Data }
 
 export class LearningSync {
   private state: State
@@ -86,12 +86,12 @@ export class LearningSync {
     while (this.state.pending) {
       const { base, draft } = this.state
       if (!this.batch) {
-        const body = changes(this.profile, base, draft)
-        if (!body) {
+        const next = changes(this.profile, base, draft)
+        if (!next) {
           this.notify({ base, draft: base.data, pending: false })
           return
         }
-        this.batch = { body, target: draft, key: crypto.randomUUID() }
+        this.batch = { ...next, target: draft, key: crypto.randomUUID() }
       }
       const batch = this.batch
       try {
@@ -99,7 +99,7 @@ export class LearningSync {
         if (generation !== this.generation) return
         const saved = project(this.profile, view, this.bank)
         this.batch = undefined
-        const newer = this.state.draft !== batch.target
+        const newer = batch.more || this.state.draft !== batch.target
         const next = newer ? this.state.draft : saved.data
         this.notify({ base: saved, draft: next, pending: newer })
         this.publish(view)

@@ -215,7 +215,8 @@ export function ExamDesk({
       <TaskList q={q} preview />
     </>
   )
-  const feedback = (locked || (practice && saved[id] && !dirty)) && (!sheet.scores || id in sheet.scores)
+  const feedback =
+    (locked || (practice && saved[id] && !dirty)) && (!sheet.scores || id in sheet.scores)
   return (
     <div className="qa-desk" data-ui="exam-desk">
       <div className="qa-progress">

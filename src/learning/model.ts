@@ -112,7 +112,7 @@ export function project(profile: Profile, view: View, bank: Models['PracticeBank
         variant: true,
         format: 'test',
         reveal: 'end',
-        scores: result?.scores,
+        scores: result?.scores ?? {},
         corrections: result?.corrections,
       })
     }
@@ -160,14 +160,17 @@ export function changes(
   profile: Profile,
   base: Snapshot,
   next: Data,
-): Models['LearningChange'] | null {
+): { body: Models['LearningChange']; more: boolean } | null {
   const items: Change[] = []
+  let more = false
+  const previous = new Map(base.data.sheets.map((s) => [s.id, s]))
+  const revisions = new Map(base.remote.deliveries.map((r) => [r.id, Number(r.revision)]))
   const settings = preferences(profile, next)
   const same = (x: unknown, y: unknown) => JSON.stringify(x) === JSON.stringify(y)
   const changed = !same(preferences(profile, base.data), settings)
   for (const sheet of next.sheets) {
     if (!sheet.assignment) continue
-    const old = base.data.sheets.find((s) => s.id === sheet.id)
+    const old = previous.get(sheet.id)
     if (!old) {
       items.push({
         id: sheet.id,
@@ -180,26 +183,32 @@ export function changes(
       })
       continue
     }
-    const row = base.remote.deliveries.find((r) => r.id === sheet.id)!
-    const id = { id: sheet.id, revision: Number(row.revision) }
+    const id = { id: sheet.id, revision: revisions.get(sheet.id)! }
     if (profile.role === 'student') {
       if (!same(progress(old), progress(sheet))) items.push({ ...id, progress: progress(sheet) })
     } else if (old.due !== sheet.due) items.push({ ...id, due: sheet.due })
     else if (!old.checked && sheet.checked) items.push({ ...id, checked: true })
-    else
+    else {
+      // The API accepts one change per delivery revision. Queue any further reviews.
+      let queued = false
       for (const q of sheet.items) {
         const history = sheet.reviews[q]
         const prev = old.reviews[q]?.length ?? 0
         if (history && history.length > prev) {
-          items.push({ ...id, grade: history[prev], question: q })
-          break
+          if (queued || history.length > prev + 1) more = true
+          if (!queued) items.push({ ...id, grade: history[prev], question: q })
+          queued = true
         }
       }
+    }
   }
   if (!changed && !items.length) return null
   return {
-    revision: base.remote.revision,
-    settings: changed ? settings : undefined,
-    changes: items,
+    more: more || items.length > 150,
+    body: {
+      revision: base.remote.revision,
+      settings: changed ? settings : undefined,
+      changes: items.slice(0, 150),
+    },
   }
 }

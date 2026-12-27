@@ -1,3 +1,4 @@
+import { useLive } from '../learning/context'
 import { sheetTeacher } from './study'
 import { SubmittedAnswer } from './demo/GraphPad'
 import { Deadline } from './demo/Deadline'
@@ -88,6 +89,7 @@ function Results({
   initialQuestion?: number
 }) {
   const { study, notify, show } = useBook()
+  const live = useLive()
   const pending = awaitingReview(sheet)
   const [position, move] = useState(
     initialQuestion ?? (inspect && pending.length ? sheet.items.indexOf(pending[0]!) : 0),
@@ -127,7 +129,12 @@ function Results({
     const all = { ...drafts }
     delete all[id]
     change(all)
-    notify('Оценка и комментарий видны ученику')
+    if (live) {
+      void live.flush().then(
+        () => notify('Оценка и комментарий видны ученику'),
+        () => notify('Не удалось подтвердить сохранение оценки'),
+      )
+    } else notify('Оценка и комментарий видны ученику')
   }
   return (
     <DialogPanel
