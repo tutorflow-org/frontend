@@ -10,11 +10,15 @@ import { productName } from '../config'
 export function Brand() {
   return (
     <span className="brand" data-ui="brand">
-      <svg viewBox="0 0 36 36" aria-hidden="true">
-        <rect width="36" height="36" rx="10" fill="currentColor" />
-        <path fill="white" d="M7 9h23l-2.8 5H20l-7 13h-6l7-13H4.4z" />
-        <path fill="white" d="M22.2 17h5.7l-5.3 10H17z" opacity=".68" />
-      </svg>
+      {productName === 'Fenloop' ? (
+        <img src="/fenloop/fenloop.svg" alt="" width="34" height="30" />
+      ) : (
+        <svg viewBox="0 0 36 36" aria-hidden="true">
+          <rect width="36" height="36" rx="10" fill="currentColor" />
+          <path fill="white" d="M7 9h23l-2.8 5H20l-7 13h-6l7-13H4.4z" />
+          <path fill="white" d="M22.2 17h5.7l-5.3 10H17z" opacity=".68" />
+        </svg>
+      )}
       <span>{productName}</span>
     </span>
   )

@@ -11,7 +11,7 @@ import '../../styles/connections.css'
 
 export function Invitation({
   profile,
-  home = '/',
+  home = '/cabinet',
   tutorId,
   reload,
 }: {

@@ -33,20 +33,20 @@ import { Finance } from './features/Finance'
 import { StudentHome } from './features/connections/StudentHome'
 import { StudentLessonPanel } from './features/connections/StudentLesson'
 const pages = [
-  { path: '/', title: 'Главная', icon: House, page: Home },
+  { path: '/cabinet', title: 'Главная', icon: House, page: Home },
   { path: '/schedule', title: 'Расписание', icon: CalendarDays, page: Schedule },
   { path: '/students', title: 'Ученики', icon: Users, page: Students },
   { path: '/finance', title: 'Финансы', icon: Wallet, page: Finance },
   { path: '/attention', title: 'Требует внимания', icon: Check, page: Tasks },
 ]
 const studentPages = [
-  { path: '/', title: 'Главная', icon: House, page: StudentHome },
+  { path: '/cabinet', title: 'Главная', icon: House, page: StudentHome },
   { path: '/schedule', title: 'Расписание', icon: CalendarDays, page: Schedule },
 ]
 function Navigation({ workspace: w }: { workspace: Workspace }) {
   return (
     <header className="navigation" data-ui="navigation">
-      <Link to="/" aria-label={productName + ' · Главная'}>
+      <Link to="/cabinet" aria-label={productName + ' · Главная'}>
         <Brand />
       </Link>
       <nav className="sections" aria-label="Разделы" data-ui="sections">
@@ -104,7 +104,9 @@ export default function Cabinet({
   const api = useMemo(() => workspaceApi(profile.id), [profile.id])
   const learner = profile.role === 'student'
   const page = (learner ? studentPages : pages).find(
-    (p) => p.path === (presentation?.section ?? location.pathname),
+    (p) =>
+      p.path ===
+      (presentation?.section === '/' ? '/cabinet' : (presentation?.section ?? location.pathname)),
   )
   const Page = presentation?.page ?? page?.page
   const Nav = presentation?.navigation ?? Navigation
@@ -181,7 +183,7 @@ export default function Cabinet({
           <Nav workspace={w} />
           <main
             className="wrap main"
-            data-ui={presentation?.section.slice(1) || page?.path.slice(1) || 'home'}
+            data-ui={(presentation?.section ?? page?.path)?.slice(1) || 'home'}
           >
             {!profile.timezone && !detectedZone && (
               <div className="notice">
@@ -207,7 +209,7 @@ export default function Cabinet({
             ) : (
               <div className="empty">
                 Страница не найдена
-                <Link className="link" to="/">
+                <Link className="link" to="/cabinet">
                   На главную
                 </Link>
               </div>

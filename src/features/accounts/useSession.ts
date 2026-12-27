@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { api } from '../../api/client'
+import { api, Failure } from '../../api/client'
 
 const channelName = 'workspace-session'
 
@@ -18,6 +18,10 @@ export function useSession() {
   const profile = useQuery({
     queryKey: ['workspace', 'profile'],
     queryFn: ({ signal }) => api.profile(signal),
+    // У гостя фоновая загрузка профиля при возврате из почты размонтирует форму.
+    // После входа и подтверждения почты reload() явно запрашивает профиль.
+    enabled: ({ state }) =>
+      !!state.data || !(state.error instanceof Failure && state.error.status === 401),
     refetchOnWindowFocus: 'always',
     staleTime: 60000,
   })
@@ -29,7 +33,7 @@ export function useSession() {
   useEffect(() => {
     if (leaving) {
       cache.clear()
-      window.location.replace('/')
+      window.location.replace('/login')
       return
     }
     function expiredSession() {
