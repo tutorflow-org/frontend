@@ -10,14 +10,11 @@
   --bar: clamp(80px, 10svh, 118px);
 }
 .flow-head {
-  position: sticky;
-  top: 0;
+  position: absolute;
+  inset: 0 0 auto;
   height: var(--bar);
   z-index: 10;
   pointer-events: none;
-}
-.flow-head + .flow-stop {
-  margin-top: calc(-1 * var(--bar));
 }
 
 .flow-bar,
@@ -141,8 +138,17 @@
   stroke-dasharray: 100;
   stroke-dashoffset: var(--arc, 83);
 }
-.flow-stop {
+.flow-stop:not(.is-current, .is-outgoing) {
+  display: none;
+}
+.flow-stop.is-current {
   position: relative;
+  z-index: 2;
+}
+.flow-stop.is-outgoing {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 @media (prefers-reduced-motion: no-preference) {
   .is-ready .flow-marker {
@@ -152,34 +158,6 @@
   }
   .flow-progress svg circle + circle {
     transition: stroke-dashoffset 0.2s ease-out;
-  }
-}
-@media (min-width: 951px) and (min-height: 690px) and (min-aspect-ratio: 11/10) and (prefers-reduced-motion: no-preference) {
-  /* The full-height sticky layer releases with the last illustration. */
-  .features.is-ready .flow-head {
-    height: 100vh;
-  }
-  .features.is-ready .flow-head + .flow-stop {
-    margin-top: -100vh;
-  }
-  .features.is-ready .flow-stop:not(:last-child) {
-    margin-bottom: -26vh;
-  }
-  .features.is-ready .flow-stop {
-    visibility: hidden;
-  }
-  .features.is-ready .flow-stop:is(.is-current, .is-outgoing) {
-    visibility: visible;
-  }
-  .features.is-ready .is-current {
-    z-index: 2;
-  }
-  .features.is-ready .is-outgoing {
-    z-index: 1;
-    pointer-events: none;
-  }
-  .features.is-ready .flow-stop > section {
-    min-height: 100vh;
   }
 }
 
@@ -634,48 +612,36 @@
     radial-gradient(ellipse 52% 62% at 16% 73%, #ffbd92a6, transparent),
     radial-gradient(ellipse 65% 60% at 95% 78%, #c3a2fcbd, transparent),
     linear-gradient(#fff7e7 8%, #fff5ed 40%, #fae2f5);
-  --from: #fff7e7;
-  --to: #fae2f5;
 }
 #schedule {
   --scene:
     radial-gradient(ellipse 66% 56% at 17% 83%, #c9acffab, transparent),
     radial-gradient(ellipse 63% 55% at 90% 62%, #ffe4d1, transparent),
     linear-gradient(#fff7e7 1%, #fbf2fc 44%, #e9ddff 100%);
-  --from: #fae2f5;
-  --to: #e9ddff;
 }
 #students {
   --scene:
     radial-gradient(ellipse 52% 74% at 18% 68%, #ffb484b3, transparent),
     radial-gradient(ellipse 65% 81% at 90% 50%, #c2aaffbc, transparent),
     linear-gradient(#fbecff, #fff6e2 65%, #f7e3ff);
-  --from: #e9ddff;
-  --to: #f7e3ff;
 }
 #homework {
   --scene:
     radial-gradient(ellipse 52% 72% at 15% 65%, #c9acffab, transparent 98%),
     radial-gradient(ellipse 52% 62% at 90% 64%, #fff5da, transparent),
     linear-gradient(#e9ddff, #ffefea 68%, #fff7e7);
-  --from: #f7e3ff;
-  --to: #fff7e7;
 }
 #finance {
   --scene:
     radial-gradient(ellipse 52% 64% at 12% 72%, #fcaf8e96, transparent 95%),
     radial-gradient(ellipse 58% 64% at 88% 73%, #d1b6ffba, transparent),
     linear-gradient(#fff7e7, #ffeedc 46%, #ffede8 76%, #f3e7ff);
-  --from: #fff7e7;
-  --to: #f3e7ff;
 }
 #student {
   --scene:
     radial-gradient(ellipse 42% 52% at 13% 64%, #ffd1acd9, transparent),
     radial-gradient(ellipse 68% 68% at 83% 75%, #c4afff, transparent),
     linear-gradient(#f3e7ff, #fff6e8 40%, #ffe4d5 92%, #fff0dc);
-  --from: #f3e7ff;
-  --to: #f2dce4;
 }
 .feature-scene:before,
 .feature-scene:after {
@@ -688,11 +654,8 @@
   background: radial-gradient(#693cc31c 1px, transparent 1.25px) center/20px 20px;
 }
 .feature-scene:after {
-  background: linear-gradient(var(--from), transparent 25%, transparent 76%, var(--to));
-}
-#student:after {
   background:
-    linear-gradient(var(--from), transparent 25%),
+    linear-gradient(var(--intro-paper), transparent 25%),
     var(--pricing-edge) bottom/100% 30% no-repeat;
   mask: linear-gradient(#000 10%, transparent 29% 70%, black);
 }

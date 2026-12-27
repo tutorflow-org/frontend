@@ -85,23 +85,39 @@ test('Навигация по возможностям поддерживает 
   await expect(page).toHaveURL(/#fennec-home$/)
 })
 
-test('Прокрутка меняет сцену и сохраняет неподвижный снимок', async ({ page }) => {
-  await page.setViewportSize({ width: 1366, height: 768 })
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await page.goto('/#fennec-schedule')
-  const active = page.locator('#features .flow-stop.is-current')
-  await expect(active.locator('[data-model=alarm]')).toBeInViewport()
-  await page.mouse.move(640, 470)
-  await page.mouse.wheel(0, 480)
-  await expect(active.locator('.folder')).toBeInViewport()
-  await expect(active.locator('.flow-frame img')).toHaveAttribute(
-    'src',
-    '/fenloop/screens/students.webp',
-  )
-  await expect(active.locator('.folder')).toHaveCSS('animation-name', 'lift-folder')
-  await expect(active.locator('.flow-frame img')).toHaveCSS('animation-name', 'none')
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await expect(page.locator('#students .folder')).toHaveCSS('animation-name', 'none')
+test('Прокрутка ведёт к тарифам и не переключает вкладку возможностей', async ({ page }) => {
+  for (const [width, height] of [
+    [1366, 768],
+    [390, 844],
+  ] as const) {
+    await page.setViewportSize({ width, height })
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.goto('/#fennec-schedule')
+    const active = page.locator('#features .flow-stop.is-current')
+    await expect(active.locator('[data-model=alarm]')).toBeInViewport()
+    const before = await page.evaluate(() => window.scrollY)
+    await page.locator('[data-feature=students]').click()
+    await expect(active.locator('.folder')).toBeInViewport()
+    await expect(active.locator('#students .flow-frame img')).toBeInViewport()
+    await expect(active.locator('.folder')).toHaveCSS('animation-name', 'lift-folder')
+    await expect(active.locator('.flow-frame img')).toHaveCSS('animation-name', 'none')
+    await expect(page.locator('#features .flow-stop:visible')).toHaveCount(1)
+    expect(await page.evaluate(() => window.scrollY)).toBe(before)
+    await page.mouse.move(width / 2, height / 2)
+    await page.mouse.wheel(0, height)
+    await expect(page.locator('#pricing-title')).toBeInViewport()
+    await expect(page.locator('.flow-choices')).not.toBeInViewport()
+    await expect(page.locator('[data-feature=students]')).toHaveAttribute(
+      'aria-current',
+      'location',
+    )
+    await page.mouse.wheel(0, -height)
+    await expect(active.locator('.folder')).toBeInViewport()
+    await expect(page).toHaveURL(/#fennec-students$/)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect(page.locator('#students .folder')).toHaveCSS('animation-name', 'none')
+    await expect(page.locator('#features .flow-stop:visible')).toHaveCount(1)
+  }
 })
 
 test('Ученик видит инструкции по приглашению, реальная регистрация доступна репетитору', async ({
