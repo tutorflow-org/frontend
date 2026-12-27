@@ -1,12 +1,15 @@
-import { useMemo, useState, type KeyboardEvent } from 'react'
-import { Repeat2 } from 'lucide-react'
-import type { CalendarLesson } from '../../api/client'
+import { useContext, type PointerEvent, useMemo, useState, type KeyboardEvent } from 'react'
+import { GripVertical, Repeat2 } from 'lucide-react'
+import { Avatar } from '../../ui/primitives'
+import { PortraitContext } from '../../shared/portraits'
+import type { Lesson, CalendarLesson } from '../../api/client'
 import {
   arrange,
   hourHeight,
   minutesAt,
   minHeight,
   lessonName,
+  lessonTopic,
   lessonTarget,
   hasOverlap,
 } from '../../shared/calendar'
@@ -32,16 +35,34 @@ function hourAt(button: HTMLButtonElement, y: number) {
 function time(hour: number) {
   return String(hour).padStart(2, '0') + ':00'
 }
+export type CalendarDrag = {
+  start: (event: PointerEvent<HTMLButtonElement>, row: Lesson) => void
+  target?: {
+    id: string
+    date: string
+    minute: number
+    duration: number
+    time: string
+    name: string
+  }
+  busy: boolean
+}
+
 export function TimeGrid({
+  drag,
+  studentId,
   days,
   byDay,
   go,
 }: {
+  drag?: CalendarDrag
+  studentId?: string
   days: string[]
   byDay: Map<string, CalendarLesson[]>
   go: (date: string) => void
 }) {
   const { now, today, zone, open, profile } = useWorkspace()
+  const pictures = useContext(PortraitContext)
   const current = minutesAt(new Date(now).toISOString(), zone)
   const [picked, pick] = useState({ date: days[0], hour: 9 })
   const placed = useMemo(
@@ -83,7 +104,6 @@ export function TimeGrid({
   return (
     <div
       className="time-scroll"
-
       ref={(el) => {
         if (el && !el.dataset.ready) {
           el.scrollTop = Math.max(0, Math.floor(earliest / 60) - 1) * hourHeight
@@ -104,6 +124,7 @@ export function TimeGrid({
                 year: 'numeric',
               })}
               className={d === today ? 'selected' : ''}
+              data-destination={drag?.target?.date === d || undefined}
               onClick={() => go(d)}
             >
               {cap(pretty(d, { weekday: 'short' }))} <b>{day(d).day}</b>
@@ -117,7 +138,7 @@ export function TimeGrid({
             ))}
           </div>
           {days.map((d, i) => (
-            <div className="week-col" key={d}>
+            <div className="week-col" key={d} data-day={d}>
               {profile.role === 'tutor' && (
                 <button
                   className="slot"
@@ -138,6 +159,7 @@ export function TimeGrid({
                   }
                   onClick={(e) =>
                     open('new-lesson', {
+                      student: studentId,
                       date: d,
                       start: time(
                         e.detail === 0 ? picked.hour : hourAt(e.currentTarget, e.clientY),
@@ -148,41 +170,85 @@ export function TimeGrid({
                   <span style={{ top: picked.hour * hourHeight }} />
                 </button>
               )}
-              {placed[i]?.map(({ row, start, end, lane, lanes }) => (
-                <button
-                  key={row.id}
-                  onClick={() => open('lesson', lessonTarget(row, zone))}
-                  data-ui="calendar-lesson"
-                  data-entity={row.id}
-                  title={
-                    (hasOverlap(row) ? 'Пересечение · ' : '') +
-                    lessonName(row) +
-                    ' · ' +
-                    lessonTime(row, zone) +
-                    ' · ' +
-                    lessonState(row, now)
-                  }
-                  className={'event ' + row.status + (isLive(row, now) ? ' current' : '')}
+              {placed[i]?.map(({ row, start, end, lane, lanes }) => {
+                const movable =
+                  drag &&
+                  'student_id' in row &&
+                  row.status === 'planned' &&
+                  !row.student_archived &&
+                  sameDate(row, d, zone) &&
+                  !drag.busy
+                return (
+                  <button
+                    key={row.id}
+                    onPointerDown={(e) => {
+                      delete e.currentTarget.dataset.dragged
+                      if (movable) drag.start(e, row)
+                    }}
+                    data-movable={movable || undefined}
+                    data-moving={drag?.target?.id === row.id || undefined}
+                    onClick={(e) => {
+                      if (e.detail && e.currentTarget.dataset.dragged) return
+                      open('lesson', lessonTarget(row, zone))
+                    }}
+                    data-ui="calendar-lesson"
+                    data-entity={row.id}
+                    title={
+                      (hasOverlap(row) ? 'Пересечение, ' : '') +
+                      lessonName(row) +
+                      (lessonTopic(row) ? ', ' + lessonTopic(row) : '') +
+                      ', ' +
+                      lessonTime(row, zone) +
+                      ', ' +
+                      lessonState(row, now) +
+                      (movable ? '. Перетащите на другой день или время' : '')
+                    }
+                    className={'event ' + row.status + (isLive(row, now) ? ' current' : '')}
+                    style={{
+                      top: (start * hourHeight) / 60,
+                      height: Math.max(minHeight, ((end - start) * hourHeight) / 60 - 2),
+                      left: 'calc(' + (lane * 100) / lanes + '% + 2px)',
+                      width: 'calc(' + 100 / lanes + '% - 4px)',
+                    }}
+                  >
+                    <span>
+                      {sameDate(row, d, zone) ? clock(row.starts_at, zone) : 'с 00:00'}
+                      {timezoneLabel(row.starts_at, zone) !== timezoneLabel(row.ends_at, zone) &&
+                        ' ' + timezoneLabel(row.starts_at, zone)}
+                      {'series_id' in row && row.series_id && <Repeat2 size={12} />}
+                      {movable && <GripVertical className="v-grip" size={15} aria-hidden />}
+                    </span>
+                    {pictures && (
+                      <Avatar
+                        name={lessonName(row)}
+                        personId={'student_id' in row ? row.student_id : row.tutor_id}
+                      />
+                    )}
+                    <strong>{lessonName(row)}</strong>
+                    {lessonTopic(row) && <span className="lesson-topic">{lessonTopic(row)}</span>}
+                    {hasOverlap(row) && <span className="overlap-label">Пересечение</span>}
+                    <span className="sr-only">
+                      {pretty(d)}, {lessonTime(row, zone)}, {lessonState(row, now)}
+                    </span>
+                  </button>
+                )
+              })}
+              {drag?.target?.date === d && (
+                <div
+                  className="v-drag-preview"
+                  aria-hidden="true"
                   style={{
-                    top: (start * hourHeight) / 60,
-                    height: Math.max(minHeight, ((end - start) * hourHeight) / 60 - 2),
-                    left: 'calc(' + (lane * 100) / lanes + '% + 2px)',
-                    width: 'calc(' + 100 / lanes + '% - 4px)',
+                    top: (drag.target.minute * hourHeight) / 60,
+                    height: Math.min(
+                      ((1440 - drag.target.minute) * hourHeight) / 60,
+                      Math.max(minHeight, (drag.target.duration * hourHeight) / 60 - 2),
+                    ),
                   }}
                 >
-                  <span>
-                    {sameDate(row, d, zone) ? clock(row.starts_at, zone) : 'с 00:00'}
-                    {timezoneLabel(row.starts_at, zone) !== timezoneLabel(row.ends_at, zone) &&
-                      ' ' + timezoneLabel(row.starts_at, zone)}
-                    {'series_id' in row && row.series_id && <Repeat2 size={12} />}
-                  </span>
-                  <strong>{lessonName(row)}</strong>
-                  {hasOverlap(row) && <span className="overlap-label">Пересечение</span>}
-                  <span className="sr-only">
-                    {pretty(d)} · {lessonTime(row, zone)} · {lessonState(row, now)}
-                  </span>
-                </button>
-              ))}
+                  <strong>{drag.target.time}</strong>
+                  <span>{drag.target.name}</span>
+                </div>
+              )}
               {today === d && (
                 <i className="time-rule" style={{ top: (current * hourHeight) / 60 }} />
               )}

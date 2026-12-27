@@ -1,0 +1,124 @@
+.fl-picker {
+  position: relative;
+}
+.fl-choice {
+  position: relative;
+}
+.fl-theme .fl-choice input {
+  padding: 11px 41px;
+}
+.fl-choice > svg,
+.fl-choice > button {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  right: 14px;
+  color: var(--fl-muted);
+}
+.fl-choice > svg {
+  pointer-events: none;
+}
+.fl-choice > svg:first-child {
+  left: 15px;
+}
+.fl-choices {
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 0;
+  right: 0;
+  padding: 5px;
+  border: 1px solid var(--fl-line);
+  border-radius: 16px;
+  background: var(--fl-panel);
+  box-shadow: 0 12px 30px #152b5c21;
+  max-height: 215px;
+  overflow: auto;
+  z-index: 5;
+}
+.fl-choices [role='option'] {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 10px;
+  cursor: pointer;
+  border-radius: 10px;
+}
+.fl-choices [role='option'][data-active='true'] {
+  background: var(--fl-sky);
+}
+.fl-choices .fl-face {
+  width: 32px;
+  height: 32px;
+}
+.fl-choices p {
+  padding: 10px;
+}
+.fl-open-id {
+  color: var(--fl-strong);
+  font-size: 13px;
+  align-self: start;
+}
+.fl-tabs [role='tablist'] {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.fl-tabs [role='tab'] {
+  padding: 10px 13px;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 650;
+  font-size: 14px;
+  color: var(--fl-muted);
+}
+.fl-tabs [aria-selected='true'] {
+  background: var(--fl-sky);
+  color: var(--fl-strong);
+}
+.fl-tabs [role='tab'] b {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  border-radius: 14px;
+  background: var(--fl-tint);
+  font-size: 12px;
+}
+.fl-quick > summary {
+  cursor: pointer;
+  color: var(--fl-strong);
+  font-weight: 620;
+  font-size: 14px;
+}
+.fl-quick p {
+  font-size: 13px;
+  margin: 9px 0;
+}
+.fl-template {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  border-bottom: 1px solid var(--fl-line);
+}
+.fl-template-text {
+  flex: 1;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  padding-block: 10px;
+}
+.fl-template-text:hover {
+  color: var(--fl-strong);
+}
+.fl-template.fl-field {
+  flex-direction: row;
+  margin-top: 12px;
+  border: 0;
+}
+.fl-template.fl-field input {
+  min-width: 0;
+}

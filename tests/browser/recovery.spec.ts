@@ -8,7 +8,7 @@ test(
   async ({ page, context }) => {
     await openWorkspace(page)
     const other = await context.newPage()
-    await other.goto('/')
+    await other.goto('/cabinet')
     for (const tab of [page, other]) {
       await tab.locator('[data-ui="lesson-row"]').first().click()
       await button(tab, 'Изменить').click()
@@ -76,7 +76,7 @@ test(
   async ({ page, context }) => {
     await openWorkspace(page)
     const other = await context.newPage()
-    await other.goto('/')
+    await other.goto('/cabinet')
     await page.goto('/students')
     await button(page, 'Ученик').click()
     await page.locator('[name=name]').fill('Черновик первого репетитора')
@@ -108,7 +108,7 @@ test(
         json: { code: 'retry_later', detail: 'Подождите' },
       })
     })
-    await page.goto('/')
+    await page.goto('/login')
     await page.locator('[name=email]').fill('retry@example.com')
     await page.locator('[name=password]').fill('local-preview')
     await button(page, 'Войти').click()

@@ -63,7 +63,7 @@ test(
     await expect(confirmation).toBeOK()
     const { account_id } = await confirmation.json()
 
-    await page.goto('/')
+    await page.goto('/cabinet')
     await page.getByRole('button', { name: /Меню профиля/ }).click()
     await page.getByRole('menuitem', { name: 'Настройки' }).click()
     await button(page, 'Изменить пароль').click()

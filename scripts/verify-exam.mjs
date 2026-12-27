@@ -1,0 +1,300 @@
+import { chromium, expect } from '@playwright/test'
+import { readFile } from 'node:fs/promises'
+const url = new URL('../dist-designbook/Fenloop-cabinets.html', import.meta.url)
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined })
+const page = await browser.newPage({
+  offline: true,
+  locale: 'ru-RU',
+  reducedMotion: 'reduce',
+  viewport: { width: 1366, height: 768 },
+})
+const errors = []
+page.on('pageerror', (err) => errors.push(err.message))
+page.on('console', (m) => {
+  if (m.type() === 'error') errors.push(m.text().slice(0, 200))
+})
+page.on('request', (r) => {
+  if (/^https?:/.test(r.url())) errors.push(r.url())
+})
+page.setDefaultTimeout(4500)
+const go = async (path) => {
+  await page.goto(url + '#/' + path)
+  await page.locator('.main h1').waitFor()
+}
+const dialog = page.getByRole('dialog')
+const button = (name, root = page) =>
+  root.getByRole('button', { name, exact: typeof name === 'string' })
+const click = async (name, root) => button(name, root).click()
+const snap = async (suffix) => {
+  await page.evaluate(async () => {
+    await document.fonts.ready
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+  })
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+    suffix,
+  ).toBeLessThanOrEqual(1)
+  if (process.env.BOOK_PREVIEWS)
+    await page.screenshot({ path: 'dist-designbook/v2-' + suffix + '.png' })
+}
+const close = async () => {
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+}
+const chooseReveal = async (reveal) => {
+  await click(/Правильные ответы/)
+  await page
+    .getByRole('menuitemradio', {
+      name: { instant: 'Сразу после ответа', end: 'После сдачи', never: 'Не показывать' }[reveal],
+    })
+    .click()
+}
+const issue = async (submit, reveal) => {
+  await click('Выдать работу')
+  await click(/Получатели/, dialog)
+  await page.getByRole('menuitemcheckbox', { name: /Анна Смирнова/ }).click()
+  await page.getByRole('menuitem', { name: /Готово/ }).click()
+  if (reveal) await chooseReveal(reveal)
+  if (submit === 'Выдать тест' && !reveal) await snap('issue')
+  await click(submit, dialog)
+  await expect(dialog).toHaveCount(0)
+}
+const pdf = async (name) => {
+  const event = page.waitForEvent('download')
+  await click(name)
+  const file = await event
+  const bytes = await readFile(await file.path())
+  expect(bytes.subarray(0, 8).toString()).toEqual('%PDF-1.4')
+  expect(bytes.subarray(-6).toString()).toEqual('%%EOF\n')
+  expect(bytes.length).toBeGreaterThan(15000)
+  if (process.env.BOOK_PREVIEWS)
+    await file.saveAs('dist-designbook/' + (name === 'Лист PDF' ? 'worksheet' : 'answers') + '.pdf')
+}
+try {
+  await go('tutor/work')
+  await snap('journal')
+  await page.getByLabel('Ученик или работа').fill('Соня')
+  await expect(page.locator('[data-ui=issued-work]').first()).toContainText('Соня')
+  await expect(page.locator('[data-ui=issued-work]').filter({ hasText: 'Анна' })).toHaveCount(0)
+  await page.locator('[data-ui=issued-work]').last().click()
+  await expect(dialog.locator('.sc-result')).toBeVisible()
+  await close()
+  await click('Собрать работу')
+  await expect(page.locator('.ex-results article')).toHaveCount(5)
+  await click('ФИПИ')
+  await expect(page.locator('.ex-search-pane')).toContainText('Оригиналы пока не подключены')
+  await expect(page.locator('.ex-results')).toHaveCount(0)
+  await click('Перейти к учебным примерам')
+  await click('ОГЭ')
+  await page.getByLabel('Предмет', { exact: true }).selectOption('Русский язык')
+  await click('Задание № 7')
+  await expect(page.locator('.ex-results article')).toHaveCount(4)
+  await click('ЕГЭ')
+  await page.getByLabel('Предмет', { exact: true }).selectOption('Математика, профиль')
+  await click('Задание № 6')
+  await page.getByLabel('Название работы').fill('Проба уравнений')
+  await button('Добавить').first().click()
+  await button('Добавить').first().click()
+  await button('Ещё раз').first().click()
+  await expect(page.locator('.ex-items')).toContainText('повтор')
+  await click('Убрать задание 3')
+  await click('Поднять задание 2')
+  await expect(page.locator('.ex-item').first()).toContainText('Решите уравнение')
+  await click('Опустить задание 1')
+  await page.reload()
+  await expect(page.locator('.ex-item')).toHaveCount(2)
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await snap('builder')
+  await click('Тёмная тема')
+  await snap('builder-night')
+  await click('Светлая тема')
+  for (const width of [1920, 1024, 981, 820, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: width < 920 ? 844 : 850 })
+    await snap('builder-' + width)
+    if (width <= 980) {
+      await click(/^Черновик \(2\)/)
+      await snap('draft-' + width)
+      await click('Подбор заданий')
+    }
+  }
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await chooseReveal('instant')
+  await click('Сохранить в банк')
+  await expect(page.locator('.ex-preview h2')).toHaveText('Проба уравнений')
+  await page.reload()
+  await issue('Выдать тест')
+  await go('student/work')
+  await click(/Проба уравнений/)
+  await click('Начать тест')
+  const input = dialog.getByLabel('Краткий ответ')
+  await input.fill('4')
+  await click('Сохранить ответ')
+  await expect(dialog).toContainText('Правильный ответ — 7')
+  await expect(input).not.toBeEditable()
+  await snap('instant-answer')
+  await click('Сдать тест', dialog)
+  await click('Подтвердить сдачу')
+  await expect(dialog).toContainText('0 из 2')
+  await close()
+  await go('tutor/people?panel=student&id=10000000-0000-4000-8000-000000000100&cardTab=progress')
+  await click('Разобрать ошибки')
+  const review = page.locator('[data-ui=mistake-review]')
+  await expect(review).toContainText('Проба уравнений')
+  await expect(review.locator('dd')).toHaveText(['4', '7'])
+  await click('Открыть проверку')
+  await expect(page.locator('.fl-panel')).toContainText('Ответ ученика — 4')
+  await expect(page.locator('[data-ui=student-card]')).toHaveCSS('pointer-events', 'none')
+  await expect(page.locator('.fl-panel :focus')).toHaveCount(1)
+  await page
+    .locator('.fl-panel')
+    .evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    )
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.fl-panel')).toHaveCount(0)
+  await go('tutor/bank')
+  await issue('Выдать тест', 'end')
+  await expect(page.locator('.ex-preview')).toContainText('Выдач — 2')
+  await go('tutor/work')
+  await page.locator('[data-ui=issued-work]').filter({ hasText: 'Проба уравнений' }).first().click()
+  await click('Изменить срок')
+  await dialog.getByRole('checkbox', { name: 'Без срока сдачи' }).check()
+  await click('Сохранить срок')
+  await expect(dialog).toContainText('Без срока')
+  await close()
+  await go('student/work')
+  await click(/Проба уравнений/)
+  await expect(dialog).toContainText('Без ограничения по времени')
+  await click('Начать тест')
+  await input.fill('7')
+  await click('Сохранить ответ')
+  await expect(dialog).not.toContainText('Правильный ответ —')
+  await click('Сдать тест', dialog)
+  await click('Подтвердить сдачу')
+  await expect(dialog).toContainText('Правильный ответ — 7')
+  await close()
+  await go('tutor/bank')
+  await issue('Выдать тест', 'never')
+  await go('student/work')
+  await click(/Проба уравнений/)
+  await click('Начать тест')
+  await click('Сдать тест', dialog)
+  await click('Подтвердить сдачу')
+  await expect(dialog).toContainText('0 из 2')
+  await expect(dialog).not.toContainText('Правильный ответ —')
+  await close()
+  await go('tutor/bank')
+  await click(/Прямоугольные треугольники/)
+  await pdf('Лист PDF')
+  await pdf('Ключи PDF')
+  await issue('Выдать письменную работу')
+  await go('student/work')
+  await click(/Прямоугольные треугольники/)
+  await expect(dialog).not.toContainText('Ключи')
+  await click('Решение передано репетитору')
+  await go('tutor/work/pending')
+  await click(/Прямоугольные треугольники/)
+  await click('Отметить проверенной')
+  await go('tutor/bank')
+  await click(/Теория вероятностей/)
+  await issue('Выдать тренажёр')
+  await go('student/work')
+  await click(/Теория вероятностей/)
+  await click('Начать тренировку')
+  await input.fill('2')
+  await click('Проверить ответ')
+  await expect(dialog).toContainText('Попробуйте ещё раз')
+  await input.fill('0.40')
+  await click('Проверить ответ')
+  await expect(dialog).toContainText('Верно')
+  await click('Завершить тренировку')
+  await click('Подтвердить сдачу')
+  await close()
+  await go('tutor/finance')
+  await expect(page.locator('.fn-plot button')).toHaveCount(6)
+  await page.reload()
+  await expect(page.locator('.fn-plot button')).toHaveCount(6)
+  await snap('income')
+  const value = await page.locator('.fn-forecast strong').first().innerText()
+  await page.locator('.fn-plot button').nth(1).click()
+  await expect(page.locator('.fn-plot button').nth(1)).toHaveAttribute('aria-pressed', 'true')
+  const paid = page.locator('.ledger-row')
+  const more = page.locator('[data-ui=paid-toggle]')
+  await expect(paid).toHaveCount(7)
+  const fullCount = Number((await page.locator('.ledger-expand span').innerText()).split(' из ')[1])
+  await page.locator('.ledger').scrollIntoViewIfNeeded()
+  await snap('paid-list')
+  await more.click()
+  await expect(paid).toHaveCount(fullCount)
+  await click('Свернуть', page.locator('.ledger'))
+  await expect(paid).toHaveCount(7)
+  await more.click()
+  await page.locator('.fn-plot button').nth(2).click()
+  await expect(paid).toHaveCount(7)
+  await page.locator('.fn-plot button').nth(1).click()
+  await expect(page.locator('.fn-trend strong')).toHaveText(
+    await page.locator('.fn-totals strong').first().innerText(),
+  )
+  await expect(page.locator('.fn-forecast strong').first()).toHaveText(value)
+  await click('Текущий месяц')
+  await click('Как рассчитан прогноз')
+  await expect(page.locator('.fn-explain')).toBeVisible()
+  await snap('income-detail')
+  await click('Скрыть расчёт')
+  await click('Тёмная тема')
+  await snap('income-night')
+  await click('Светлая тема')
+  for (const width of [1920, 1024, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: width < 920 ? 844 : 900 })
+    await snap('income-' + width)
+  }
+  const simulate = async (count) => {
+    await page.evaluate((count) => {
+      const key = 'fenloop:workshop:2'
+      const db = JSON.parse(localStorage.getItem(key))
+      const row = db.rows.find((r) => r.paid_on)
+      const now = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Moscow' })
+      db.rows = db.rows.filter((r) => !r.paid_on?.startsWith(now.slice(0, 7)))
+      for (let i = 0; i < count; i++)
+        db.rows.push({ ...row, id: crypto.randomUUID(), paid_on: now })
+      localStorage.setItem(key, JSON.stringify(db))
+    }, count)
+    await page.reload()
+    await expect(paid).toHaveCount(Math.min(count, 7))
+  }
+  await simulate(108)
+  await more.click()
+  await expect(paid).toHaveCount(108)
+  await expect(paid.last()).toBeVisible()
+  await more.click()
+  await expect(paid).toHaveCount(7)
+  await simulate(7)
+  await expect(more).toHaveCount(0)
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await go('tutor/work')
+  await click('Собрать работу')
+  await click('Задание № 1')
+  await page.getByLabel('Название работы').fill('Лист с чертежом')
+  await button('Добавить').last().click()
+  await click('Лист PDF')
+  await click('Сохранить в банк')
+  await expect(page.locator('.ex-preview h2')).toHaveText('Лист с чертежом')
+  const download = page.waitForEvent('download')
+  await click('Лист PDF')
+  const file = await download
+  expect((await readFile(await file.path())).length).toBeGreaterThan(15000)
+  if (process.env.BOOK_PREVIEWS) await file.saveAs('dist-designbook/geometry.pdf')
+  expect(errors).toEqual([])
+  console.log(
+    'Готово. Выбор номера, черновик, проверка ответов, повторная выдача, PDF, тренажёр и прогноз.',
+  )
+} catch (error) {
+  console.error(
+    errors,
+    page.url().split('#')[1],
+    (await page.locator('body').innerText()).slice(-800),
+  )
+  throw error
+} finally {
+  await browser.close()
+}

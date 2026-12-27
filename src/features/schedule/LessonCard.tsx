@@ -1,3 +1,4 @@
+import { lessonTopic } from '../../shared/calendar'
 import { useState } from 'react'
 import { Check, PenLine, Repeat2, CalendarClock, CircleCheck, Ellipsis, Trash2 } from 'lucide-react'
 import * as Menu from '@radix-ui/react-dropdown-menu'
@@ -106,9 +107,10 @@ function LessonCard({ row, edit }: { row: Lesson; edit: (editor: Editor) => void
     >
       <div className="sheet-body">
         <div className="identity">
-          <Avatar name={row.student_name} />
+          <Avatar personId={row.student_id} name={row.student_name} />
           <div>
             <h2>{row.student_name}</h2>
+            {lessonTopic(row) && <p className="lesson-topic">{lessonTopic(row)}</p>}
             <small>{lessonState(row, now)}</small>
           </div>
         </div>
@@ -126,16 +128,16 @@ function LessonCard({ row, edit }: { row: Lesson; edit: (editor: Editor) => void
               )}
             </strong>
             <small>
-              {lessonTime(row, zone)} · {minutes(row)} мин
+              {lessonTime(row, zone)}, {minutes(row)} мин
             </small>
           </div>
         </div>
         {row.series_id && (
           <span className="meta">
             <Repeat2 size={16} />
-            Еженедельно · {dayNames(row.series_days ?? [])}
-            {row.series_until ? ' до ' + shortDate(row.series_until) : ' · без даты окончания'}
-            {row.series_timezone && row.series_timezone !== zone && ' · ' + row.series_timezone}
+            Еженедельно, {dayNames(row.series_days ?? [])}
+            {row.series_until ? ' до ' + shortDate(row.series_until) : ', без даты окончания'}
+            {row.series_timezone && row.series_timezone !== zone && ', ' + row.series_timezone}
           </span>
         )}
         {row.student_archived && <p className="meta">Ученик в архиве</p>}

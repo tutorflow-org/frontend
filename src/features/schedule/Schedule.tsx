@@ -1,6 +1,6 @@
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { TimeGrid } from './TimeGrid'
+import { TimeGrid, type CalendarDrag } from './TimeGrid'
 import { LessonRow } from './LessonRows'
 import { useSearchParams } from 'react-router'
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
@@ -16,13 +16,21 @@ import {
   intervalZone,
 } from '../../shared/time'
 import { Empty, Heading } from '../../ui/primitives'
-import { groupLessons, lessonName, hasOverlap } from '../../shared/calendar'
+import { groupLessons, lessonName, lessonTopic, hasOverlap } from '../../shared/calendar'
 import { calendarPeriod, studentReadOptions, validDate } from '../connections/studentCalendar'
 import type { CalendarLesson } from '../../api/client'
 
 const views = { day: 'День', week: 'Неделя', month: 'Месяц', list: 'Список' }
 type View = keyof typeof views
-export function Schedule() {
+export function Schedule({
+  filter,
+  studentId,
+  drag,
+}: {
+  filter?: ReactNode
+  studentId?: string
+  drag?: CalendarDrag
+} = {}) {
   const [params, change] = useSearchParams()
   const { today, api, profile, zone, open } = useWorkspace()
   const readOnly = profile.role === 'student'
@@ -41,7 +49,13 @@ export function Schedule() {
     () => Array.from({ length: count }, (_, i) => shift(first, i)),
     [count, first],
   )
-  const period = useMemo(() => calendarPeriod(first, count, zone), [first, count, zone])
+  const period = useMemo(
+    () => ({
+      ...calendarPeriod(first, count, zone),
+      ...(studentId && !readOnly ? { student_id: studentId } : {}),
+    }),
+    [first, count, zone, studentId, readOnly],
+  )
   const {
     data: lessons,
     isLoadingError,
@@ -67,7 +81,8 @@ export function Schedule() {
         : pretty(first, first.slice(0, 7) === last.slice(0, 7) ? { day: 'numeric' } : undefined) +
           ' – ' +
           pretty(last, { day: 'numeric', month: 'long', year: 'numeric' })
-  const go = (d: string, view = mode) => change({ day: d, view }, { replace: true })
+  const go = (d: string, view = mode) =>
+    change({ day: d, view, ...(studentId ? { pupil: studentId } : {}) }, { replace: true })
   const move = (n: number) =>
     go(mode === 'month' ? monthStep(date, n) : shift(date, n * (mode === 'day' ? 1 : 7)))
   const from = mode === 'month' ? date.slice(0, 7) + '-01' : first
@@ -80,7 +95,7 @@ export function Schedule() {
     <>
       <Heading
         title="Расписание"
-        sub={'Местное время · ' + zoneText}
+        sub={'Местное время, ' + zoneText}
         action={
           readOnly ? (
             <input
@@ -93,10 +108,16 @@ export function Schedule() {
               }}
             />
           ) : (
-            <button className="btn dark" onClick={() => open('new-lesson')}>
-              <Plus />
-              Занятие
-            </button>
+            <>
+              {filter}
+              <button
+                className="btn dark"
+                onClick={() => open('new-lesson', { student: studentId })}
+              >
+                <Plus />
+                Занятие
+              </button>
+            </>
           )
         }
       />
@@ -153,7 +174,10 @@ export function Schedule() {
                 title="На эти дни занятий нет"
                 action={
                   !readOnly && (
-                    <button className="btn" onClick={() => open('new-lesson')}>
+                    <button
+                      className="btn"
+                      onClick={() => open('new-lesson', { student: studentId })}
+                    >
                       Запланировать занятие
                     </button>
                   )
@@ -191,8 +215,9 @@ export function Schedule() {
                       .slice(0, 2)
                       .map((item) => (
                         <span key={item.id}>
-                          {clock(item.starts_at, zone)} {lessonName(item)}{' '}
-                          {hasOverlap(item) && '· Пересечение'}
+                          {clock(item.starts_at, zone)} {lessonName(item)}
+                          {lessonTopic(item) && ', ' + lessonTopic(item)}{' '}
+                          {hasOverlap(item) && '(пересечение)'}
                         </span>
                       ))}
                   </>
@@ -201,7 +226,14 @@ export function Schedule() {
             ))}
           </div>
         ) : (
-          <TimeGrid key={first + mode} days={days} byDay={byDay} go={(d) => go(d, 'day')} />
+          <TimeGrid
+            key={first + mode + (studentId ?? '')}
+            studentId={studentId}
+            drag={drag}
+            days={days}
+            byDay={byDay}
+            go={(d) => go(d, 'day')}
+          />
         )}
       </section>
     </>

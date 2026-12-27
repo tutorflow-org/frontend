@@ -28,3 +28,90 @@
   --motion: 150ms;
   --font: 'Inter Variable', Inter, Arial, sans-serif;
 }
+
+/* Opt-in palette for Fenloop components. The current cabinet retains :root. */
+.fl-theme {
+  color-scheme: light;
+  --fl-accent: #d9410b;
+  --fl-coral: #ef4c15;
+  --fl-honey: #ffebca;
+  --fl-bar: #dba271;
+  --fl-paper: #fff8e9;
+  --fl-coal: #1d1716;
+  --fl-orange: #fa4b16;
+  --fl-violet: #a57af7;
+  --fl-lime: #dbff41;
+  --fl-canvas: #f7f5ef;
+  --fl-haze: #f2dac2;
+  --fl-dusk: #dcd8c7;
+  --fl-glow: #ffb585;
+  --fl-panel: #fffefa;
+  --fl-tint: #f4f1e9;
+  --fl-line: #e6e1d8;
+  --fl-edge: #92847a;
+  --fl-ink: #27211f;
+  --fl-muted: #716861;
+  --fl-blue: #b83b0e;
+  --fl-strong: #a93308;
+  --fl-on-blue: #ffffff;
+  --fl-sky: #ffebda;
+  --fl-green: #006646;
+  --fl-mint: #d7f8e9;
+  --fl-amber: #904300;
+  --fl-peach: #fff0d9;
+  --fl-purple: #6132b5;
+  --fl-lilac: #eee6ff;
+  --fl-red: #b02039;
+  --fl-rose: #ffeaef;
+  --fl-gap-1: 4px;
+  --fl-gap-2: 8px;
+  --fl-gap-3: 12px;
+  --fl-gap-4: 16px;
+  --fl-gap-5: 20px;
+  --fl-gap-6: 24px;
+  --fl-gap-8: 32px;
+  --fl-radius-sm: 8px;
+  --fl-radius-md: 12px;
+  --fl-radius-lg: 22px;
+  --fl-radius-pill: 999px;
+  --fl-touch: 44px;
+  --fl-motion: 160ms;
+  --fl-transition: 240ms;
+  --fl-shadow: 0 2px 6px #24336804, 0 5px 20px #24336804;
+  --fl-font: 'Onest', 'Inter Variable', Arial, sans-serif;
+}
+.fl-theme[data-theme='dark'] {
+  color-scheme: dark;
+  --fl-accent: #d9410b;
+  --fl-coral: #ff8456;
+  --fl-honey: #443327;
+  --fl-bar: #956043;
+  --fl-canvas: #201e1c;
+  --fl-haze: #493a2a;
+  --fl-dusk: #362f2b;
+  --fl-glow: #724329;
+  --fl-panel: #2a2825;
+  --fl-tint: #39342f;
+  --fl-line: #49423b;
+  --fl-edge: #958880;
+  --fl-ink: #fff5e8;
+  --fl-muted: #c0b5ac;
+  --fl-blue: #ffab83;
+  --fl-strong: #ffba96;
+  --fl-on-blue: #071638;
+  --fl-sky: #533527;
+  --fl-green: #89efcb;
+  --fl-mint: #123f3c;
+  --fl-amber: #ffca8a;
+  --fl-peach: #4a321f;
+  --fl-purple: #d4b8ff;
+  --fl-lilac: #392b60;
+  --fl-red: #ffafbd;
+  --fl-rose: #512538;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fl-theme {
+    --fl-motion: 0ms;
+    --fl-transition: 0ms;
+  }
+}

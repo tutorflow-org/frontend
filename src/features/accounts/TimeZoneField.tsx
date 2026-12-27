@@ -29,7 +29,7 @@ export function TimeZoneField({
         >
           <option value="" disabled={!automatic}>
             {automatic
-              ? 'Автоматически · ' + (detectedZone || 'пояс не определён')
+              ? 'Автоматически, ' + (detectedZone || 'пояс не определён')
               : 'Выберите город или UTC'}
           </option>
           {initial && !zones.includes(initial) && <option value={initial}>{initial}</option>}
@@ -42,7 +42,7 @@ export function TimeZoneField({
       </label>
       {zone && (
         <small aria-live="polite">
-          Местное время · {clock(instant, zone)} · {timezoneLabel(instant, zone)}
+          Местное время, {clock(instant, zone)}, {timezoneLabel(instant, zone)}
         </small>
       )}
     </div>

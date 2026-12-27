@@ -7,7 +7,8 @@ export function useCooldown(step: string) {
     Math.max(0, Math.ceil(((deadlines[action] ?? 0) - now) / 1000))
   const pause = remaining(step)
   const wait = Math.max(remaining('resend'), remaining('start'))
-  const counting = !!(pause || wait)
+  const codeSeconds = step === 'verify' ? remaining('code') : 0
+  const counting = !!(pause || wait || codeSeconds)
   function limit(action: string) {
     return (seconds: number, receivedAt: number) => {
       tick(receivedAt)
@@ -24,5 +25,5 @@ export function useCooldown(step: string) {
       document.removeEventListener('visibilitychange', update)
     }
   }, [counting])
-  return { limit, pause, wait, tick }
+  return { limit, pause, wait, tick, codeSeconds }
 }

@@ -65,7 +65,7 @@ export function intervalZone(start: string, end: string, zone: string) {
     day(end).toZonedDateTime(zone).toInstant().subtract({ milliseconds: 1 }).toString(),
     zone,
   )
-  return first === last ? first : zone + ' · ' + first + ' → ' + last
+  return first === last ? first : zone + ', ' + first + ' → ' + last
 }
 export function lessonTime(row: Pick<Lesson, 'starts_at' | 'ends_at'>, zone: string) {
   const start = timezoneLabel(row.starts_at, zone)

@@ -46,7 +46,7 @@ export function Exceptions({
             </>
           )}
           {shortDate(dateOf(item.starts_at, zone))}, {clock(item.starts_at, zone)}
-          {item.paid_on && ' · ' + cost(item.price) + ' оплачено ' + shortDate(item.paid_on)}
+          {item.paid_on && ', ' + cost(item.price) + ' оплачено ' + shortDate(item.paid_on)}
         </li>
       ))}
     </ul>
@@ -92,7 +92,7 @@ export function LessonRemoval({
     >
       <div className="sheet-body stack">
         <strong>
-          {data?.student_name ?? row.student_name} · {shortDate(dateOf(start, zone))},{' '}
+          {data?.student_name ?? row.student_name}, {shortDate(dateOf(start, zone))},{' '}
           {clock(start, zone)}
         </strong>
         {row.series_id && !finish && (
@@ -127,12 +127,12 @@ export function LessonRemoval({
             <div className="stack lesson-impact" data-ui="removal-preview" aria-live="polite">
               {following && (
                 <p>
-                  <strong>{dayNames(data.days ?? [])}</strong> · с{' '}
+                  <strong>{dayNames(data.days ?? [])}</strong>, с{' '}
                   {shortDate(data.series_date ?? dateOf(data.starts_at, zone))}
                   {data.open_ended
                     ? ' без даты окончания'
                     : (data.ends_at ? ' по ' + shortDate(dateOf(data.ends_at, zone)) : '') +
-                      ' · занятий ' +
+                      ', занятий ' +
                       data.count}
                 </p>
               )}
@@ -149,14 +149,14 @@ export function LessonRemoval({
               )}
               {!finish && (data.completed_count > 0 || data.cancelled_count > 0) && (
                 <p>
-                  Проведено {data.completed_count} · Отменено {data.cancelled_count}
+                  Проведено {data.completed_count}, Отменено {data.cancelled_count}
                 </p>
               )}
               <Exceptions preview={data} zone={zone} row={row} />
               {!!data.paid_count && (
                 <div className="warning">
                   {finish
-                    ? 'Оплаченные занятия останутся в истории как «Отменено · Оплачено». Сохранится '
+                    ? 'Оплаченные занятия останутся в истории как «Отменено, оплачено». Сохранится '
                     : 'Из оплаченной суммы уйдёт '}
                   {cost(data.paid_amount)}. Деньги не возвращаются и не переносятся.
                 </div>

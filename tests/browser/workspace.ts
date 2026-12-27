@@ -99,7 +99,7 @@ export async function openWorkspace(page: Page, slot?: { timezone: string; start
     duration: 60,
     price: 1800,
   })
-  await page.goto('/')
+  await page.goto('/cabinet')
   await expect(page.locator('[data-ui="agenda"]')).toBeVisible()
   return today
 }

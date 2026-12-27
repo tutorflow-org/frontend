@@ -1,4 +1,4 @@
-import { lessonName, lessonTarget, hasOverlap } from '../../shared/calendar'
+import { lessonName, lessonTopic, lessonTarget, hasOverlap } from '../../shared/calendar'
 import type { Lesson, CalendarLesson } from '../../api/client'
 import { ChevronRight, Check, Clock3, WalletMinimal } from 'lucide-react'
 import { clock, dateOf, isLive, lessonState, minutes, relativeDay } from '../../shared/time'
@@ -24,17 +24,21 @@ export function LessonRow({ row, showDate = false }: { row: CalendarLesson; show
         <strong>{clock(row.starts_at, zone)}</strong>
         <small>{clock(row.ends_at, zone)}</small>
       </span>
-      <Avatar name={lessonName(row)} />
+      <Avatar
+        personId={'student_id' in row ? row.student_id : row.tutor_id}
+        name={lessonName(row)}
+      />
       <span className="row-label">
         <strong>{lessonName(row)}</strong>
+        {lessonTopic(row) && <span className="lesson-topic">{lessonTopic(row)}</span>}
         <small>
-          {showDate && relativeDay(dateOf(row.starts_at, zone), today) + ' · '}
+          {showDate && relativeDay(dateOf(row.starts_at, zone), today) + ', '}
           {minutes(row)} мин
           {dateOf(row.starts_at, zone) !== dateOf(row.ends_at, zone) &&
             (dateOf(row.starts_at, zone) < today && isLive(row, now)
-              ? ' · со вчера'
-              : ' · до следующего дня')}
-          {'series_id' in row && row.series_id ? ' · Каждую неделю' : ''}
+              ? ', со вчера'
+              : ', до следующего дня')}
+          {'series_id' in row && row.series_id ? ', каждую неделю' : ''}
         </small>
         {hasOverlap(row) && <small className="overlap-label">Пересечение</small>}
       </span>
@@ -61,7 +65,7 @@ export function TaskRow({ row }: { row: Lesson }) {
         <strong>{payment ? 'Отметить оплату' : 'Отметить проведение'}</strong>
         <span>{row.student_name}</span>
         <small>
-          {relativeDay(dateOf(row.starts_at, zone), today)} · {clock(row.starts_at, zone)}–
+          {relativeDay(dateOf(row.starts_at, zone), today)}, {clock(row.starts_at, zone)}–
           {clock(row.ends_at, zone)}
         </small>
       </span>
