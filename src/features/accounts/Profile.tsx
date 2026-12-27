@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { PortraitContext } from '../../shared/portraits'
+import { useContext, useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { SecurityForm } from './SecurityForm'
 import { LogOut } from 'lucide-react'
 import { workspaceApi, type Models } from '../../api/client'
@@ -23,13 +24,20 @@ export function ProfileForm({
   defaults?: Models['ProfileView']
   onDirty?: (v: boolean) => void
 }) {
+  const portraits = useContext(PortraitContext)
   const {
+    control,
     register,
     handleSubmit,
     formState: { isDirty, dirtyFields },
   } = useForm({
-    defaultValues: { name: defaults?.name || '', timezone: defaults?.timezone ?? '' },
+    defaultValues: {
+      portrait: portraits?.get(accountId) ?? null,
+      name: defaults?.name || '',
+      timezone: defaults?.timezone ?? '',
+    },
   })
+  const name = useWatch({ control, name: 'name' })
   const cmd = useCommand()
   const cache = useQueryClient()
   useEffect(() => onDirty?.(isDirty), [isDirty, onDirty])
@@ -41,14 +49,17 @@ export function ProfileForm({
           void cmd.run(
             async () => {
               if (!welcome && !isDirty) return
-              const next = await workspaceApi(accountId).updateProfile({
-                ...(welcome || dirtyFields.name ? { name: v.name.trim() || null } : {}),
-                ...(dirtyFields.timezone ? { timezone: v.timezone || null } : {}),
-              })
-              if (!welcome)
-                cache.setQueryData<Models['ProfileView']>(['workspace', 'profile'], (old) =>
-                  old?.id === accountId ? next : old,
-                )
+              if (welcome || dirtyFields.name || dirtyFields.timezone) {
+                const next = await workspaceApi(accountId).updateProfile({
+                  ...(welcome || dirtyFields.name ? { name: v.name.trim() || null } : {}),
+                  ...(dirtyFields.timezone ? { timezone: v.timezone || null } : {}),
+                })
+                if (!welcome)
+                  cache.setQueryData<Models['ProfileView']>(['workspace', 'profile'], (old) =>
+                    old?.id === accountId ? next : old,
+                  )
+              }
+              if (dirtyFields.portrait) portraits?.save(accountId, v.portrait)
             },
             () => {
               onDirty?.(false)
@@ -62,6 +73,19 @@ export function ProfileForm({
           Имя
           <input placeholder="Ваше имя" maxLength={100} autoComplete="name" {...register('name')} />
         </label>
+        {portraits && !welcome && (
+          <Controller
+            name="portrait"
+            control={control}
+            render={({ field }) => (
+              <portraits.Picker
+                name={name.trim() || (defaults?.role === 'student' ? 'Ученик' : 'Репетитор')}
+                value={field.value}
+                onChange={field.onChange}
+              />
+            )}
+          />
+        )}
         <TimeZoneField automatic initial={defaults?.timezone ?? ''} {...register('timezone')} />
       </fieldset>
       <Notice error={cmd.error} />

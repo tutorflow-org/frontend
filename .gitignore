@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-designbook/
 .env*
 !.env.example
 .playwright/

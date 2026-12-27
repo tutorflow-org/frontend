@@ -18,7 +18,7 @@ const labels = {
 }
 
 export function StudentConnection({ student }: { student: Models['StudentView'] }) {
-  const { api, profile, zone, now, notify } = useWorkspace()
+  const { api, profile, zone, now, notify, inviteLink } = useWorkspace()
   const key = ['workspace', 'connection', profile.id, student.id] as const
   const cache = useQueryClient()
   const cmd = useCommand()
@@ -58,7 +58,9 @@ export function StudentConnection({ student }: { student: Models['StudentView'] 
   const expired = data.state === 'expired' || expiredInvitation(expires, now)
   const pending = data.state === 'pending' && !expired
   const status = connected ? 'Подключён' : pending ? 'Ожидает подключения' : 'Не приглашён'
-  const link = pending && data.token ? invitationAddress(window.location.origin, data.token) : ''
+  const address =
+    inviteLink ?? ((token: string) => invitationAddress(window.location.origin, token))
+  const link = pending && data.token ? address(data.token) : ''
   async function copy(address: string) {
     try {
       await navigator.clipboard.writeText(address)
@@ -97,7 +99,7 @@ export function StudentConnection({ student }: { student: Models['StudentView'] 
       (result) => {
         cache.setQueryData(key, result)
         if (action === 'issue' && seen.state === 'none' && result.token) {
-          void copy(invitationAddress(window.location.origin, result.token))
+          void copy(address(result.token))
           return
         }
         notify(
@@ -147,6 +149,11 @@ export function StudentConnection({ student }: { student: Models['StudentView'] 
             <Copy size={17} />
             Скопировать ссылку
           </button>
+          {inviteLink && (
+            <a className="link" data-ui="open-invitation" href={link}>
+              Открыть от лица ученика
+            </a>
+          )}
           {fallback === link && (
             <label>
               Скопируйте ссылку вручную
@@ -163,7 +170,7 @@ export function StudentConnection({ student }: { student: Models['StudentView'] 
           data-ui="issue-invitation"
           onClick={() => apply('issue', data)}
         >
-          {expired ? labels.issue : 'Скопировать ссылку'}
+          {expired ? labels.issue : inviteLink ? 'Пригласить ученика' : 'Скопировать ссылку'}
         </button>
       )}
       <div className="connection-tools">

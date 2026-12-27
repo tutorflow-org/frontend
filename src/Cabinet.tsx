@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { type ComponentType, useEffect, useMemo, useState } from 'react'
 import { NavLink, Link, useLocation } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import * as Menu from '@radix-ui/react-dropdown-menu'
@@ -24,10 +24,10 @@ import { ChooseTimeZone } from './features/accounts/ChooseTimeZone'
 import { Settings } from './features/accounts/Profile'
 import { Home, Tasks } from './features/Home'
 import { Students } from './features/students/Students'
-import { StudentCard } from './features/students/StudentCard'
+import { StudentCard, type StudentDetails } from './features/students/StudentCard'
 import { NewStudent } from './features/students/NewStudent'
 import { LessonPanel } from './features/schedule/LessonCard'
-import { LessonForm } from './features/schedule/LessonForm'
+import { LessonForm, type LessonStudentField } from './features/schedule/LessonForm'
 import { Schedule } from './features/schedule/Schedule'
 import { Finance } from './features/Finance'
 import { StudentHome } from './features/connections/StudentHome'
@@ -80,15 +80,42 @@ function Navigation({ workspace: w }: { workspace: Workspace }) {
     </header>
   )
 }
-export default function Cabinet({ profile, signOut }: { profile: Profile; signOut: () => void }) {
+export type Presentation = {
+  section: string
+  page?: ComponentType
+  lessonStudentField?: LessonStudentField
+  studentDetails?: StudentDetails
+  guardian?: Workspace['guardian']
+  saveTopic?: Workspace['saveTopic']
+  navigation: ComponentType
+  inviteLink: (token: string) => string
+}
+export default function Cabinet({
+  profile,
+  signOut,
+  presentation,
+}: {
+  profile: Profile
+  signOut: () => void
+  presentation?: Presentation
+}) {
   const location = useLocation()
   const { panel, id, open, close, overlay, instance } = usePanels()
   const api = useMemo(() => workspaceApi(profile.id), [profile.id])
   const learner = profile.role === 'student'
-  const page = (learner ? studentPages : pages).find((p) => p.path === location.pathname)
-  const Page = page?.page
-  const needStudents = !learner && (Page === Home || Page === Students || panel === 'new-lesson')
-  const needLessons = !learner && (Page === Home || Page === Students || Page === Tasks)
+  const page = (learner ? studentPages : pages).find(
+    (p) => p.path === (presentation?.section ?? location.pathname),
+  )
+  const Page = presentation?.page ?? page?.page
+  const Nav = presentation?.navigation ?? Navigation
+  const needStudents =
+    !learner &&
+    (page?.page === Home ||
+      page?.page === Students ||
+      (presentation && page?.page === Schedule) ||
+      panel === 'new-lesson')
+  const needLessons =
+    !learner && (page?.page === Home || page?.page === Students || page?.page === Tasks)
   const [now, setNow] = useState(Date.now)
   const [toast, notify] = useState('')
   const students = useQuery({
@@ -107,10 +134,11 @@ export default function Cabinet({ profile, signOut }: { profile: Profile; signOu
     const id = setInterval(() => setNow(Date.now()), 15000)
     return () => clearInterval(id)
   }, [])
+  const customTitle = !!presentation
   useEffect(() => {
-    document.title = (page?.title || 'Кабинет') + ' · ' + productName
+    if (!customTitle) document.title = (page?.title || 'Кабинет') + ' — ' + productName
     window.scrollTo(0, 0)
-  }, [page])
+  }, [page, customTitle])
   useEffect(() => {
     if (!toast) return
     const id = setTimeout(() => notify(''), 3600)
@@ -135,6 +163,9 @@ export default function Cabinet({ profile, signOut }: { profile: Profile; signOu
     close,
     notify,
     logout,
+    inviteLink: presentation?.inviteLink,
+    guardian: presentation?.guardian,
+    saveTopic: presentation?.saveTopic,
     api,
   }
   const required = [...(needStudents ? [students] : []), ...(needLessons ? [lessons] : [])]
@@ -147,8 +178,11 @@ export default function Cabinet({ profile, signOut }: { profile: Profile; signOu
     <WorkspaceContext.Provider value={w}>
       <LessonUndoProvider>
         <div className="workspace" data-account-role={profile.role}>
-          <Navigation workspace={w} />
-          <main className="wrap main" data-ui={page?.path.slice(1) || 'home'}>
+          <Nav workspace={w} />
+          <main
+            className="wrap main"
+            data-ui={presentation?.section.slice(1) || page?.path.slice(1) || 'home'}
+          >
             {!profile.timezone && !detectedZone && (
               <div className="notice">
                 Время указано в UTC.{' '}
@@ -188,12 +222,14 @@ export default function Cabinet({ profile, signOut }: { profile: Profile; signOu
             {learner && panel === 'lesson' && <StudentLessonPanel key={instance} id={id} />}
             {!learner && (
               <>
-                {panel === 'student' && id && <StudentCard key={id} id={id} />}
+                {panel === 'student' && id && (
+                  <StudentCard key={id} id={id} details={presentation?.studentDetails} />
+                )}
                 {panel === 'new-student' && <NewStudent key={instance} />}
                 {panel === 'lesson' && <LessonPanel key={instance} id={id} overlay={overlay} />}
                 {panel === 'new-lesson' &&
                   (profile.timezone || detectedZone ? (
-                    <LessonForm key={instance} />
+                    <LessonForm key={instance} studentField={presentation?.lessonStudentField} />
                   ) : (
                     <ChooseTimeZone />
                   ))}

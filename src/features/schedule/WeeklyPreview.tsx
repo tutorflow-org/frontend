@@ -38,13 +38,13 @@ export function WeeklyPreview({
         <>
           <strong>
             {dayNames(days)}
-            {start && ' · ' + start}
+            {start && ', ' + start}
           </strong>
           <small>
             С {shortDate(range.first)}
             {range.last
-              ? ' по ' + shortDate(range.last) + ' · занятий ' + range.count
-              : ' · без даты окончания'}
+              ? ' по ' + shortDate(range.last) + ', занятий ' + range.count
+              : ', без даты окончания'}
           </small>
           {zone !== localZone && instant && (
             <small>
@@ -70,7 +70,7 @@ export function WeeklyPreview({
           {preview && <Exceptions preview={preview} zone={zone} row={row} />}
           {!!dropped?.length && (
             <small>
-              Останутся в истории как «Отменено · Оплачено» —{' '}
+              Останутся в истории как «Отменено, оплачено» —{' '}
               {dropped.map((item) => shortDate(dateOf(item.starts_at, zone))).join(', ')}.
             </small>
           )}

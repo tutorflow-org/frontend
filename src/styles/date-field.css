@@ -1,0 +1,229 @@
+.date-field {
+  min-width: 0;
+  display: grid;
+  gap: 7px;
+  align-content: start;
+}
+.date-entry,
+.price-entry {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+.date-entry input[type='date'] {
+  padding-inline: 10px 38px;
+  min-width: 0;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.date-entry input[type='date']::-webkit-calendar-picker-indicator {
+  display: none;
+}
+.date-trigger,
+.price-arrows {
+  position: absolute;
+  right: 4px;
+  inset-block: 4px;
+  width: 34px;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: var(--ink);
+  border: 0;
+  border-radius: 9px;
+}
+.date-trigger:hover,
+.date-trigger[aria-expanded='true'],
+.price-arrows button:hover {
+  background: var(--soft);
+  color: var(--focus);
+}
+.picker-shade {
+  position: fixed;
+  inset: 0;
+  z-index: 1400;
+  background: #21170f15;
+}
+.picker-pop {
+  position: fixed;
+  z-index: 1401;
+  background: var(--surface);
+  color: var(--ink);
+  font: 500 16px/1.35 var(--font);
+  width: min(346px, 100vw - 20px);
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 21px;
+  box-shadow: 0 12px 46px #2c180e29;
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+}
+.picker-pop button,
+.price-arrows button {
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 11px;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+}
+.date-head,
+.date-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.date-head h2 {
+  margin: 0;
+  font: 650 18px/1.4 var(--font);
+  letter-spacing: -0.03em;
+}
+.date-head button {
+  width: 37px;
+  height: 37px;
+}
+.date-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+  margin: 9px 0 12px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.date-days span {
+  font-size: 14px;
+  color: var(--secondary);
+  padding-block: 3px 6px;
+}
+.date-days button {
+  height: clamp(34px, 5dvh, 40px);
+  position: relative;
+}
+.date-days [data-other='true'] {
+  color: var(--muted);
+}
+.picker-pop button:hover:not(:disabled) {
+  background: var(--hover);
+}
+.date-days button[aria-current='date'] {
+  font-weight: 750;
+  color: var(--focus);
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+.date-days button[aria-pressed='true']:not(:disabled) {
+  color: var(--on-action, #fff);
+  background: var(--action, #29211c);
+  box-shadow: none;
+}
+.picker-pop button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+.picker-pop button:disabled {
+  opacity: 0.34;
+  cursor: default;
+}
+.date-foot {
+  border-top: 1px solid var(--line);
+  padding-top: 9px;
+}
+.date-foot button {
+  padding: 8px 11px;
+  font-size: 15px;
+}
+.date-foot button:first-child {
+  color: var(--focus);
+  font-weight: 650;
+}
+.price-entry input[type='number'] {
+  appearance: textfield;
+  padding-right: 37px;
+}
+.price-entry input::-webkit-inner-spin-button,
+.price-entry input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.price-arrows {
+  grid-template-rows: 1fr 1fr;
+  border-left: 1px solid var(--line);
+  border-radius: 0;
+}
+.price-arrows button {
+  width: 100%;
+  height: 100%;
+  border-radius: 5px;
+}
+.lesson-topic {
+  display: block;
+  color: var(--secondary);
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  font-size: 16px;
+  line-height: 1.35;
+}
+.event .lesson-topic,
+.row-label .lesson-topic {
+  display: block;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: inherit;
+  font-weight: 450;
+}
+@media (max-width: 480px) {
+  .date-entry input[type='date'] {
+    padding-left: 6px;
+    padding-right: 31px;
+    font-size: 15px;
+  }
+  .date-trigger {
+    width: 27px;
+  }
+}
+.date-entry .date-trigger {
+  width: auto;
+  left: 2px;
+  right: 2px;
+  inset-block: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px;
+  background: var(--surface);
+  font-size: 16px;
+  font-weight: 450;
+  font-variant-numeric: tabular-nums;
+}
+.date-entry .date-trigger span[data-blank='true'] {
+  color: var(--muted);
+}
+.date-entry input:focus + .date-trigger {
+  left: auto;
+}
+.date-entry input:focus + .date-trigger span {
+  display: none;
+}
+.date-trigger svg {
+  flex-shrink: 0;
+}
+.date-entry .date-trigger:is(:hover, [aria-expanded='true']) svg {
+  color: var(--focus);
+}
+.date-entry:has(.date-trigger[aria-expanded='true']) input {
+  border-color: var(--focus);
+}
+@media (max-width: 480px) {
+  .date-entry .date-trigger {
+    padding-inline: 6px;
+    font-size: 15px;
+  }
+  .date-trigger svg {
+    width: 17px;
+  }
+}

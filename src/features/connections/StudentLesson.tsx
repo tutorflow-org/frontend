@@ -1,3 +1,4 @@
+import { lessonTopic } from '../../shared/calendar'
 import { useQuery } from '@tanstack/react-query'
 import { CalendarClock } from 'lucide-react'
 import { useSearchParams } from 'react-router'
@@ -35,9 +36,10 @@ export function StudentLessonPanel({ id }: { id: string | null }) {
         ) : (
           <>
             <div className="identity">
-              <Avatar name={row.tutor_name} />
+              <Avatar personId={row.tutor_id} name={row.tutor_name} />
               <div>
                 <h2>{row.tutor_name}</h2>
+                {lessonTopic(row) && <p className="lesson-topic">{lessonTopic(row)}</p>}
                 <small>{lessonState(row, now)}</small>
               </div>
             </div>
@@ -55,7 +57,7 @@ export function StudentLessonPanel({ id }: { id: string | null }) {
                   )}
                 </strong>
                 <small>
-                  {lessonTime(row, zone)} · {minutes(row)} мин
+                  {lessonTime(row, zone)}, {minutes(row)} мин
                 </small>
               </div>
             </div>

@@ -93,6 +93,12 @@ test(
       await button(page, 'Сохранить').click()
       await expect(page.getByRole('dialog')).toHaveCount(0)
       await page.reload()
+      await expect(page.locator('[data-ui="agenda"]')).toBeVisible()
+      const calendarDay = (instant: string, timeZone: string) =>
+        new Date(instant).toLocaleDateString('sv-SE', { timeZone })
+      const local = zone || 'Asia/Krasnoyarsk'
+      if (calendarDay(original, local) !== calendarDay(new Date().toISOString(), local))
+        await page.getByRole('button', { name: /^Завтра/ }).click()
       await expect(time).toHaveText(expected)
       const lessons = await (await workspaceGet(page, '/api/lessons')).json()
       expect(lessons.map((row: { starts_at: string }) => row.starts_at)).toEqual([original])

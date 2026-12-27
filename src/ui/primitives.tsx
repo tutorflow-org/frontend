@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { PortraitContext } from '../shared/portraits'
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useBlocker, useBeforeUnload } from 'react-router'
 import * as Dialog from '@radix-ui/react-dialog'
 import * as Alert from '@radix-ui/react-alert-dialog'
@@ -18,7 +19,10 @@ export function Brand() {
     </span>
   )
 }
-export function Avatar({ name }: { name: string }) {
+export function Avatar({ name, personId }: { name: string; personId?: string }) {
+  const images = useContext(PortraitContext)
+  if (images)
+    return <images.Picture name={name} portrait={personId ? images.get(personId) : undefined} />
   const initials = name
     .trim()
     .split(/\s+/)
@@ -107,13 +111,15 @@ export function useEditorExit(close: () => void) {
 export function Sheet({
   isLeaving,
   title,
+  headerActions,
   children,
   dirty = false,
   back,
   close,
   id,
 }: {
-  title: string
+  title: ReactNode
+  headerActions?: ReactNode
   children: ReactNode
   isLeaving?: () => boolean
   dirty?: boolean
@@ -151,6 +157,10 @@ export function Sheet({
           className="sheet"
           data-ui={id}
           aria-describedby={undefined}
+          onEscapeKeyDown={(e) => {
+            if (document.activeElement?.matches('[role="combobox"][aria-expanded="true"]'))
+              e.preventDefault()
+          }}
           onOpenAutoFocus={(event) => {
             previous.current = document.activeElement as HTMLElement
             const root = event.currentTarget as HTMLElement
@@ -177,6 +187,7 @@ export function Sheet({
               </button>
             )}
             <Dialog.Title tabIndex={-1}>{title}</Dialog.Title>
+            {headerActions}
             <button className="icon-btn" aria-label="Закрыть" onClick={dismiss}>
               <X />
             </button>

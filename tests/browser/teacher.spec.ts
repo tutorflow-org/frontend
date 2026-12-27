@@ -137,7 +137,7 @@ test(
     await page.locator('[data-ui="lesson-row"]').click()
     await button(page, 'Изменить').click()
     await expect(page.locator('[name="start"]')).toHaveValue('02:30')
-    await expect(page.getByText('Начало · UTC+1', { exact: true })).toBeVisible()
+    await expect(page.getByText('Начало, UTC+1', { exact: true })).toBeVisible()
     await page.locator('[name="price"]').fill('2100')
     const saved = page.waitForResponse(
       (r) => r.request().method() === 'PATCH' && r.url().includes('/api/lessons/'),

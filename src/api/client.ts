@@ -181,7 +181,7 @@ export function workspaceApi(accountId: string) {
           }),
         ),
       ),
-    lessons: (signal: AbortSignal, range?: { start: string; end: string }) =>
+    lessons: (signal: AbortSignal, range?: { start: string; end: string; student_id?: string }) =>
       pages<Lesson>((offset) =>
         value(
           http.GET('/api/lessons', {
