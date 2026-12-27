@@ -1,3 +1,4 @@
+import { useLocation } from 'react-router'
 import { useLive } from '../learning/context'
 import { Issue } from './demo/Issue'
 import { read } from './demo/store'
@@ -348,6 +349,8 @@ function Planner({ panel }: { panel: Inner<'plan'> }) {
 }
 
 function WorkPanel({ item, role }: Inner<'work'>) {
+  const { pathname } = useLocation()
+  const live = useLive()
   const { answers, answer, notify, show } = useBook()
   const [value, setValue] = useState('')
   const info = exercises[item]
@@ -382,7 +385,9 @@ function WorkPanel({ item, role }: Inner<'work'>) {
         <div className="bk-row">
           <Face
             portrait={
-              /^#\/?tutor\//.test(location.hash) ? portraits(read()).get(studentChoices[2]!.id) : 2
+              !live && pathname.startsWith('/tutor/')
+                ? portraits(read()).get(studentChoices[2]!.id)
+                : 2
             }
             name="Соня Ким"
           />
@@ -500,13 +505,14 @@ function PaymentPanel({ paid, other }: Inner<'payment'>) {
 }
 export function Details({ panel }: { panel: Exclude<Panel, { kind: 'search' }> }) {
   const { show } = useBook()
+  const { pathname } = useLocation()
   const live = useLive()
   if (panel.kind === 'layout') return <HomeSettings role={panel.role} onClose={() => show(null)} />
   if (panel.kind === 'plan') return <Planner panel={panel} />
   if (panel.kind === 'move') return <Move row={panel.row} />
   if (panel.kind === 'quiz') return <Quiz {...panel} />
   if (panel.kind === 'read') return <Reader id={panel.id} />
-  if (panel.kind === 'assign' && (live || /^#\/?tutor\//.test(location.hash)))
+  if (panel.kind === 'assign' && (live || pathname.startsWith('/tutor/')))
     return <Issue {...panel} />
   if (panel.kind === 'assign') return <Assign student={panel.student} />
   if (panel.kind === 'profile' || panel.kind === 'inbox')
@@ -528,7 +534,7 @@ export function Details({ panel }: { panel: Exclude<Panel, { kind: 'search' }> }
       {panel.kind === 'lesson' ? (
         <ShowLesson {...panel} />
       ) : panel.kind === 'student' ? (
-        /^#\/?tutor\//.test(location.hash) ? (
+        !live && pathname.startsWith('/tutor/') ? (
           <StudentProfile index={panel.index} />
         ) : (
           <ShowPerson {...panel} />

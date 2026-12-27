@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, type SetStateAction } from 'react'
+import { showcase } from './store'
 import { useLive } from '../../learning/context'
 export function useSaved<T>(name: string, initial: T, restore?: (saved: T) => T) {
   const live = useLive()
@@ -6,7 +7,7 @@ export function useSaved<T>(name: string, initial: T, restore?: (saved: T) => T)
   const remote = useCallback((action: SetStateAction<T>) => write?.(name, action), [write, name])
   const key = 'fenloop:local:2:' + name
   const [value, setValue] = useState<T>(() => {
-    if (live) return initial
+    if (live || showcase) return initial
     try {
       const stored = localStorage.getItem(key)
       if (stored !== null) {
@@ -19,7 +20,7 @@ export function useSaved<T>(name: string, initial: T, restore?: (saved: T) => T)
     return initial
   })
   useEffect(() => {
-    if (write) return
+    if (write || showcase) return
     try {
       localStorage.setItem(key, JSON.stringify(value))
     } catch {

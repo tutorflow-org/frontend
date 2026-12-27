@@ -6,6 +6,7 @@ const proxy = { '/api': { target: 'http://127.0.0.1:' + port } }
 export default defineConfig(({ command }) => ({
   plugins: [react()],
   define: { 'import.meta.env.BANK_API': JSON.stringify(command === 'build' ? 'server' : '') },
+  build: { rolldownOptions: { input: ['index.html', 'demo.html'] } },
   server: { host: '127.0.0.1', port: 5173, strictPort: true, proxy },
   preview: { host: '127.0.0.1', port: 5173, strictPort: true, proxy },
 }))

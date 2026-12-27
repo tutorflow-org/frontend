@@ -2,7 +2,7 @@ import { useLive } from '../learning/context'
 import { shift } from '../shared/time'
 import { variants, type TaskLayout } from './demo/variants'
 import { useEffect } from 'react'
-import { todayIn } from './demo/store'
+import { showcase, todayIn } from './demo/store'
 import { sampleById, type Format, type Reveal, type Template } from './demo/exam'
 import { useSaved } from './demo/saved'
 import { tutors, zone } from './model'
@@ -246,7 +246,7 @@ const homework: TestSheet[] = [
     reveal: 'instant',
   },
 ]
-const initial = [...homework, ...exams]
+const initial = showcase ? homework : [...homework, ...exams]
 function restoreAssignments(rows: TestSheet[]) {
   // Replace only the untouched example shipped before the exam desk was added.
   const restored = rows.map((s) =>

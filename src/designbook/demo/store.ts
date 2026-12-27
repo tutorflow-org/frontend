@@ -3,6 +3,8 @@ import { dateOf, localStart, shift, monthStep } from '../../shared/time'
 import { students, tutors, uuid, zone } from '../model'
 
 export const uid = () => crypto.randomUUID()
+export const showcase =
+  typeof document !== 'undefined' && document.documentElement.hasAttribute('data-showcase')
 export const key = 'fenloop:workshop:2'
 export const tutor = uuid(1),
   student = uuid(2),
@@ -214,7 +216,7 @@ export let temporary = false
 export function save(db: Store) {
   db.revision = uid()
   memory = db
-  if (!temporary)
+  if (!temporary && !showcase)
     try {
       localStorage.setItem(key, JSON.stringify(db))
     } catch {
@@ -224,7 +226,7 @@ export function save(db: Store) {
   if (typeof window !== 'undefined') window.dispatchEvent(new Event('demo-saved'))
 }
 export function read(): Store {
-  if (!temporary)
+  if (!temporary && !showcase)
     try {
       const raw = localStorage.getItem(key)
       if (raw) {

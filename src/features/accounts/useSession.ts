@@ -5,7 +5,11 @@ import { api, Failure } from '../../api/client'
 const channelName = 'workspace-session'
 
 export function announceSession(accountId: string | null) {
-  if (typeof BroadcastChannel === 'undefined') return
+  if (
+    typeof BroadcastChannel === 'undefined' ||
+    document.documentElement.hasAttribute('data-showcase')
+  )
+    return
   const channel = new BroadcastChannel(channelName)
   channel.postMessage(accountId)
   channel.close()

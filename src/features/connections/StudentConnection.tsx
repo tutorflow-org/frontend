@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Copy, Link2, UserCheck } from 'lucide-react'
 import { Failure, type Models } from '../../api/client'
@@ -61,7 +62,13 @@ export function StudentConnection({ student }: { student: Models['StudentView'] 
   const address =
     inviteLink ?? ((token: string) => invitationAddress(window.location.origin, token))
   const link = pending && data.token ? address(data.token) : ''
+  // A relative invitation belongs to the in-memory landing demo only.
+  const internal = (value: string) => value.startsWith('/join#')
   async function copy(address: string) {
+    if (internal(address)) {
+      notify('Приглашение готово. Откройте его от лица ученика.')
+      return
+    }
     try {
       await navigator.clipboard.writeText(address)
       showFallback(undefined)
@@ -138,31 +145,38 @@ export function StudentConnection({ student }: { student: Models['StudentView'] 
           {clock(expires, zone)} {timezoneLabel(expires, zone)}
         </small>
       )}
-      {pending && link && !student.archived_at && (
-        <>
-          <button
-            type="button"
-            className="btn"
-            disabled={cmd.pending}
-            data-ui="copy-invitation"
-            onClick={() => void copy(link)}
-          >
-            <Copy size={17} />
-            Скопировать ссылку
-          </button>
-          {inviteLink && (
-            <a className="link" data-ui="open-invitation" href={link}>
-              Открыть от лица ученика
-            </a>
-          )}
-          {fallback === link && (
-            <label>
-              Скопируйте ссылку вручную
-              <input readOnly value={link} autoFocus onFocus={(event) => event.target.select()} />
-            </label>
-          )}
-        </>
-      )}
+      {pending &&
+        link &&
+        !student.archived_at &&
+        (internal(link) ? (
+          <Link className="btn" data-ui="open-invitation" to={link}>
+            Открыть от лица ученика
+          </Link>
+        ) : (
+          <>
+            <button
+              type="button"
+              className="btn"
+              disabled={cmd.pending}
+              data-ui="copy-invitation"
+              onClick={() => void copy(link)}
+            >
+              <Copy size={17} />
+              Скопировать ссылку
+            </button>
+            {inviteLink && (
+              <a className="link" data-ui="open-invitation" href={link}>
+                Открыть от лица ученика
+              </a>
+            )}
+            {fallback === link && (
+              <label>
+                Скопируйте ссылку вручную
+                <input readOnly value={link} autoFocus onFocus={(event) => event.target.select()} />
+              </label>
+            )}
+          </>
+        ))}
       {!connected && !pending && !student.archived_at && (
         <button
           type="button"

@@ -45,6 +45,7 @@ import {
   samplePassword,
   save,
   seed,
+  showcase,
   student,
   tutor,
   uid,
@@ -56,7 +57,8 @@ import mark from '../assets/Fenloop-mark.svg'
 import * as Dialog from '@radix-ui/react-dialog'
 
 export const Theme = createContext({ dark: false, toggle: () => {}, refresh: () => {} })
-export const inviteFor = (token: string) => location.href.split('#')[0] + '#/join#' + token
+export const inviteFor = (token: string) =>
+  showcase ? '/join#' + token : location.href.split('#')[0] + '#/join#' + token
 const base = [
   { id: 'home', label: 'Главная', Icon: Nest },
   { id: 'schedule', label: 'Расписание', Icon: Almanac },
@@ -157,7 +159,7 @@ export function Navigation() {
             <Settings2 />
             <span>Настройки</span>
           </button>
-          {!live && (
+          {!live && !showcase && (
             <>
               {' '}
               <button
@@ -277,7 +279,7 @@ export function Navigation() {
                   <h3>{profile.display_name}</h3>
                 </div>
                 <p>
-                  {!live && (
+                  {!live && !showcase && (
                     <>
                       {account(read(), profile.id).email}
                       <br />
@@ -303,7 +305,11 @@ export function Navigation() {
                 >
                   Настроить главную
                 </button>
-                {live ? (
+                {showcase ? (
+                  <Link to={'/' + other + '/home'} className="btn">
+                    Вид {child ? 'репетитора' : 'ученика'}
+                  </Link>
+                ) : live ? (
                   <button
                     className="link"
                     onClick={() =>

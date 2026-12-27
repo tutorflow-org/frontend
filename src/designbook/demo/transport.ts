@@ -55,7 +55,7 @@ function route(
   }
   return accountsApi(db, path, method, owner, body)
 }
-// This module is imported only by the standalone catalogue. Always resolve locally or throw.
+// Only the design book and the isolated landing preview install this adapter.
 export function installDemo() {
   http.use({
     async onRequest({ request }) {
