@@ -22,7 +22,8 @@ export function ManageMaterial({ id }: { id: string }) {
   const item = detail.data?.[0]
   const [title, rename] = useState<string>()
   const [confirm, ask] = useState<Confirmed>()
-  const active = item?.uses.filter((use) => !use.closed) ?? []
+  const assigned = item?.uses.some((use) => use.homework_id && !use.closed)
+  const active = item?.uses.filter((use) => !use.closed && !use.homework_id) ?? []
   const recipients = new Map(
     active
       .filter((use) => use.student_id && use.sent_at)
@@ -58,6 +59,12 @@ export function ManageMaterial({ id }: { id: string }) {
           <>
             <h3>{item.title}</h3>
             <History item={item} />
+            {assigned && (
+              <p>
+                Материал используется в задании. Закрытие доступа в занятиях и прямых отправках не
+                меняет выданное задание.
+              </p>
+            )}
             <fieldset className="form-fields" disabled={save.pending}>
               <label>
                 Название в библиотеке
@@ -138,6 +145,7 @@ export function ManageMaterial({ id }: { id: string }) {
                 )
               })}
               <button
+                disabled={assigned}
                 className="btn danger"
                 onClick={() =>
                   ask({

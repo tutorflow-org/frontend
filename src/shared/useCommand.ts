@@ -77,9 +77,9 @@ export function useSave() {
   const [separate, setSeparate] = useState(false)
   const unresolved = useRef<Submission | null>(null)
   function refresh(write: Write) {
-    const calendar = ['lessons', 'lesson', 'paid', 'due', 'notifications', 'materials']
-    if (['removeMaterial', 'updateLibrary', 'sendMaterials'].includes(write.action))
-      return cache.invalidateQueries({ queryKey: ['workspace', 'materials', profile.id] })
+    const calendar = ['lessons', 'lesson', 'paid', 'due', 'notifications', 'materials', 'homework']
+    if (write.area)
+      return cache.invalidateQueries({ queryKey: ['workspace', write.area, profile.id] })
     const removed =
       write.action === 'changeStudentStatus' &&
       'action' in write.payload &&
@@ -108,11 +108,13 @@ export function useSave() {
     throw new Failure(
       409,
       'previous_saved',
-      old.write.action === 'sendMaterials'
-        ? 'Предыдущий комплект уже отправлен. Подтвердите повторно, если хотите отправить изменённый набор.'
-        : old.write.target
-          ? 'Сохранён предыдущий вариант. Проверьте изменения и подтвердите их ещё раз.'
-          : 'Первая карточка уже создана. Новые данные остались в форме. Добавляйте их отдельно, только если нужна ещё одна карточка.',
+      old.write.area === 'homework'
+        ? 'Предыдущее действие с заданием сохранено. Проверьте обновлённую работу перед следующей отправкой.'
+        : old.write.action === 'sendMaterials'
+          ? 'Предыдущий комплект уже отправлен. Подтвердите повторно, если хотите отправить изменённый набор.'
+          : old.write.target
+            ? 'Сохранён предыдущий вариант. Проверьте изменения и подтвердите их ещё раз.'
+            : 'Первая карточка уже создана. Новые данные остались в форме. Добавляйте их отдельно, только если нужна ещё одна карточка.',
     )
   }
   function retryOriginal() {

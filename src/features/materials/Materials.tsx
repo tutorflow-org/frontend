@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import type { MaterialQuery, Models, ReceivedQuery } from '../../api/client'
 import { useWorkspace } from '../../shared/workspace'
-import { useCommand } from '../../shared/useCommand'
-import { Heading, Notice } from '../../ui/primitives'
+import { OpenAttachment } from '../../ui/OpenAttachment'
+import { Heading } from '../../ui/primitives'
 import { pretty, dateOf, clock } from '../../shared/time'
 import { studentReadOptions } from '../connections/studentCalendar'
 
@@ -14,50 +14,13 @@ const size = 25
 
 function OpenContent({ item }: { item: Material }) {
   const { api, profile } = useWorkspace()
-  const cmd = useCommand()
-  const active = useRef<AbortController | null>(null)
-  const [external, show] = useState('')
-  useEffect(() => () => active.current?.abort(), [])
   const usage = profile.role === 'student' ? item.uses[0]?.id : undefined
-  function open() {
-    void cmd.run(
-      async () => {
-        const controller = new AbortController()
-        active.current = controller
-        const file = await api.materialContent(item.id, usage, controller.signal)
-        if (item.kind !== 'link') return file
-        const url = new URL(await file.text())
-        if (!['https:', 'http:'].includes(url.protocol)) throw new Error('Недоступная ссылка')
-        return url.href
-      },
-      (content) => {
-        if (typeof content === 'string') {
-          show(content)
-          return
-        }
-        const url = URL.createObjectURL(content)
-        const link = document.createElement('a')
-        link.href = url
-        const ext = item.kind === 'image/jpeg' ? 'jpg' : item.kind === 'image/png' ? 'png' : 'pdf'
-        link.download = item.title.replace(/\.(png|jpe?g|pdf)$/i, '') + '.' + ext
-        link.click()
-        window.setTimeout(() => URL.revokeObjectURL(url), 60000)
-      },
-    )
-  }
   return (
-    <>
-      {external ? (
-        <a className="link" href={external} target="_blank" rel="noopener noreferrer">
-          Открыть {new URL(external).hostname}
-        </a>
-      ) : (
-        <button className="link" type="button" onClick={open} disabled={cmd.pending}>
-          {item.kind === 'link' ? 'Получить ссылку' : 'Скачать'}
-        </button>
-      )}
-      <Notice error={cmd.error} />
-    </>
+    <OpenAttachment
+      title={item.title}
+      label={item.kind === 'link' ? 'Получить ссылку' : 'Скачать'}
+      read={(signal) => api.materialContent(item.id, usage, signal)}
+    />
   )
 }
 
@@ -68,10 +31,19 @@ export function History({ item }: { item: Material }) {
       {item.uses.map((use) => {
         const date = use.starts_at ? dateOf(use.starts_at, zone) : undefined
         const lesson = use.lesson_id
+        const assigned = use.homework_id
         return (
           <li key={use.id} data-entity={use.id}>
             {use.student_name && use.student_name + ' · '}
-            {lesson && date && use.starts_at ? (
+            {assigned ? (
+              <button
+                className="link"
+                type="button"
+                onClick={() => open('homework', { id: assigned })}
+              >
+                Задание
+              </button>
+            ) : lesson && date && use.starts_at ? (
               <button
                 className="link"
                 type="button"

@@ -94,3 +94,8 @@
   background: var(--focus);
   margin-inline-end: 8px;
 }
+
+.work-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

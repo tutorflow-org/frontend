@@ -8,6 +8,7 @@ import {
   Users,
   Wallet,
   FolderOpen,
+  NotebookPen,
   ChevronDown,
   Settings as Cog,
   LogOut,
@@ -38,7 +39,11 @@ import { ManageMaterial } from './features/materials/ManageMaterial'
 import { Materials } from './features/materials/Materials'
 import { BellLink, Notifications } from './features/notifications/Notifications'
 
+import { Homework } from './features/homework/Homework'
+import { HomeworkCard } from './features/homework/HomeworkCard'
+import { Instruction } from './features/homework/Instruction'
 const sharedPages = [
+  { path: '/homework', title: 'Задания', icon: NotebookPen, page: Homework },
   { path: '/materials', title: 'Материалы', icon: FolderOpen, page: Materials },
   { path: '/notifications', title: 'Уведомления', icon: Check, page: Notifications },
 ]
@@ -101,7 +106,13 @@ export default function Cabinet({ profile, signOut }: { profile: Profile; signOu
   const page = (learner ? studentPages : pages).find((p) => p.path === location.pathname)
   const Page = page?.page
   const needStudents =
-    !learner && (Page === Home || Page === Students || panel === 'new-lesson' || panel === 'share')
+    !learner &&
+    (Page === Home ||
+      Page === Students ||
+      Page === Homework ||
+      panel === 'assign' ||
+      panel === 'new-lesson' ||
+      panel === 'share')
   const needLessons = !learner && (Page === Home || Page === Students || Page === Tasks)
   const [now, setNow] = useState(Date.now)
   const [toast, notify] = useState('')
@@ -194,6 +205,8 @@ export default function Cabinet({ profile, signOut }: { profile: Profile; signOu
             )}
           </main>
         </div>
+        {panel === 'homework' && id && <HomeworkCard key={id} id={id} />}
+        {!learner && panel === 'assign' && students.data && <Instruction key={instance} />}
         {learner && panel === 'lesson' && <StudentLessonPanel key={instance} id={id} />}
         {!learner && (
           <>

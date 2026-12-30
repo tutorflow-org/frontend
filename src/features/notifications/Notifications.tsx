@@ -10,6 +10,14 @@ import { useCommand } from '../../shared/useCommand'
 import { Heading, Notice, Empty } from '../../ui/primitives'
 
 const labels: Record<string, string> = {
+  homework_assigned: 'Новое задание',
+  homework_edited: 'Условие задания изменено',
+  homework_deadline: 'Изменён срок сдачи',
+  homework_returned: 'Задание возвращено на доработку',
+  homework_graded: 'Задание проверено',
+  homework_cancelled: 'Задание отменено',
+  homework_submitted: 'Получено решение',
+  assignment_day: 'До срока сдачи сутки',
   materials: 'Новые материалы',
   series: 'Назначена серия занятий',
   scheduled: 'Новое занятие',
@@ -77,7 +85,8 @@ function Inbox({ unread }: { unread: boolean }) {
         }
       },
       () => {
-        if (event?.lesson_id && event.starts_at)
+        if (event?.homework_id) open('homework', { id: event.homework_id })
+        else if (event?.lesson_id && event.starts_at)
           open('lesson', { id: event.lesson_id, date: dateOf(event.starts_at, zone) })
         else if (event?.kind === 'materials') void nav('/materials?batch=' + event.id)
       },
@@ -138,6 +147,7 @@ function Inbox({ unread }: { unread: boolean }) {
               {event.original_start && event.original_start !== event.starts_at && (
                 <span>Ранее назначено на {when(event.original_start)}</span>
               )}
+              {event.due_at && <span>Срок сдачи · {when(event.due_at)}</span>}
               {event.starts_at && <span>Занятие · {when(event.starts_at)}</span>}
               <small>Получено {when(event.created_at)}</small>
             </button>

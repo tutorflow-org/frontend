@@ -454,7 +454,7 @@
     margin-right: 10px;
   }
   .sections a {
-    font-size: clamp(9px, 2.7vw, 11px);
+    font-size: clamp(8px, 2.5vw, 11px);
     padding-inline: 1px;
     min-width: 0;
   }

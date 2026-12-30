@@ -11,6 +11,8 @@ export type Panel =
   | 'share'
   | 'library'
   | 'material'
+  | 'assign'
+  | 'homework'
 export type PanelOptions = {
   id?: string
   date?: string

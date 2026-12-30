@@ -88,7 +88,22 @@ function App() {
     </>
   )
 }
-const router = createBrowserRouter([{ path: '*', element: <App /> }])
+const router = createBrowserRouter([
+  {
+    path: '*',
+    element: <App />,
+    errorElement: (
+      <main className="access">
+        <div role="alert" className="empty">
+          Не удалось открыть кабинет. Проверьте соединение и обновите страницу.
+          <button className="btn" onClick={() => window.location.reload()}>
+            Обновить страницу
+          </button>
+        </div>
+      </main>
+    ),
+  },
+])
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={cache}>
