@@ -436,3 +436,26 @@
     width: 100%;
   }
 }
+
+@media (max-width: 1120px) {
+  .inbox-link span {
+    display: none;
+  }
+  .navigation > .inbox-link {
+    padding-inline: 5px;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+}
+@media (max-width: 760px) {
+  .navigation > .inbox-link {
+    margin-left: auto;
+    margin-right: 10px;
+  }
+  .sections a {
+    font-size: clamp(9px, 2.7vw, 11px);
+    padding-inline: 1px;
+    min-width: 0;
+  }
+}

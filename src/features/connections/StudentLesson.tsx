@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { CalendarClock } from 'lucide-react'
 import { useSearchParams } from 'react-router'
+import { AttachedMaterials } from '../materials/Materials'
 import { Avatar, Sheet } from '../../ui/primitives'
 import { useWorkspace } from '../../shared/workspace'
 import { cap, dateOf, lessonState, lessonTime, minutes, pretty, shift } from '../../shared/time'
@@ -59,6 +60,7 @@ export function StudentLessonPanel({ id }: { id: string | null }) {
                 </small>
               </div>
             </div>
+            <AttachedMaterials lesson={row.id} />
             {row.overlaps && <p className="meta overlap-label">Пересечение с другим занятием</p>}
           </>
         )}

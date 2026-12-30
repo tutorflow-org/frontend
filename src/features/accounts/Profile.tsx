@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
+import { Reminders } from '../notifications/Reminders'
 import { SecurityForm } from './SecurityForm'
 import { LogOut } from 'lucide-react'
 import { workspaceApi, type Models } from '../../api/client'
@@ -109,6 +110,8 @@ export function Settings() {
             onDirty={setDirty}
             close={exit.saved}
           />
+          <hr />
+          <Reminders />
           <hr />
         </div>
         <section className="stack" data-ui="security-settings" aria-label="Безопасность">

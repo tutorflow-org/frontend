@@ -1,0 +1,96 @@
+.inbox-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 15px;
+  color: var(--secondary);
+  border-radius: var(--control);
+  font-size: 14px;
+  font-weight: 510;
+}
+.inbox-link:hover {
+  background: var(--hover);
+}
+.navigation > .inbox-link {
+  padding-inline: 15px;
+  align-self: stretch;
+}
+.inbox-link .count {
+  margin-left: auto;
+}
+.message-row,
+.material-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+  padding-block: 16px;
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.material-row:first-child,
+.message-row:first-child {
+  padding-top: 0;
+}
+.material-row + .material-row,
+.message-row + .message-row,
+.attachments {
+  border-top: 1px solid var(--line);
+}
+.material-row small,
+.message-row small,
+.material-uses {
+  color: var(--muted);
+  font-size: 13px;
+}
+.material-row .chips {
+  gap: 14px;
+}
+.material-uses {
+  display: grid;
+  gap: 6px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.material-uses .link {
+  font-size: inherit;
+}
+.material-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.material-toolbar input {
+  min-width: 0;
+  flex: 1 1 270px;
+  max-width: 380px;
+}
+.material-toolbar .btn:is([aria-current='page'], [aria-pressed='true']) {
+  color: var(--on-action);
+  background: var(--action);
+}
+.attachments {
+  display: grid;
+  gap: 12px;
+  padding-block: 16px;
+  min-width: 0;
+}
+.attachments .material-row {
+  padding: 10px 0;
+}
+.message-row:hover strong {
+  text-decoration: underline;
+}
+.unread-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--focus);
+  margin-inline-end: 8px;
+}

@@ -2,12 +2,21 @@ import { createContext, useContext } from 'react'
 import type { Lesson, Profile, Student } from '../api/client'
 import type { workspaceApi } from '../api/client'
 
-export type Panel = 'lesson' | 'student' | 'new-lesson' | 'new-student' | 'settings'
+export type Panel =
+  | 'lesson'
+  | 'student'
+  | 'new-lesson'
+  | 'new-student'
+  | 'settings'
+  | 'share'
+  | 'library'
+  | 'material'
 export type PanelOptions = {
   id?: string
   date?: string
   start?: string
   student?: string
+  lesson?: string
   edit?: boolean
 }
 export interface Workspace {

@@ -7,6 +7,7 @@ import { Avatar, Confirm, Notice, Sheet } from '../../ui/primitives'
 import { cap, lessonTime, cost, dateOf, lessonState, minutes, pretty } from '../../shared/time'
 import { useSave } from '../../shared/useCommand'
 import { useWorkspace } from '../../shared/workspace'
+import { AttachedMaterials } from '../materials/Materials'
 import { LessonForm } from './LessonForm'
 import { LessonRemoval } from './LessonRemoval'
 import { ConflictNotice, confirmSlots } from './ConflictNotice'
@@ -257,6 +258,11 @@ function LessonCard({ row, edit }: { row: Lesson; edit: (editor: Editor) => void
                 </button>
               </div>
             )}
+            <AttachedMaterials
+              lesson={row.id}
+              student={row.student_id}
+              archived={row.student_archived}
+            />
             <div className="split lesson-links">
               <button
                 className="link"

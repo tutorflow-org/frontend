@@ -7,6 +7,7 @@ import {
   CalendarDays,
   Users,
   Wallet,
+  FolderOpen,
   ChevronDown,
   Settings as Cog,
   LogOut,
@@ -32,16 +33,27 @@ import { Schedule } from './features/schedule/Schedule'
 import { Finance } from './features/Finance'
 import { StudentHome } from './features/connections/StudentHome'
 import { StudentLessonPanel } from './features/connections/StudentLesson'
+import { ShareMaterial } from './features/materials/ShareMaterial'
+import { ManageMaterial } from './features/materials/ManageMaterial'
+import { Materials } from './features/materials/Materials'
+import { BellLink, Notifications } from './features/notifications/Notifications'
+
+const sharedPages = [
+  { path: '/materials', title: 'Материалы', icon: FolderOpen, page: Materials },
+  { path: '/notifications', title: 'Уведомления', icon: Check, page: Notifications },
+]
 const pages = [
   { path: '/', title: 'Главная', icon: House, page: Home },
   { path: '/schedule', title: 'Расписание', icon: CalendarDays, page: Schedule },
   { path: '/students', title: 'Ученики', icon: Users, page: Students },
   { path: '/finance', title: 'Финансы', icon: Wallet, page: Finance },
+  ...sharedPages,
   { path: '/attention', title: 'Требует внимания', icon: Check, page: Tasks },
 ]
 const studentPages = [
   { path: '/', title: 'Главная', icon: House, page: StudentHome },
   { path: '/schedule', title: 'Расписание', icon: CalendarDays, page: Schedule },
+  ...sharedPages,
 ]
 function Navigation({ workspace: w }: { workspace: Workspace }) {
   return (
@@ -50,15 +62,16 @@ function Navigation({ workspace: w }: { workspace: Workspace }) {
         <Brand />
       </Link>
       <nav className="sections" aria-label="Разделы" data-ui="sections">
-        {(w.profile.role === 'student' ? studentPages : pages.slice(0, 4)).map(
-          ({ path, title, icon: Icon }) => (
+        {(w.profile.role === 'student' ? studentPages : pages)
+          .filter((p) => p.path !== '/attention' && p.path !== '/notifications')
+          .map(({ path, title, icon: Icon }) => (
             <NavLink key={path} to={path} end>
               <Icon aria-hidden="true" />
               {title}
             </NavLink>
-          ),
-        )}
+          ))}
       </nav>
+      <BellLink />
       <Menu.Root>
         <Menu.Trigger className="user">
           <Avatar name={w.profile.display_name} />
@@ -87,7 +100,8 @@ export default function Cabinet({ profile, signOut }: { profile: Profile; signOu
   const learner = profile.role === 'student'
   const page = (learner ? studentPages : pages).find((p) => p.path === location.pathname)
   const Page = page?.page
-  const needStudents = !learner && (Page === Home || Page === Students || panel === 'new-lesson')
+  const needStudents =
+    !learner && (Page === Home || Page === Students || panel === 'new-lesson' || panel === 'share')
   const needLessons = !learner && (Page === Home || Page === Students || Page === Tasks)
   const [now, setNow] = useState(Date.now)
   const [toast, notify] = useState('')
@@ -180,28 +194,26 @@ export default function Cabinet({ profile, signOut }: { profile: Profile; signOu
             )}
           </main>
         </div>
-        {((!pending && !failed) ||
-          panel === 'settings' ||
-          panel === 'new-student' ||
-          panel === 'lesson') && (
+        {learner && panel === 'lesson' && <StudentLessonPanel key={instance} id={id} />}
+        {!learner && (
           <>
-            {learner && panel === 'lesson' && <StudentLessonPanel key={instance} id={id} />}
-            {!learner && (
-              <>
-                {panel === 'student' && id && <StudentCard key={id} id={id} />}
-                {panel === 'new-student' && <NewStudent key={instance} />}
-                {panel === 'lesson' && <LessonPanel key={instance} id={id} overlay={overlay} />}
-                {panel === 'new-lesson' &&
-                  (profile.timezone || detectedZone ? (
-                    <LessonForm key={instance} />
-                  ) : (
-                    <ChooseTimeZone />
-                  ))}
-              </>
+            {(panel === 'library' || (panel === 'share' && students.data)) && (
+              <ShareMaterial key={instance} id={id} library={panel === 'library'} />
             )}
-            {panel === 'settings' && <Settings />}
+            {panel === 'material' && id && <ManageMaterial key={instance} id={id} />}
+            {panel === 'student' && id && <StudentCard key={id} id={id} />}
+            {panel === 'new-student' && <NewStudent key={instance} />}
+            {panel === 'lesson' && <LessonPanel key={instance} id={id} overlay={overlay} />}
+            {panel === 'new-lesson' &&
+              students.data &&
+              (profile.timezone || detectedZone ? (
+                <LessonForm key={instance} />
+              ) : (
+                <ChooseTimeZone />
+              ))}
           </>
         )}
+        {panel === 'settings' && <Settings />}
         {toast && (
           <div role="status" className="toast">
             <Check size={18} />
