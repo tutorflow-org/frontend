@@ -10,8 +10,6 @@ import { Histories } from './Histories'
 import { photoError } from './model'
 import './accountTools.css'
 
-export { Support, Admin } from './Support'
-
 function Photo({ blob, alt }: { blob: Blob; alt: string }) {
   const image = useRef<HTMLImageElement>(null)
   useEffect(() => {

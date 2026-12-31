@@ -1,8 +1,7 @@
 import { createContext, useContext } from 'react'
 import type { Profile } from '../api/client'
 import type { library } from '../designbook/study'
-import { read, ownerCards } from '../designbook/demo/store'
-import { connection } from '../designbook/demo/people'
+import { read, ownerCards, connectionState } from '../designbook/demo/store'
 import { portraits } from '../designbook/demo/portraits'
 import { useQuery } from '@tanstack/react-query'
 import { useWorkspace } from '../shared/workspace'
@@ -25,7 +24,7 @@ export function useCards() {
   return ownerCards(db, db.selected.tutor).map((c) => ({
     ...c,
     portrait: pictures.get(c.id),
-    state: connection(db, c).state,
+    state: connectionState(c),
   }))
 }
 export function deliveryId() {

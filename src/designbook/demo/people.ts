@@ -2,6 +2,7 @@ import type { Models, StudentCalendar, StudentLesson } from '../../api/client'
 import {
   account,
   byTime,
+  connectionState,
   fail,
   need,
   overlaps,
@@ -68,13 +69,7 @@ export function connection(
       delete card.connectionId
     } else fail('Проверьте состояние подключения.')
   }
-  const state = card.link
-    ? 'connected'
-    : !card.token
-      ? 'none'
-      : Date.parse(card.expires!) <= Date.now()
-        ? 'expired'
-        : 'pending'
+  const state = connectionState(card)
   return {
     state,
     id: card.connectionId ?? null,

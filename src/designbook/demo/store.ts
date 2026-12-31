@@ -6,6 +6,11 @@ export const uid = () => crypto.randomUUID()
 export const showcase =
   typeof document !== 'undefined' && document.documentElement.hasAttribute('data-showcase')
 export const key = 'fenloop:workshop:2'
+export function connectionState(card: Card) {
+  if (card.link) return 'connected'
+  if (!card.token) return 'none'
+  return Date.parse(card.expires!) <= Date.now() ? 'expired' : 'pending'
+}
 export const tutor = uuid(1),
   student = uuid(2),
   second = uuid(3)

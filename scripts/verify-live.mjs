@@ -34,6 +34,16 @@ async function scenario(role) {
   }
   const page = await browser.newPage({ locale: 'ru-RU', reducedMotion: 'reduce' })
   const calls = new Set()
+  const reads = []
+  const inboxLimits = []
+  const notice = {
+    id: crypto.randomUUID(),
+    kind: 'materials',
+    created_at: '2026-12-01T10:00:00Z',
+    read: true,
+    count: 1,
+  }
+  let failRefresh = false
   let retry = tutor
   page.setDefaultTimeout(4500)
   page.on('pageerror', (e) => errors.push(String(e)))
@@ -55,7 +65,18 @@ async function scenario(role) {
       return route.fulfill({ path: fileURLToPath(new URL('../dist' + asset, import.meta.url)) })
     }
     calls.add(path)
+    reads.push(url)
     const reply = (json) => route.fulfill({ json })
+    if (
+      failRefresh &&
+      [
+        '/api/me/profile',
+        '/api/students',
+        '/api/students/' + card + '/progress',
+        '/api/students/' + card + '/reports',
+      ].includes(path)
+    )
+      return route.fulfill({ status: 503, json: { detail: 'Временный сбой' } })
     if (path === '/api/me/profile') return reply(profile)
     if (req.headers()['x-expected-account'] !== profile.id) errors.push('Account header ' + path)
     if (path === '/api/students') {
@@ -86,7 +107,11 @@ async function scenario(role) {
       (tutor ? '/api/students/' + card + '/progress' : '/api/student/progress/' + connection)
     )
       return reply(progress)
-    if (path === '/api/notifications') return reply({ unread: 0, items: [] })
+    if (path === '/api/notifications') {
+      inboxLimits.push(Number(url.searchParams.get('limit')))
+      const read = !tutor && url.searchParams.get('unread') !== 'true'
+      return reply({ unread: 0, items: read ? [notice] : [] })
+    }
     if (path === '/api/me/reminders') return reply({ day: true, hour: true, assignment_day: true })
     if (path === '/api/finances/paid' || path === '/api/finances/outstanding')
       return reply({ count: 0, total: 0, items: [] })
@@ -125,9 +150,24 @@ async function scenario(role) {
   const start = origin + '/' + role + '/'
   async function check(path, width, selector) {
     await page.setViewportSize({ width, height: width > 600 ? 885 : 800 })
+    reads.length = 0
     await page.goto(start + path)
     await page.waitForLoadState('networkidle')
     await expect(page.locator(selector).first()).toBeVisible({ timeout: 3000 })
+    const lessons = reads.filter((url) => url.pathname === '/api/lessons')
+    if (path === 'bank') {
+      expect(lessons).toHaveLength(0)
+      expect(reads.some((url) => url.pathname === '/api/students')).toBe(false)
+    }
+    if (path === 'home') {
+      const tests = reads.find((url) => url.pathname.endsWith('/test-issues'))
+      expect(tests?.searchParams.get('attention_only')).toBe('true')
+      if (tutor) {
+        expect(lessons).toHaveLength(1)
+        expect(lessons[0].searchParams.get('scope')).toBe('overview')
+        expect(lessons[0].searchParams.has('start')).toBe(true)
+      }
+    }
     const excess = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
     if (excess > 1)
       errors.push(role + ' ' + path + ' ' + width + ' переполнение на ' + excess + 'px')
@@ -142,13 +182,68 @@ async function scenario(role) {
     await expect(
       page.locator(tutor ? '[data-ui=attention]' : '[data-ui=study-tasks]'),
     ).toBeVisible()
+    if (tutor) {
+      const anotherWeek = page.waitForResponse((response) => {
+        const url = new URL(response.url())
+        return (
+          url.pathname === '/api/lessons' &&
+          url.searchParams.has('start') &&
+          url.searchParams.has('end')
+        )
+      })
+      await page.getByRole('button', { name: 'Прошлая неделя' }).click()
+      await anotherWeek
+    }
     await page.getByRole('link', { name: 'Прогресс', exact: false }).first().click()
     await expect(page.locator('[data-ui=progress-counts]')).toContainText('9')
+    if (tutor) {
+      await page.getByRole('button', { name: 'Создать отчёт' }).click()
+      const editor = page.locator('[data-ui=report-editor]')
+      const comment = editor.getByLabel('Комментарий для родителя')
+      await editor.getByLabel('Имя для отчёта').fill(learner.name)
+      const text = 'Повторили задачи на проценты'
+      await comment.fill(text)
+      failRefresh = true
+      await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
+      await expect(editor.getByRole('alert')).toContainText('Не удалось обновить результаты')
+      await expect(comment).toHaveValue(text)
+      await expect(editor.getByRole('button', { name: 'Предпросмотр' })).toBeDisabled()
+      failRefresh = false
+      await editor.getByRole('button', { name: 'Повторить загрузку' }).click()
+      await expect(editor.getByRole('alert')).toHaveCount(0)
+      await expect(comment).toHaveValue(text)
+      await editor.getByRole('button', { name: 'Предпросмотр' }).click()
+      await expect(editor).toContainText(text)
+      await page.keyboard.press('Escape')
+      await page.getByRole('alertdialog').getByRole('button', { name: 'Выйти' }).click()
+      await expect(editor).toHaveCount(0)
+    }
     await page.getByRole('link', { name: 'Уведомления' }).click()
     await expect(page.getByRole('heading', { name: 'Уведомления' })).toBeVisible()
+    await expect(page.getByText('Непрочитанных уведомлений нет')).toBeVisible()
+    inboxLimits.length = 0
+    const refreshed = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === '/api/notifications' &&
+        new URL(response.url()).searchParams.get('limit') === '26',
+    )
+    await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
+    await refreshed
+    expect(inboxLimits).toEqual([26])
+    if (!tutor) {
+      await page.getByRole('link', { name: 'Все', exact: true }).click()
+      const row = page.locator('[data-ui=notice-row][data-entity="' + notice.id + '"]')
+      await expect(row).toBeVisible()
+      inboxLimits.length = 0
+      await row.click()
+      await expect(page).toHaveURL(start + 'materials?batch=' + notice.id)
+      expect(inboxLimits).not.toContain(26)
+    }
     await page.getByRole('button', { name: 'Настройки', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Фото профиля' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Напоминания' })).toBeVisible()
+    await expect(page.getByLabel('За сутки до занятия')).toBeChecked()
+    await expect(page.getByLabel('За сутки до сдачи работы')).toHaveCount(tutor ? 0 : 1)
     await page.keyboard.press('Escape')
     if (tutor) {
       await page.getByRole('link', { name: 'Ученики', exact: true }).click()
