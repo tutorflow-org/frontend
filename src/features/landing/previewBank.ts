@@ -22,7 +22,7 @@ const russian = subject('ОГЭ', 'Русский язык')
 const passage = [
   '(1) Ливень кончился. (2) Над дорожкой повисла радуга. (3) Как же быстро она растаяла! (4) Я вспомнил, что оставил на скамейке книгу.',
 ]
-export const previewBank = {
+export const previewBank: { questions: (Question | Sample)[]; variants: never[] } = {
   variants: [],
   questions: [
     example(
