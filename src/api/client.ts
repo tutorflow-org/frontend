@@ -1,51 +1,17 @@
-import createClient from 'openapi-fetch'
-import type { components, operations, paths } from './schema'
+import { Failure, http, value } from './transport'
+import { homeworkApi } from './homework'
+export { Failure, http, value } from './transport'
+import type { components, operations } from './schema'
 
 export type Models = components['schemas']
 export type Lesson = Models['LessonResponse']
 export type Student = Models['StudentItem']
 export type Profile = Models['ProfileView']
 export type Conflict = Models['Confirmation']
+export type MaterialQuery = NonNullable<operations['listMaterials']['parameters']['query']>
+export type ReceivedQuery = NonNullable<operations['listReceivedMaterials']['parameters']['query']>
+export type InboxQuery = NonNullable<operations['listNotifications']['parameters']['query']>
 export type PaymentAction = 'mark-paid' | 'clear-payment' | 'complete' | 'cancel' | 'payment'
-
-export class Failure extends Error {
-  constructor(
-    public status: number,
-    public code: string,
-    detail: string,
-    public conflicts: Conflict[] = [],
-    public fields: Record<string, string> = {},
-    public retryAfter?: number,
-  ) {
-    super(detail)
-  }
-}
-
-export const http = createClient<paths>({ credentials: 'same-origin' })
-http.use({
-  async onResponse({ response }) {
-    if (response.ok) return
-    const issue = await response.json().catch(() => ({}))
-    const failure = new Failure(
-      response.status,
-      issue.code,
-      issue.detail || 'Не удалось выполнить запрос. Попробуйте ещё раз.',
-      issue.conflicts,
-      issue.fields,
-      issue.retry_after ?? (Number(response.headers.get('Retry-After')) || undefined),
-    )
-    if (failure.status === 401 && failure.code === 'session_required')
-      window.dispatchEvent(new Event('session-required'))
-    if (failure.code === 'account_changed') window.dispatchEvent(new Event('account-changed'))
-    throw failure
-  },
-})
-
-export async function value<T>(request: Promise<{ data?: T }>): Promise<T> {
-  const { data } = await request
-  if (data === undefined) throw new Error('Пустой ответ сервера')
-  return data
-}
 
 export async function pages<T>(read: (offset: number) => Promise<T[]>) {
   const rows: T[] = []
@@ -84,6 +50,7 @@ export const api = {
 
 export type Write = {
   action: keyof operations
+  area?: 'homework' | 'materials'
   payload: object
   target?: string
   send: (key: string) => Promise<{ id: string }>
@@ -92,6 +59,84 @@ export function workspaceApi(accountId: string) {
   const owner = { 'X-Expected-Account': accountId }
   const command = (key: string) => ({ ...owner, ...header(key) })
   return {
+    homework: homeworkApi(owner),
+    materials: (query: MaterialQuery, signal: AbortSignal) =>
+      value(http.GET('/api/materials', { signal, params: { header: owner, query } })),
+    received: (query: ReceivedQuery, signal: AbortSignal) =>
+      value(http.GET('/api/student/materials', { signal, params: { header: owner, query } })),
+    uploadMaterial: (file: File, key: string, signal: AbortSignal) =>
+      value(
+        http.POST('/api/materials/uploads', {
+          signal,
+          params: { header: { ...command(key), 'X-Filename': encodeURIComponent(file.name) } },
+          headers: { 'Content-Type': 'application/octet-stream' },
+          body: file.name,
+          bodySerializer: () => file,
+        }),
+      ),
+    addLink: (body: Models['MaterialLink'], key: string, signal: AbortSignal) =>
+      value(http.POST('/api/materials/links', { signal, body, params: { header: command(key) } })),
+    sendMaterials: (body: Models['MaterialDelivery']): Write => ({
+      action: 'sendMaterials',
+      area: 'materials',
+      payload: body,
+      send: (key) =>
+        value(http.POST('/api/materials/send', { body, params: { header: command(key) } })),
+    }),
+    updateLibrary: (material_id: string, body: Models['LibraryChange']): Write => ({
+      action: 'updateLibrary',
+      area: 'materials',
+      target: material_id,
+      payload: body,
+      send: (key) =>
+        value(
+          http.PATCH('/api/materials/{material_id}/library', {
+            body,
+            params: { path: { material_id }, header: command(key) },
+          }),
+        ),
+    }),
+    removeMaterial: (material_id: string, body: Models['MaterialRemoval']): Write => ({
+      action: 'removeMaterial',
+      area: 'materials',
+      target: material_id,
+      payload: body,
+      send: (key) =>
+        value(
+          http.POST('/api/materials/{material_id}/remove', {
+            body,
+            params: { path: { material_id }, header: command(key) },
+          }),
+        ),
+    }),
+    materialContent: (material_id: string, usage_id: string | undefined, signal: AbortSignal) =>
+      usage_id
+        ? value(
+            http.GET('/api/student/materials/{material_id}/content/{usage_id}', {
+              signal,
+              parseAs: 'blob',
+              params: { path: { material_id, usage_id }, header: owner },
+            }),
+          )
+        : value(
+            http.GET('/api/materials/{material_id}/content', {
+              signal,
+              parseAs: 'blob',
+              params: { path: { material_id }, header: owner },
+            }),
+          ),
+    inbox: (query: InboxQuery, signal: AbortSignal) =>
+      value(http.GET('/api/notifications', { signal, params: { query, header: owner } })),
+    markRead: (notice_id?: string) =>
+      notice_id
+        ? http.POST('/api/notifications/{notice_id}/read', {
+            params: { path: { notice_id }, header: owner },
+          })
+        : http.POST('/api/notifications/read', { params: { header: owner } }),
+    reminders: (signal: AbortSignal) =>
+      value(http.GET('/api/me/reminders', { signal, params: { header: owner } })),
+    saveReminders: (body: Models['ReminderSettings']) =>
+      http.PUT('/api/me/reminders', { body, params: { header: owner } }),
     connection: (student_id: string, signal: AbortSignal) =>
       value(
         http.GET('/api/students/{student_id}/connection', {

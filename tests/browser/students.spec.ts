@@ -99,3 +99,20 @@ test(
     }
   },
 )
+
+test(
+  'Прямая ссылка на ученика работает даже при сбое общего списка занятий',
+  { tag: ['@UC-066'] },
+  async ({ page }) => {
+    await openWorkspace(page)
+    await openCard(page)
+    await expect(page.getByRole('dialog')).toContainText('Анна Орлова')
+    await page.route(/\/api\/lessons(\?|$)/, (route) =>
+      route.fulfill({ status: 503, json: { detail: 'Список временно недоступен' } }),
+    )
+    await page.reload()
+    await expect(page.locator('main')).toContainText('Не удалось загрузить данные')
+    await expect(page.getByRole('dialog')).toContainText('Анна Орлова')
+    await expect(button(page, 'Изменить карточку')).toBeVisible()
+  },
+)

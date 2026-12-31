@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { button, openWorkspace, workspaceGet } from './workspace'
+import { button, openWorkspace, seedWorkspace, workspaceGet } from './workspace'
 import type { Lesson, Student } from '../../src/api/client'
 
 test(
@@ -197,3 +197,15 @@ test(
     await expect(page.getByRole('alertdialog')).toBeVisible()
   },
 )
+
+test('При обрыве загрузки кабинета доступны безопасное сообщение и повтор', async ({ page }) => {
+  await seedWorkspace(page)
+  const chunk = /\/(src\/Cabinet\.tsx|assets\/Cabinet-[^/?]+\.js)(\?.*)?$/
+  await page.route(chunk, (route) => route.abort())
+  await page.goto('/')
+  await expect(page.getByRole('alert')).toContainText('Не удалось открыть кабинет')
+  await expect(page.locator('body')).not.toContainText('TypeError')
+  await page.unroute(chunk)
+  await button(page, 'Обновить страницу').click()
+  await expect(page.locator('[data-ui="agenda"]')).toBeVisible()
+})

@@ -168,6 +168,8 @@ test(
         'Расписание',
         'Ученики',
         'Финансы',
+        'Задания',
+        'Материалы',
       ])
       const main = await page.getByRole('main').boundingBox()
       const sections = await nav.boundingBox()

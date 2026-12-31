@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react'
+import { RelatedHomework } from '../homework/Homework'
+import { AttachedMaterials } from '../materials/Materials'
 import { StudentConnection } from '../connections/StudentConnection'
 import { StudentActions } from './StudentActions'
 import { NewStudent } from './NewStudent'
@@ -81,6 +83,8 @@ export function StudentCard({ id }: { id: string }) {
               </>
             )}
             <StudentConnection student={student} />
+            <RelatedHomework student={student.id} archived={!!student.archived_at} />
+            <AttachedMaterials student={student.id} archived={!!student.archived_at} />
             <StudentActions student={student} empty={history.data?.length === 0} />
             <h3>
               Все занятия <b className="count">{history.data?.length ?? '…'}</b>

@@ -60,7 +60,9 @@ export async function submitAuth(page: Page, name: string, path: string) {
   return response
 }
 
-export async function openWorkspace(page: Page, slot?: { timezone: string; start: string }) {
+type LessonSlot = { timezone: string; start: string }
+
+export async function seedWorkspace(page: Page, slot?: LessonSlot) {
   const owner: Record<string, string> = {}
   const post = async (path: string, data: object) => {
     const headers = {
@@ -99,6 +101,11 @@ export async function openWorkspace(page: Page, slot?: { timezone: string; start
     duration: 60,
     price: 1800,
   })
+  return today
+}
+
+export async function openWorkspace(page: Page, slot?: LessonSlot) {
+  const today = await seedWorkspace(page, slot)
   await page.goto('/')
   await expect(page.locator('[data-ui="agenda"]')).toBeVisible()
   return today

@@ -1,6 +1,6 @@
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import type { Workspace } from './workspace'
-const panelKeys = ['panel', 'id', 'date', 'start', 'student', 'edit']
+const panelKeys = ['panel', 'id', 'date', 'start', 'student', 'lesson', 'edit']
 export function usePanels() {
   const [params] = useSearchParams()
   const location = useLocation()
