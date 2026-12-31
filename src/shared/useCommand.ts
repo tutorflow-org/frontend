@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Failure, type Write } from '../api/client'
+import { Failure, type Lesson, type Write } from '../api/client'
 import { useWorkspace } from './workspace'
 
 function asFailure(e: unknown) {
@@ -76,7 +76,53 @@ export function useSave() {
   const command = useCommand()
   const [separate, setSeparate] = useState(false)
   const unresolved = useRef<Submission | null>(null)
-  function refresh(write: Write) {
+  async function refreshPaymentDate(
+    lessonId: string,
+    dates: NonNullable<Write['paymentDate']>,
+    conflict: boolean,
+  ) {
+    // У оплаты и занятия разные версии. Для дальнейших действий нужна версия всего занятия.
+    const key = ['workspace', 'lesson', profile.id, lessonId]
+    await cache.cancelQueries({ queryKey: key, exact: true })
+    const fresh = await cache
+      .fetchQuery({
+        queryKey: key,
+        queryFn: ({ signal }) => api.lesson(lessonId, signal),
+        staleTime: 0,
+        retry: false,
+      })
+      .catch(() => undefined)
+    // В другой вкладке занятие могло перейти в другой период или снова попасть в долги.
+    const reloadLists = conflict || !fresh?.paid_on
+    if (!reloadLists) {
+      cache.setQueriesData<Lesson[]>(
+        {
+          queryKey: ['workspace', 'lessons', profile.id],
+          predicate: ({ state }) =>
+            state.fetchStatus === 'idle' &&
+            Array.isArray(state.data) &&
+            state.data.some((row) => row.id === lessonId),
+        },
+        (rows) => rows?.map((row) => (row.id === lessonId ? fresh : row)),
+      )
+    }
+
+    // После 409 введённая дата не применена. Другая вкладка могла снять оплату или перенести её в третий месяц.
+    const months = new Set([dates.from.slice(0, 7), fresh?.paid_on?.slice(0, 7)])
+    if (!conflict) months.add(dates.to.slice(0, 7))
+    return cache.invalidateQueries({
+      predicate: ({ queryKey: [root, area, id, scope], state }) => {
+        if (root !== 'workspace' || id !== profile.id) return false
+        if (area === 'lessons') return reloadLists || state.fetchStatus !== 'idle'
+        if (area === 'due') return !fresh?.paid_on
+        if (area !== 'paid' || typeof scope !== 'string') return false
+        return scope === 'summary' || (conflict && !fresh) || months.has(scope.slice(0, 7))
+      },
+    })
+  }
+  function refresh(write: Write, conflict = false) {
+    if (write.paymentDate && write.target)
+      return refreshPaymentDate(write.target, write.paymentDate, conflict)
     const calendar = [
       'lessons',
       'lesson',
@@ -141,7 +187,7 @@ export function useSave() {
         failure.code === 'payment_changed' ||
         failure.code === 'free_lesson')
     )
-      await refresh(write)
+      await refresh(write, true)
     throw failure
   }
   function retryOriginal() {
