@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { button, submitAuth } from './workspace'
-import { startInvitation, issueInvitation } from './invitations'
+import { connectStudent, startInvitation, issueInvitation } from './invitations'
 
 async function confirmAction(page: Page, title: string) {
   await button(page, title).click()
@@ -16,11 +16,13 @@ test(
       timezoneId: 'Asia/Krasnoyarsk',
     })
     try {
-      await startInvitation(page, student)
-      await submitAuth(student, 'Подтвердить почту', 'registrations/confirm')
-      await expect(student.locator('[data-ui="student-home"]')).toBeVisible()
+      await connectStudent(page, student)
       await expect(student.locator('[data-ui="lesson-row"]')).toContainText('Инна Комарова')
-      await expect(student.getByRole('navigation').getByText('Финансы')).toHaveCount(0)
+      const menu = student.getByRole('navigation', { name: 'Разделы' })
+      await button(student, 'Открыть боковое меню').click()
+      await expect(menu).toBeVisible()
+      await expect(menu.getByRole('link', { name: 'Финансы' })).toHaveCount(0)
+      await button(student, 'Закрыть меню').click()
       for (const [width, height] of [
         [390, 844],
         [1366, 768],
@@ -39,11 +41,15 @@ test(
       await expect(student.getByRole('dialog')).not.toContainText('₽')
       const link = student.url()
       await student.keyboard.press('Escape')
-      await student.getByRole('navigation').getByRole('link', { name: 'Расписание' }).click()
+      await button(student, 'Открыть боковое меню').click()
+      await menu.getByRole('link', { name: 'Расписание' }).click()
+      await expect(student).toHaveURL(/\/student\/schedule$/)
       await expect(student.locator('[data-ui="calendar"]')).toBeVisible()
       await expect(button(student, 'Занятие')).toHaveCount(0)
       await student.goto('/finance?panel=new-lesson')
-      await expect(student.getByText('Страница не найдена')).toBeVisible()
+      await expect(student).toHaveURL(/\/student\/home(?:\?|$)/)
+      await expect(student.locator('[data-ui="student-home"]')).toBeVisible()
+      await expect(student.locator('[data-ui="finance-list"]')).toHaveCount(0)
       await expect(student.getByRole('dialog')).toHaveCount(0)
       await page.reload()
       await expect(page.locator('[data-ui="student-connection"]')).toContainText('Подключён')
@@ -52,7 +58,7 @@ test(
       await student.goto(link)
       await expect(student.getByRole('dialog')).toContainText('Занятие недоступно')
       await expect(student.locator('[data-ui="student-home"]')).toContainText(
-        'Пока нет подключённых',
+        'Подключите репетитора',
       )
       const second = await issueInvitation(page)
       await student.goto(second)
@@ -86,7 +92,7 @@ test(
       ).toBeVisible()
       await button(student, 'Перейти в кабинет').click()
       await expect(student.locator('[data-ui="student-home"]')).toContainText(
-        'Пока нет подключённых',
+        'Подключите репетитора',
       )
     } finally {
       await student.close()

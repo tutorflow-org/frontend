@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { Temporal } from '@js-temporal/polyfill'
-import { button, openWorkspace, workspaceGet } from './workspace'
+import { button, openWorkspace, profileAction, workspaceGet } from './workspace'
 
 async function openCard(page: Page) {
   await page.getByRole('navigation').getByRole('link', { name: 'Ученики' }).click()
@@ -36,20 +36,24 @@ test(
   async ({ page }) => {
     const local = Temporal.Now.plainDateISO('Asia/Krasnoyarsk').add({ days: 5 }).toString()
     await openWorkspace(page, { timezone: 'Asia/Krasnoyarsk', start: local + 'T13:00:00+07:00' })
-    await expect(page.getByRole('link', { name: /Следующее занятие/ })).toBeVisible()
+    const lesson = page.locator('[data-ui="agenda"] [data-ui="lesson-row"]')
+    await expect(lesson).toBeVisible()
+    await expect(lesson).toContainText('13:00')
     await openCard(page)
+    await page.getByRole('tab', { name: /Контакты|Связь/ }).click()
     await button(page, 'В архив').click()
     await expect(page.locator('[data-ui="student-change"]')).toContainText('13:00')
     await button(page, 'Перенести в архив').click()
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await expect(page.locator('[data-ui="student-row"]')).toHaveCount(0)
     await expect((await workspaceGet(page, '/api/lessons')).json()).resolves.toEqual([])
-    await button(page, 'Архив').click()
+    await page.getByRole('button', { name: /^Архив\s*1$/ }).click()
     await page.locator('[data-ui="student-row"]').click()
+    await page.getByRole('tab', { name: /Контакты|Связь/ }).click()
     await button(page, 'Вернуть из архива').click()
     await button(page, 'Вернуть с расписанием').click()
     await expect(page.getByRole('dialog')).toHaveCount(0)
-    await button(page, 'Активные').click()
+    await page.getByRole('button', { name: /^Активные\s*1$/ }).click()
     await expect(page.locator('[data-ui="student-row"]')).toContainText('13:00')
     await expect((await workspaceGet(page, '/api/lessons')).json()).resolves.toHaveLength(1)
   },
@@ -61,11 +65,12 @@ test(
   async ({ page }) => {
     await openWorkspace(page)
     await page.getByRole('navigation').getByRole('link', { name: 'Ученики' }).click()
-    await button(page, 'Ученик').click()
-    await page.locator('[name="name"]').fill('Создан по ошибке')
     await button(page, 'Добавить ученика').click()
+    await page.locator('[name="name"]').fill('Создан по ошибке')
+    await page.locator('[data-ui="save-student"]').click()
     const row = page.locator('[data-ui="student-row"]').filter({ hasText: 'Создан по ошибке' })
     await row.click()
+    await page.getByRole('tab', { name: /Контакты|Связь/ }).click()
     await button(page, 'Удалить карточку').click()
     await expect(page.getByRole('dialog')).toContainText('без возможности восстановления')
     await button(page, 'Удалить').click()
@@ -79,20 +84,25 @@ test(
   'часовой пояс меняет отображение, сохраняя исходный момент урока',
   { tag: ['@UC-061', '@BR-052'] },
   async ({ page }) => {
+    // В 11:00 Красноярска и 07:00 Москвы «Сегодня» означает один и тот же день.
+    await page.clock.setFixedTime(new Date().setUTCHours(4, 0, 0, 0))
     await openWorkspace(page)
-    const time = page.locator('[data-ui="agenda"] [data-ui="lesson-row"] .time strong')
-    await expect(time).toHaveText('12:00')
+    const time = page.locator('[data-ui="agenda"] [data-ui="lesson-row"] .v-clock')
+    await expect(time).toHaveText(/^12:00\s*13:00$/)
     const original = (await (await workspaceGet(page, '/api/lessons')).json())[0].starts_at
     for (const [zone, expected] of [
-      ['Europe/Moscow', '08:00'],
-      ['', '12:00'],
+      ['Europe/Moscow', /^08:00\s*09:00$/],
+      ['', /^12:00\s*13:00$/],
     ] as const) {
-      await page.getByRole('button', { name: /Меню профиля/ }).click()
-      await page.getByRole('menuitem', { name: 'Настройки' }).click()
+      await profileAction(page, 'Настройки профиля')
       await page.getByLabel('Часовой пояс').selectOption(zone)
       await button(page, 'Сохранить').click()
       await expect(page.getByRole('dialog')).toHaveCount(0)
       await page.reload()
+      await expect(page.locator('[data-ui="agenda"]')).toBeVisible()
+      await expect(
+        page.locator('[data-ui="agenda"]').getByRole('button', { name: /^Сегодня/ }),
+      ).toHaveAttribute('aria-expanded', 'true')
       await expect(time).toHaveText(expected)
       const lessons = await (await workspaceGet(page, '/api/lessons')).json()
       expect(lessons.map((row: { starts_at: string }) => row.starts_at)).toEqual([original])

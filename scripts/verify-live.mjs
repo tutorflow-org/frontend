@@ -1,0 +1,205 @@
+// Проверяем собранный клиент в изолированном контексте с вымышленными данными.
+import { fileURLToPath } from 'node:url'
+import { chromium, expect } from '@playwright/test'
+
+const origin = 'https://fenloop.test'
+const owner = crypto.randomUUID(),
+  recipient = crypto.randomUUID(),
+  card = crypto.randomUUID(),
+  connection = crypto.randomUUID()
+const learner = { id: card, name: 'Анна Орлова', duration: 60, price: 1800 }
+const progress = {
+  lessons: 9,
+  cancelled_lessons: 1,
+  assignments: 7,
+  results: [],
+  best: [],
+  revise: [],
+  check: [],
+  overdue: [],
+  next_steps: ['Повторить выражения со скобками'],
+}
+const errors = []
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined })
+async function scenario(role) {
+  const tutor = role === 'tutor'
+  const name = tutor ? 'Мария' : 'Анна'
+  const profile = {
+    id: tutor ? owner : recipient,
+    role,
+    timezone: 'Europe/Moscow',
+    display_name: name,
+    name,
+    has_photo: false,
+  }
+  const page = await browser.newPage({ locale: 'ru-RU', reducedMotion: 'reduce' })
+  const calls = new Set()
+  let retry = tutor
+  page.setDefaultTimeout(4500)
+  page.on('pageerror', (e) => errors.push(String(e)))
+  page.on('console', (message) => {
+    if (message.type() === 'error' && !message.text().includes('Failed to load resource'))
+      errors.push(message.text())
+  })
+  await page.route('**/*', async (route) => {
+    const req = route.request()
+    const url = new URL(req.url()),
+      path = url.pathname
+    if (url.origin !== origin) {
+      errors.push(url.origin)
+      return route.abort()
+    }
+    if (!path.startsWith('/api/')) {
+      const asset =
+        path.startsWith('/assets/') || path.startsWith('/fenloop/') ? path : '/index.html'
+      return route.fulfill({ path: fileURLToPath(new URL('../dist' + asset, import.meta.url)) })
+    }
+    calls.add(path)
+    const reply = (json) => route.fulfill({ json })
+    if (path === '/api/me/profile') return reply(profile)
+    if (req.headers()['x-expected-account'] !== profile.id) errors.push('Account header ' + path)
+    if (path === '/api/students') {
+      if (retry) {
+        retry = false
+        return route.fulfill({ status: 503, json: { detail: 'Проверка повтора' } })
+      }
+      return reply(url.searchParams.get('archived') ? [] : [learner])
+    }
+    if (path === '/api/students/' + card)
+      return reply({ ...learner, contacts: 'anna@example.test', archived_at: null, notes: null })
+    if (path === '/api/students/' + card + '/connection')
+      return reply({
+        id: connection,
+        state: 'connected',
+        student_name: learner.name,
+        token: null,
+        expires_at: null,
+      })
+    if (path === '/api/student/calendar')
+      return reply({
+        lessons: [],
+        tutors: [{ id: owner, connection_id: connection, name: 'Мария', archived: false }],
+        next_lesson: null,
+      })
+    if (
+      path ===
+      (tutor ? '/api/students/' + card + '/progress' : '/api/student/progress/' + connection)
+    )
+      return reply(progress)
+    if (path === '/api/notifications') return reply({ unread: 0, items: [] })
+    if (path === '/api/me/reminders') return reply({ day: true, hour: true, assignment_day: true })
+    if (path === '/api/finances/paid' || path === '/api/finances/outstanding')
+      return reply({ count: 0, total: 0, items: [] })
+    if (path === '/api/exams/ru-2027')
+      return reply({
+        year: 2027,
+        subject: 'Русский язык',
+        revision: 'demo',
+        minutes: 200,
+        maxima: [1, 1],
+        groups: [],
+        specs_url: '',
+      })
+    if (path === '/api/support/tickets' && url.searchParams.get('staff') === 'true')
+      return route.fulfill({ status: 403, json: { detail: 'Только для сотрудников' } })
+    if (
+      [
+        '/api/me/history',
+        '/api/lessons',
+        '/api/materials',
+        '/api/student/materials',
+        '/api/homework',
+        '/api/student/homework',
+        '/api/assessments',
+        '/api/exams/ru-2027/questions',
+        '/api/test-issues',
+        '/api/student/test-issues',
+        '/api/students/' + card + '/reports',
+        '/api/support/tickets',
+      ].includes(path)
+    )
+      return reply([])
+    errors.push('Неожиданный запрос ' + req.method() + ' ' + path)
+    return route.fulfill({ status: 404, json: { detail: 'Неизвестный запрос' } })
+  })
+  const start = origin + '/' + role + '/'
+  async function check(path, width, selector) {
+    await page.setViewportSize({ width, height: width > 600 ? 885 : 800 })
+    await page.goto(start + path)
+    await page.waitForLoadState('networkidle')
+    await expect(page.locator(selector).first()).toBeVisible({ timeout: 3000 })
+    const excess = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+    if (excess > 1)
+      errors.push(role + ' ' + path + ' ' + width + ' переполнение на ' + excess + 'px')
+    if (process.env.BOOK_PREVIEWS === '1')
+      await page.screenshot({
+        path: 'dist-designbook/' + role + '-' + path.replace(/[^a-z]/g, '-') + '-' + width + '.png',
+      })
+  }
+  try {
+    await page.goto(origin + '/cabinet')
+    if (tutor) await page.getByRole('button', { name: 'Повторить загрузку', exact: true }).click()
+    await expect(
+      page.locator(tutor ? '[data-ui=attention]' : '[data-ui=study-tasks]'),
+    ).toBeVisible()
+    await page.getByRole('link', { name: 'Прогресс', exact: false }).first().click()
+    await expect(page.locator('[data-ui=progress-counts]')).toContainText('9')
+    await page.getByRole('link', { name: 'Уведомления' }).click()
+    await expect(page.getByRole('heading', { name: 'Уведомления' })).toBeVisible()
+    await page.getByRole('button', { name: 'Настройки', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Фото профиля' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Напоминания' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    if (tutor) {
+      await page.getByRole('link', { name: 'Ученики', exact: true }).click()
+      await page.locator('[data-ui=student-row]').click()
+      await expect(page.locator('[data-ui=student-summary]')).toContainText('9')
+      await page.getByRole('link', { name: 'Прогресс и отчёты' }).click()
+      await expect(page.locator('[data-ui=reports]')).toBeVisible()
+      await expect(page).toHaveURL(start + 'progress?student=' + card)
+    }
+    const sections = {
+      home: tutor ? '[data-ui=attention]' : '[data-ui=study-tasks]',
+      schedule: 'main[data-ui=schedule]',
+      work: 'main[data-ui=homework] .card',
+      materials: 'main[data-ui=materials]',
+      progress: '[data-ui=progress-counts]',
+      support: '[data-ui=ticket-list]',
+      admin: 'main[data-ui=admin] h1',
+      notifications: 'main[data-ui=notifications]',
+      ...(tutor
+        ? {
+            people: '[data-ui=student-row]',
+            finance: '.fn-trend',
+            bank: '[data-ui=assessments]',
+            'bank?tab=exam': '.at-panel',
+            'bank?create=test': '[data-ui=assessments]',
+            attention: '[data-ui=attention]',
+          }
+        : { tests: '[data-ui=assessments]' }),
+    }
+    for (const width of [1920, 1366, 390, 320])
+      for (const [path, selector] of Object.entries(sections)) await check(path, width, selector)
+    expect(
+      calls.has(
+        tutor ? '/api/students/' + card + '/progress' : '/api/student/progress/' + connection,
+      ),
+    ).toBeTruthy()
+    console.log(role, Object.keys(sections).length, 'экранов, 1920, 1366, 390, 320 px')
+  } catch (e) {
+    console.error(
+      page.url(),
+      (await page.locator('body').innerText()).slice(0, 320),
+      errors.slice(0, 4),
+    )
+    throw e
+  } finally {
+    await page.close()
+  }
+}
+try {
+  await Promise.all([scenario('tutor'), scenario('student')])
+  expect(errors).toEqual([])
+} finally {
+  await browser.close()
+}

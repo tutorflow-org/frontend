@@ -1,14 +1,14 @@
 import { test, expect, type Page } from '@playwright/test'
-import { openWorkspace, button, submitAuth } from './workspace'
-import { startInvitation } from './invitations'
+import { openWorkspace, button } from './workspace'
+import { connectStudent, openConnectedLesson } from './invitations'
 
 test(
   'Без подключения можно исправить условие и срок, отмена сохраняет историю',
   { tag: ['@BR-021', '@BR-026'] },
   async ({ page }) => {
     await openWorkspace(page)
-    await page.goto('/homework')
-    await button(page, 'Задать задание').click()
+    await page.goto('/tutor/work')
+    await button(page, 'Новое задание').click()
     await page.getByRole('combobox', { name: 'Ученик' }).selectOption({ label: 'Анна Орлова' })
     await page.getByLabel('Название задания').fill('Чтение')
     await page.getByLabel('Условие', { exact: true }).fill('Прочитайте § 10')
@@ -32,14 +32,16 @@ test(
     await expect(page.getByRole('dialog')).toContainText('Прочитайте § 12')
     await button(page, 'Изменить срок').click()
     const year = new Date().getFullYear() + 1
-    await page.getByLabel(/Срок сдачи/).fill(year + '-03-15T13:40')
+    await page.getByRole('checkbox', { name: 'Без срока' }).uncheck()
+    await page.getByLabel('Дата сдачи', { exact: true }).fill(year + '-03-15')
+    await page.locator('input[name=due-time]').fill('13:40')
     await button(page, 'Сохранить срок').click()
     await expect(row).toContainText('13:40')
     await row.click()
     await button(page, 'Отменить задание').click()
     await page.getByRole('alertdialog').getByRole('button', { name: 'Отменить задание' }).click()
     await expect(row).toContainText('Отменено')
-    await expect(page).toHaveURL(/\/homework$/)
+    await expect(page).toHaveURL(/\/tutor\/work$/)
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await page.reload()
     await row.click()
@@ -62,14 +64,9 @@ test(
       tab.locator('[data-ui="homework-row"]').filter({ hasText: 'Проверка орфографии' })
     const action = (tab: Page) => tab.getByRole('dialog')
     try {
-      await startInvitation(page, student)
-      await submitAuth(student, 'Подтвердить почту', 'registrations/confirm')
-      await expect(student.locator('[data-ui="student-home"]')).toBeVisible()
-      await page.reload()
-      await expect(page.locator('[data-ui="student-connection"]')).toContainText('Подключён')
-      await page.getByRole('dialog').locator('[data-ui="lesson-row"]').click()
-      await expect(page.getByRole('dialog', { name: 'Занятие', exact: true })).toBeVisible()
-      await button(page, 'Задать задание').click()
+      await connectStudent(page, student)
+      await openConnectedLesson(page)
+      await button(page, 'Новое задание').click()
       await expect(page).toHaveURL(/[?&]lesson=/)
       const lesson = new URL(page.url()).searchParams.get('lesson')
       await page.getByLabel('Название задания').fill('Проверка орфографии')
@@ -84,7 +81,7 @@ test(
       await button(page, 'Выдать задание').click()
       expect((await issued).postDataJSON().lesson_id).toBe(lesson)
       await expect(item(page)).toHaveCount(1)
-      await student.goto('/homework')
+      await student.goto('/student/work')
       await item(student).click()
       await button(student, 'Вложение 1').click()
       await expect(student.getByRole('link', { name: 'Открыть example.org' })).toHaveAttribute(
@@ -119,7 +116,7 @@ test(
       await student.getByLabel('Ваше решение').fill('Первый ответ')
       await button(student, 'Сдать задание').click()
       await expect(item(student)).toContainText('На проверке')
-      await page.goto('/homework')
+      await page.goto('/tutor/work')
       await item(page).click()
       await expect(action(page)).toContainText('Первый ответ')
       await expect(action(page)).not.toContainText('Пробный ответ')
@@ -139,7 +136,7 @@ test(
       await expect(action(student)).toHaveCount(0)
       await button(page, 'Сохранить результат').click()
       await expect(action(page)).toContainText('Задание изменилось')
-      await page.goto('/homework')
+      await page.goto('/tutor/work')
       await expect(item(page)).toContainText('На проверке')
       await item(page).click()
       await expect(action(page)).toContainText('Уточнение')
@@ -184,11 +181,9 @@ test(
       timezoneId: 'Asia/Krasnoyarsk',
     })
     try {
-      await startInvitation(page, student)
-      await submitAuth(student, 'Подтвердить почту', 'registrations/confirm')
-      await expect(student.locator('[data-ui="student-home"]')).toBeVisible()
-      await page.goto('/homework')
-      await button(page, 'Задать задание').click()
+      await connectStudent(page, student)
+      await page.goto('/tutor/work')
+      await button(page, 'Новое задание').click()
       await page.getByRole('combobox', { name: 'Ученик' }).selectOption({ label: 'Анна Орлова' })
       await page.getByLabel('Название задания').fill('Чтение')
       await page.getByLabel('Условие', { exact: true }).fill('Прочитайте § 10')
@@ -196,7 +191,7 @@ test(
       await button(page, 'Выдать задание').click()
       const row = page.locator('[data-ui="homework-row"]')
       await expect(row).toHaveCount(1)
-      await student.goto('/notifications?unread=1')
+      await student.goto('/student/notifications?unread=1')
       await student.locator('[data-ui="notice-row"]').filter({ hasText: 'Новое задание' }).click()
       await expect(student.getByRole('dialog')).toContainText('Прочитайте § 10')
       await button(student, 'Отметить выполнение').click()
@@ -209,7 +204,7 @@ test(
       await page.getByRole('combobox', { name: 'Результат' }).selectOption('0')
       await button(page, 'Сохранить результат').click()
       await expect(row).toContainText('Не зачтено')
-      await student.goto('/homework')
+      await student.goto('/student/work')
       await expect(student.locator('[data-ui="homework-row"]')).toContainText('Не зачтено')
     } finally {
       await student.close()
