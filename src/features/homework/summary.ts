@@ -37,6 +37,26 @@ export function canReview(work: Work, mode: 'grade' | 'return') {
   return work.status === 'submitted' || work.status === 'graded'
 }
 
+export function answerUnavailable(work: Work, now: number) {
+  if ('student_id' in work || work.archived) return 'Доступна только история.'
+  if (work.status === 'cancelled') return 'Задание отменено.'
+  if (work.status === 'graded') return 'Работа уже проверена.'
+  if (work.due_at && Date.parse(work.due_at) <= now) return 'Срок сдачи истёк.'
+  return ''
+}
+
+// Сохранение черновика в другой вкладке не меняет версию самой работы.
+export function draftChanged(before: Details, after: Details) {
+  if (!('draft' in before && 'draft' in after)) return false
+  const first = before.draft
+  const last = after.draft
+  return (
+    first?.text !== last?.text ||
+    first?.files.length !== last?.files.length ||
+    !!first?.files.some((id, i) => id !== last?.files[i])
+  )
+}
+
 export function dueInput(value: string | null, zone: string) {
   return value ? dateOf(value, zone) + 'T' + clock(value, zone) : ''
 }

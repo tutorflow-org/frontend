@@ -1,6 +1,13 @@
 import { expect, it } from 'vitest'
 import type { Models } from '../src/api/client'
-import { canReview, deadline, dueInput, returnDeadline } from '../src/features/homework/summary'
+import {
+  answerUnavailable,
+  canReview,
+  deadline,
+  draftChanged,
+  dueInput,
+  returnDeadline,
+} from '../src/features/homework/summary'
 
 it('BR-026 сохраняет исходный момент при редактировании срока в повторный час', () => {
   const zone = 'Europe/Berlin'
@@ -63,4 +70,54 @@ it('перед повторной проверкой учитывает акту
   const offline = { ...work, connection_id: null, status: 'assigned' as const }
   expect(canReview(offline, 'grade')).toBe(true)
   expect(canReview(offline, 'return')).toBe(false)
+})
+
+const student: Models['StudentDetails'] = {
+  work: {
+    id: 'work',
+    tutor_id: 'tutor',
+    lesson_id: null,
+    archived: false,
+    title: 'Пробный ответ',
+    instruction: '',
+    files: [],
+    completion: 'solution',
+    grading: 'pass',
+    maximum: null,
+    status: 'assigned',
+    assigned_at: work.assigned_at,
+    due_at: '2026-10-25T01:30:00Z',
+    first_submitted_at: null,
+    submitted_at: null,
+    grade: null,
+    graded_at: null,
+    version: 'v2',
+    changed_at: work.changed_at,
+  },
+  events: [],
+  draft: { text: 'Мой пример', files: ['first'] },
+}
+
+it('после обновления версии разрешает продолжить только открытую работу в пределах нового срока', () => {
+  const task = student.work
+  const now = Date.parse(task.due_at!)
+  expect(answerUnavailable(task, now)).toContain('истёк')
+  expect(answerUnavailable({ ...task, due_at: null }, now)).toBe('')
+  expect(answerUnavailable(task, now - 1)).toBe('')
+  expect(answerUnavailable({ ...task, archived: true }, now - 1)).toBeTruthy()
+  expect(answerUnavailable({ ...task, status: 'graded' }, now - 1)).toBeTruthy()
+  expect(answerUnavailable({ ...task, status: 'cancelled' }, now - 1)).toBeTruthy()
+})
+
+it('замечает изменения черновика в другой вкладке даже без смены версии задания', () => {
+  expect(
+    draftChanged(student, { ...student, draft: { text: 'Мой пример', files: ['first'] } }),
+  ).toBe(false)
+  expect(
+    draftChanged(student, { ...student, draft: { text: 'Другая запись', files: ['first'] } }),
+  ).toBe(true)
+  expect(
+    draftChanged(student, { ...student, draft: { text: 'Мой пример', files: ['second'] } }),
+  ).toBe(true)
+  expect(draftChanged(student, { ...student, draft: null })).toBe(true)
 })

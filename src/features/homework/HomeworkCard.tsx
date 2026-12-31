@@ -9,8 +9,10 @@ import { studentReadOptions } from '../connections/studentCalendar'
 import { AttachmentInputs, useFileQueue } from '../materials/AttachmentInputs'
 import { Instruction } from './Instruction'
 import {
+  answerUnavailable,
   canReview,
   deadline,
+  draftChanged,
   dueInput,
   gradeLabel,
   moment,
@@ -111,10 +113,10 @@ function Action({
       : undefined
   const initial = previous ? ('text' in previous ? previous.text : (previous.answer ?? '')) : ''
   const [text, change] = useState(initial)
-  const [filesDirty, markFiles] = useState(false)
+  const files = previous?.files ?? []
   const queue = useFileQueue(
-    previous?.files.map((id, i) => ({ id, title: 'Вложение ' + (i + 1) })) ?? [],
-    markFiles,
+    files.map((id, i) => ({ id, title: 'Вложение ' + (i + 1) })),
+    save.clear,
   )
   const [oldDue, setOldDue] = useState(() =>
     mode === 'deadline' ? work.due_at : mode === 'return' ? returnDeadline(work.due_at, now) : null,
@@ -125,22 +127,29 @@ function Action({
   const busy = save.pending || queue.uploading
   const dirty =
     text !== initial ||
-    filesDirty ||
+    queue.items.length !== files.length ||
+    queue.items.some((file, i) => file.id !== files[i]) ||
     (mode === 'grade' && grade !== (work.grade ?? '')) ||
     due !== dueInput(oldDue, zone)
   const check = work.completion === 'check'
   const review = mode === 'grade' || mode === 'return'
+  const unavailable = answer && latest ? answerUnavailable(latest.work, now) : ''
+  const otherDraft = answer && latest && draftChanged(data, latest)
   const changed =
-    review && latest && (latest.work.version !== work.version || !canReview(latest.work, mode))
-  const blocked = review && (changed || save.error?.code === 'homework_changed')
+    latest &&
+    ((answer && (unavailable || otherDraft || latest.work.version !== work.version)) ||
+      (review && (latest.work.version !== work.version || !canReview(latest.work, mode))))
+  const blocked =
+    (answer || review) && (changed || !latest || save.error?.code === 'homework_changed')
   const canContinue =
+    review &&
     changed &&
     canReview(latest.work, mode) &&
     'student_id' in work &&
     'student_id' in latest.work &&
     latest.work.connection_id === work.connection_id
 
-  function reviewLatest(fresh: Details) {
+  function acceptLatest(fresh: Details) {
     save.clear()
     setMessage('')
     if (mode === 'return') {
@@ -218,16 +227,41 @@ function Action({
           <div className="notice stack" role="alert">
             {!changed ? (
               <>
-                Задание изменилось. Загрузите актуальную версию перед проверкой.
+                Загрузите актуальную версию задания. Введённые данные останутся в форме.
                 <button type="button" className="btn" onClick={retry}>
                   Обновить задание
                 </button>
               </>
+            ) : answer ? (
+              unavailable ? (
+                <span>
+                  {unavailable} {!check && 'Ваш ответ остался в форме.'}
+                </span>
+              ) : (
+                <>
+                  <span>
+                    {otherDraft ? 'Черновик изменился в другой вкладке.' : 'Задание изменилось.'}{' '}
+                    Проверьте условие и срок сдачи.
+                    {!check && ' Ваш текст и вложения остались в форме.'}
+                  </span>
+                  {otherDraft && 'draft' in latest && latest.draft && (
+                    <section className="stack">
+                      <strong>Новый черновик</strong>
+                      <p className="work-text">{latest.draft.text}</p>
+                      <Files id={work.id} files={latest.draft.files} answer />
+                      <small>При сохранении или сдаче ваш ответ заменит этот черновик.</small>
+                    </section>
+                  )}
+                  <button type="button" className="btn" onClick={() => acceptLatest(latest)}>
+                    {check ? 'Перейти к новой версии' : 'Продолжить с моим ответом'}
+                  </button>
+                </>
+              )
             ) : canContinue ? (
               <>
                 Задание изменилось. Проверьте обновлённый ответ и время сдачи. Ваш комментарий
                 остался в форме.
-                <button type="button" className="btn" onClick={() => reviewLatest(latest)}>
+                <button type="button" className="btn" onClick={() => acceptLatest(latest)}>
                   Продолжить проверку
                 </button>
               </>
@@ -305,7 +339,12 @@ function Action({
           {message && <p role="alert">{message}</p>}
           {!blocked && <Notice error={save.error} retryOriginal={save.retryOriginal} />}
           {answer && !check && (
-            <button type="button" className="btn" onClick={() => void submit(true)}>
+            <button
+              type="button"
+              className="btn"
+              disabled={!!blocked}
+              onClick={() => void submit(true)}
+            >
               Сохранить черновик
             </button>
           )}

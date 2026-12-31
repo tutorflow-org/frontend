@@ -5,7 +5,7 @@ import { pages } from '../api/client'
 import { useWorkspace } from '../shared/workspace'
 import { useLive } from './context'
 import { Folio, Leaves } from '../ui/fenloop/Marks'
-import { moment } from '../features/homework/summary'
+import { canReview, moment } from '../features/homework/summary'
 import { DataState } from '../ui/fenloop/DataState'
 
 export function useActions() {
@@ -25,7 +25,7 @@ export function useActions() {
       pages((offset) =>
         api.homework.list(
           student,
-          { limit: 100, offset, ...(student ? { active_only: true } : { status: 'submitted' }) },
+          { limit: 100, offset, active_only: true, ...(student ? {} : { status: 'submitted' }) },
           signal,
         ),
       ),
@@ -34,7 +34,9 @@ export function useActions() {
     ...options,
     queryKey: ['workspace', 'assessments', profile.id, 'inbox'],
     queryFn: ({ signal }) =>
-      pages((offset) => api.assessments.issues(student, { limit: 100, offset }, signal)),
+      pages((offset) =>
+        api.assessments.issues(student, { limit: 100, offset, attention_only: true }, signal),
+      ),
   })
   const items = [
     ...(work.data ?? [])
@@ -42,7 +44,7 @@ export function useActions() {
         student
           ? (row.status === 'assigned' || row.status === 'revision') &&
             (!row.due_at || Date.parse(row.due_at) > now)
-          : row.status === 'submitted',
+          : row.status === 'submitted' && canReview(row, 'grade'),
       )
       .map((row) => ({
         id: row.id,
