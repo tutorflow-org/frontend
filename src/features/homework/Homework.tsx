@@ -1,3 +1,9 @@
+import { Link } from 'react-router'
+import { Plus, ChevronRight } from 'lucide-react'
+import { ChoiceMenu } from '../../designbook/demo/ChoiceMenu'
+import { EmptyState } from '../../ui/fenloop/Controls'
+import { Folio } from '../../ui/fenloop/Marks'
+import pencil from '../../designbook/assets/pencil.webp'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { WorkFilter } from '../../api/homework'
@@ -7,7 +13,7 @@ import { studentReadOptions } from '../connections/studentCalendar'
 import { gradeLabel, moment, statusLabels, type Work } from './summary'
 
 const size = 25
-function WorkRows({ filters }: { filters: WorkFilter }) {
+function WorkRows({ filters, full = false }: { filters: WorkFilter; full?: boolean }) {
   const { api, profile, open, students, zone } = useWorkspace()
   const [offset, setOffset] = useState(0)
   const query = { ...filters, limit: size + 1, offset }
@@ -39,16 +45,33 @@ function WorkRows({ filters }: { filters: WorkFilter }) {
               data-entity={work.id}
               onClick={() => open('homework', { id: work.id })}
             >
-              <strong>{work.title}</strong>
-              <span>
-                {learner && learner + ' · '}
-                {statusLabels[work.status]}
-                {work.grade !== null && ' · ' + gradeLabel(work, work.grade)}
+              <span className="fl-work-name">
+                {full && <Folio />}
+                <strong>{work.title}</strong>
               </span>
-              <small>{work.due_at ? 'Срок · ' + moment(work.due_at, zone) : 'Без срока'}</small>
+              <span>
+                {learner && learner + ', '}
+                {statusLabels[work.status]}
+                {work.grade !== null && ', ' + gradeLabel(work, work.grade)}
+              </span>
+              <small>{work.due_at ? 'Срок сдачи ' + moment(work.due_at, zone) : 'Без срока'}</small>
+              {full && <ChevronRight className="fl-work-open" size={19} aria-hidden />}
             </button>
           )
         })
+      ) : full ? (
+        <EmptyState
+          art={<img src={pencil} alt="" />}
+          title={filters.status ? 'Нет заданий с таким статусом' : 'Заданий пока нет'}
+        >
+          <span>
+            {filters.status
+              ? 'Выберите другой статус или вернитесь ко всем заданиям.'
+              : profile.role === 'student'
+                ? 'Здесь появятся задания репетитора, ваши ответы и комментарии к ним.'
+                : 'Выдайте первую работу ученику. Здесь можно будет проверить ответ или вернуть его на доработку.'}
+          </span>
+        </EmptyState>
       ) : (
         <p>Заданий пока нет</p>
       )}
@@ -82,7 +105,7 @@ export function RelatedHomework({
       <WorkRows filters={lesson ? { lesson_id: lesson } : { student_id: student }} />
       {profile.role === 'tutor' && student && !archived && (
         <button type="button" className="btn" onClick={() => open('assign', { student, lesson })}>
-          Задать задание
+          Новое задание
         </button>
       )}
     </section>
@@ -99,27 +122,32 @@ export function Homework() {
         action={
           profile.role === 'tutor' && (
             <button className="btn dark" onClick={() => open('assign')}>
-              Задать задание
+              <Plus size={19} />
+              Новое задание
             </button>
           )
         }
       />
       <div className="material-toolbar">
-        <select
-          aria-label="Статус задания"
-          value={status ?? ''}
-          onChange={(e) => filter((e.target.value || undefined) as Work['status'] | undefined)}
-        >
-          <option value="">Все задания</option>
-          {Object.entries(statusLabels).map(([id, title]) => (
-            <option value={id} key={id}>
-              {title}
-            </option>
-          ))}
-        </select>
+        <ChoiceMenu<Work['status'] | 'all'>
+          label="Статус задания"
+          name="fl-work-filter"
+          value={status ?? 'all'}
+          onChange={(v) => filter(v === 'all' ? undefined : v)}
+          options={[
+            { id: 'all', label: 'Все задания' },
+            ...(Object.keys(statusLabels) as Work['status'][]).map((id) => ({
+              id,
+              label: statusLabels[id],
+            })),
+          ]}
+        />
+        <Link className="link" to={profile.role === 'tutor' ? '/tutor/bank' : '/student/tests'}>
+          {profile.role === 'tutor' ? 'Собрать тест' : 'Мои тесты'} <ChevronRight size={17} />
+        </Link>
       </div>
-      <section className="card">
-        <WorkRows key={status ?? 'all'} filters={{ status }} />
+      <section className="card fl-records">
+        <WorkRows full key={status ?? 'all'} filters={{ status }} />
       </section>
     </>
   )

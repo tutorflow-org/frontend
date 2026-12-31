@@ -1,3 +1,6 @@
+import { Paperclip, Link2, Plus, Send } from 'lucide-react'
+import { EmptyState } from '../../ui/fenloop/Controls'
+import clip from '../../designbook/assets/paperclip.webp'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
@@ -34,7 +37,7 @@ export function History({ item }: { item: Material }) {
         const assigned = use.homework_id
         return (
           <li key={use.id} data-entity={use.id}>
-            {use.student_name && use.student_name + ' · '}
+            {use.student_name && use.student_name + ' — '}
             {assigned ? (
               <button
                 className="link"
@@ -54,12 +57,12 @@ export function History({ item }: { item: Material }) {
             ) : (
               'Напрямую'
             )}
-            {use.sent_at && ' · Передано ' + pretty(dateOf(use.sent_at, zone))}
+            {use.sent_at && ' — Передано ' + pretty(dateOf(use.sent_at, zone))}
             {use.closed
               ? lesson
-                ? ' · Откреплено'
-                : ' · Доступ закрыт'
-              : !use.sent_at && ' · Не передано'}
+                ? ' — Откреплено'
+                : ' — Доступ закрыт'
+              : !use.sent_at && ' — Не передано'}
           </li>
         )
       })}
@@ -71,11 +74,12 @@ function Row({ item }: { item: Material }) {
   const { open, profile } = useWorkspace()
   return (
     <article className="material-row" data-ui="material-row" data-entity={item.id}>
-      <div>
+      <div className="fl-material-name">
+        {item.kind === 'link' ? <Link2 size={20} /> : <Paperclip size={20} />}
         <strong>{item.title}</strong>
-        {item.tutor_name && <small> · {item.tutor_name}</small>}
+        {item.tutor_name && <small> — {item.tutor_name}</small>}
         {item.kind !== 'link' && !item.deleted && (
-          <small> · {Math.ceil(item.size / 1000)} КБ</small>
+          <small> — {Math.ceil(item.size / 1000)} КБ</small>
         )}
       </div>
       <History item={item} />
@@ -102,7 +106,15 @@ function Row({ item }: { item: Material }) {
   )
 }
 
-function MaterialRows({ filters, empty }: { filters: Query; empty: string }) {
+function MaterialRows({
+  filters,
+  empty,
+  full = false,
+}: {
+  filters: Query
+  empty: string
+  full?: boolean
+}) {
   const { api, profile } = useWorkspace()
   const [offset, setOffset] = useState(0)
   const query = { ...filters, offset, limit: size + 1 }
@@ -124,6 +136,20 @@ function MaterialRows({ filters, empty }: { filters: Query; empty: string }) {
     <>
       {materials.data.length ? (
         materials.data.slice(0, size).map((item) => <Row key={item.id} item={item} />)
+      ) : full ? (
+        <EmptyState title={empty} art={<img src={clip} alt="" />}>
+          <span>
+            {filters.search
+              ? 'Попробуйте другое название.'
+              : filters.batch_id
+                ? 'Вернитесь ко всем материалам или уточните доступ у репетитора.'
+                : profile.role === 'student'
+                  ? 'Репетитор может прикрепить к уроку ссылку, изображение или PDF. Всё это появится здесь.'
+                  : filters.scope === 'sent'
+                    ? 'Отправьте ученику файл или ссылку. Здесь появится история отправок.'
+                    : 'Сохраните файлы и ссылки, чтобы использовать их на следующих занятиях.'}
+          </span>
+        </EmptyState>
       ) : (
         <p>{empty}</p>
       )}
@@ -187,9 +213,15 @@ export function Materials() {
         title="Материалы"
         action={
           tutor && (
-            <button className="btn dark" onClick={() => open('library')}>
-              В библиотеку
-            </button>
+            <div className="v-actions">
+              <button className="btn" onClick={() => open('library')}>
+                <Plus size={19} />В библиотеку
+              </button>
+              <button className="btn dark" onClick={() => open('share')}>
+                <Send size={18} />
+                Отправить
+              </button>
+            </div>
           )
         }
       />
@@ -231,8 +263,9 @@ export function Materials() {
           </Link>
         )
       )}
-      <section className="card">
+      <section className="card fl-records">
         <MaterialRows
+          full
           key={JSON.stringify(query)}
           filters={query}
           empty={

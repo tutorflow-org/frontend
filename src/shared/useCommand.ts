@@ -77,9 +77,23 @@ export function useSave() {
   const [separate, setSeparate] = useState(false)
   const unresolved = useRef<Submission | null>(null)
   function refresh(write: Write) {
-    const calendar = ['lessons', 'lesson', 'paid', 'due', 'notifications', 'materials', 'homework']
+    const calendar = [
+      'lessons',
+      'lesson',
+      'paid',
+      'due',
+      'notifications',
+      'materials',
+      'homework',
+      'assessments',
+      'progress',
+    ]
     if (write.area)
-      return cache.invalidateQueries({ queryKey: ['workspace', write.area, profile.id] })
+      return Promise.all(
+        [write.area, 'notifications', 'progress'].map((area) =>
+          cache.invalidateQueries({ queryKey: ['workspace', area, profile.id] }),
+        ),
+      )
     const removed =
       write.action === 'changeStudentStatus' &&
       'action' in write.payload &&
@@ -98,7 +112,9 @@ export function useSave() {
     }
     return cache.invalidateQueries({
       predicate: ({ queryKey: [root, area, id] }) =>
-        root === 'workspace' && id === profile.id && areas.includes(String(area)),
+        root === 'workspace' &&
+        id === profile.id &&
+        (areas.includes(String(area)) || area === 'progress'),
     })
   }
   async function previousSaved(old: Submission): Promise<never> {
@@ -117,6 +133,17 @@ export function useSave() {
             : 'Первая карточка уже создана. Новые данные остались в форме. Добавляйте их отдельно, только если нужна ещё одна карточка.',
     )
   }
+  async function rejected(write: Write, failure: Failure): Promise<never> {
+    unresolved.current = null
+    if (
+      failure.status === 409 &&
+      (write.area === 'homework' ||
+        failure.code === 'payment_changed' ||
+        failure.code === 'free_lesson')
+    )
+      await refresh(write)
+    throw failure
+  }
   function retryOriginal() {
     const old = unresolved.current
     if (!old) return
@@ -125,7 +152,8 @@ export function useSave() {
         try {
           await old.write.send(old.key)
         } catch (e) {
-          if (e instanceof Failure && e.status >= 400 && e.status < 500) unresolved.current = null
+          if (e instanceof Failure && e.status >= 400 && e.status < 500)
+            return rejected(old.write, e)
           throw e
         }
         return previousSaved(old)
@@ -156,10 +184,7 @@ export function useSave() {
     try {
       result = await current.write.send(current.key)
     } catch (e) {
-      if (e instanceof Failure && e.status < 500) {
-        unresolved.current = null
-        throw e
-      }
+      if (e instanceof Failure && e.status < 500) return rejected(current.write, e)
       const receipt = await api.receipt(current.key).catch(() => undefined)
       if (!receipt || !matches(receipt, current.write)) throw asFailure(e)
       result = { id: receipt.result_id }

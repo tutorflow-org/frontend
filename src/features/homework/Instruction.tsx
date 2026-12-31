@@ -1,5 +1,6 @@
+import { DeadlineField } from '../../ui/DeadlineField'
 import { useState } from 'react'
-import { useForm, useWatch } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router'
 import type { Models } from '../../api/client'
@@ -120,8 +121,8 @@ export function Instruction({ work }: { work?: Work }) {
                   connection.data && (
                     <small>
                       {recipient
-                        ? 'Получатель · ' + connection.data.student_name
-                        : 'Ученик пока не подключён. Задание останется в вашей карточке.'}
+                        ? 'Получит ' + connection.data.student_name
+                        : 'Ученик пока не подключён. При первом подключении он увидит задание, если оно ещё не проверено, не отменено и срок сдачи не истёк.'}
                     </small>
                   )
                 ))}
@@ -169,10 +170,13 @@ export function Instruction({ work }: { work?: Work }) {
                   )}
                 </>
               )}
-              <label>
-                Срок сдачи · {zone}
-                <input type="datetime-local" {...register('due')} />
-              </label>
+              <Controller
+                control={control}
+                name="due"
+                render={({ field }) => (
+                  <DeadlineField value={field.value} onChange={field.onChange} />
+                )}
+              />
               {errors.due && <p role="alert">{errors.due.message}</p>}
             </>
           )}

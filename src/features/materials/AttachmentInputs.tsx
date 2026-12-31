@@ -185,7 +185,7 @@ export function AttachmentInputs({ queue }: { queue: ReturnType<typeof useFileQu
           </label>
           <small>
             PDF, JPEG и PNG до {profile.role === 'student' ? 5 : 25} МБ
-            {limit > 1 ? ' · до пяти вложений' : ''}
+            {limit > 1 ? ' — до пяти вложений' : ''}
           </small>
           {profile.role === 'tutor' && (
             <>

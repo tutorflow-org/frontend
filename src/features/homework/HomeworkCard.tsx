@@ -1,3 +1,4 @@
+import { DeadlineField } from '../../ui/DeadlineField'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useWorkspace } from '../../shared/workspace'
@@ -8,10 +9,12 @@ import { studentReadOptions } from '../connections/studentCalendar'
 import { AttachmentInputs, useFileQueue } from '../materials/AttachmentInputs'
 import { Instruction } from './Instruction'
 import {
+  canReview,
   deadline,
   dueInput,
   gradeLabel,
   moment,
+  returnDeadline,
   statusLabels,
   type Details,
   type Work,
@@ -54,9 +57,9 @@ function Summary({ data }: { data: Details }) {
       <h3>{work.title}</h3>
       <p>
         {statusLabels[work.status]}
-        {work.grade !== null && ' · ' + gradeLabel(work, work.grade)}
+        {work.grade !== null && ', ' + gradeLabel(work, work.grade)}
       </p>
-      <small>{work.due_at ? 'Срок · ' + moment(work.due_at, zone) : 'Без срока'}</small>
+      <small>{work.due_at ? 'Срок сдачи ' + moment(work.due_at, zone) : 'Без срока'}</small>
       <p className="work-text">{work.instruction}</p>
       {work.status !== 'cancelled' && <Files id={work.id} files={work.files} />}
       {data.events
@@ -64,7 +67,7 @@ function Summary({ data }: { data: Details }) {
         .map((event) => (
           <section className="stack" key={event.id} data-ui="homework-event" data-entity={event.id}>
             <strong>
-              {events[event.kind] ?? 'Изменение'} · {moment(event.occurred_at, zone)}
+              {events[event.kind] ?? 'Изменение'}, {moment(event.occurred_at, zone)}
             </strong>
             {event.answer && <p className="work-text">{event.answer}</p>}
             {event.kind === 'submitted' && <Files id={work.id} files={event.files} answer />}
@@ -84,8 +87,20 @@ const labels = {
   deadline: 'Изменить срок',
   edit: 'Изменить условие',
 }
-function Action({ data, mode }: { data: Details; mode: Mode }) {
-  const { api, close, notify, zone } = useWorkspace()
+function Action({
+  data,
+  mode,
+  latest,
+  retry,
+  accept,
+}: {
+  data: Details
+  mode: Mode
+  latest?: Details
+  retry: () => void
+  accept: (data: Details) => void
+}) {
+  const { api, close, notify, zone, now } = useWorkspace()
   const exit = useEditorExit(close)
   const { work } = data
   const save = useSave()
@@ -101,16 +116,44 @@ function Action({ data, mode }: { data: Details; mode: Mode }) {
     previous?.files.map((id, i) => ({ id, title: 'Вложение ' + (i + 1) })) ?? [],
     markFiles,
   )
-  const oldDue = mode === 'deadline' ? work.due_at : null
+  const [oldDue, setOldDue] = useState(() =>
+    mode === 'deadline' ? work.due_at : mode === 'return' ? returnDeadline(work.due_at, now) : null,
+  )
   const [due, setDue] = useState(dueInput(oldDue, zone))
   const [grade, setGrade] = useState(work.grade ?? '')
   const [message, setMessage] = useState('')
   const busy = save.pending || queue.uploading
   const dirty =
-    text !== initial || filesDirty || grade !== (work.grade ?? '') || due !== dueInput(oldDue, zone)
+    text !== initial ||
+    filesDirty ||
+    (mode === 'grade' && grade !== (work.grade ?? '')) ||
+    due !== dueInput(oldDue, zone)
   const check = work.completion === 'check'
+  const review = mode === 'grade' || mode === 'return'
+  const changed =
+    review && latest && (latest.work.version !== work.version || !canReview(latest.work, mode))
+  const blocked = review && (changed || save.error?.code === 'homework_changed')
+  const canContinue =
+    changed &&
+    canReview(latest.work, mode) &&
+    'student_id' in work &&
+    'student_id' in latest.work &&
+    latest.work.connection_id === work.connection_id
+
+  function reviewLatest(fresh: Details) {
+    save.clear()
+    setMessage('')
+    if (mode === 'return') {
+      const currentDue = returnDeadline(fresh.work.due_at, now)
+      if (due === dueInput(oldDue, zone)) setDue(dueInput(currentDue, zone))
+      setOldDue(currentDue)
+    }
+    if (mode === 'grade') setGrade('')
+    accept(fresh)
+  }
+
   const submit = async (draft: boolean) => {
-    if (busy) return
+    if (busy || blocked) return
     const version = work.version
     const comment = text.trim() || null
     function done() {
@@ -170,7 +213,29 @@ function Action({ data, mode }: { data: Details; mode: Mode }) {
           void submit(false)
         }}
       >
-        <Summary data={data} />
+        <Summary data={changed ? latest : data} />
+        {!busy && blocked && (
+          <div className="notice stack" role="alert">
+            {!changed ? (
+              <>
+                Задание изменилось. Загрузите актуальную версию перед проверкой.
+                <button type="button" className="btn" onClick={retry}>
+                  Обновить задание
+                </button>
+              </>
+            ) : canContinue ? (
+              <>
+                Задание изменилось. Проверьте обновлённый ответ и время сдачи. Ваш комментарий
+                остался в форме.
+                <button type="button" className="btn" onClick={() => reviewLatest(latest)}>
+                  Продолжить проверку
+                </button>
+              </>
+            ) : (
+              'Задание изменилось. Сейчас проверка недоступна. Вы можете скопировать свой комментарий.'
+            )}
+          </div>
+        )}
         <fieldset className="form-fields" disabled={busy}>
           {answer && !check && (
             <>
@@ -192,6 +257,7 @@ function Action({ data, mode }: { data: Details; mode: Mode }) {
                 {work.grading === 'points' ? 'Баллы из ' + work.maximum : 'Оценка от 1 до 5'}
                 <input
                   type="number"
+                  disabled={!!blocked}
                   step={work.grading === 'points' ? 0.5 : 1}
                   min={work.grading === 'points' ? 0 : 1}
                   max={work.maximum ?? 5}
@@ -203,7 +269,12 @@ function Action({ data, mode }: { data: Details; mode: Mode }) {
             ) : (
               <label>
                 Результат
-                <select required value={grade} onChange={(e) => setGrade(e.target.value)}>
+                <select
+                  required
+                  disabled={!!blocked}
+                  value={grade}
+                  onChange={(e) => setGrade(e.target.value)}
+                >
                   <option value="">Выберите результат</option>
                   <option value="1">Зачтено</option>
                   <option value="0">Не зачтено</option>
@@ -222,20 +293,17 @@ function Action({ data, mode }: { data: Details; mode: Mode }) {
             </label>
           )}
           {(mode === 'deadline' || mode === 'return') && (
-            <label>
-              Срок сдачи · {zone}
-              <input
-                type="datetime-local"
-                value={due}
-                onChange={(e) => {
-                  setDue(e.target.value)
-                  setMessage('')
-                }}
-              />
-            </label>
+            <DeadlineField
+              value={due}
+              disabled={!!blocked}
+              onChange={(next) => {
+                setDue(next)
+                setMessage('')
+              }}
+            />
           )}
           {message && <p role="alert">{message}</p>}
-          <Notice error={save.error} retryOriginal={save.retryOriginal} />
+          {!blocked && <Notice error={save.error} retryOriginal={save.retryOriginal} />}
           {answer && !check && (
             <button type="button" className="btn" onClick={() => void submit(true)}>
               Сохранить черновик
@@ -244,7 +312,7 @@ function Action({ data, mode }: { data: Details; mode: Mode }) {
           <button
             type="submit"
             className="btn dark"
-            disabled={answer && !check && !text.trim() && !queue.items.length}
+            disabled={!!blocked || (answer && !check && !text.trim() && !queue.items.length)}
           >
             {answer
               ? check
@@ -286,12 +354,12 @@ function Options({ work, choose }: { work: Work; choose: (mode: Mode) => void })
   }
   return (
     <>
-      {(graded || submitted || !work.connection_id) && (
+      {canReview(work, 'grade') && (
         <button className="btn dark" onClick={() => choose('grade')}>
           {graded ? 'Исправить результат' : 'Проверить'}
         </button>
       )}
-      {work.connection_id && (graded || submitted) && (
+      {canReview(work, 'return') && (
         <button className="btn" onClick={() => choose('return')}>
           Вернуть на доработку
         </button>
@@ -347,7 +415,13 @@ export function HomeworkCard({ id }: { id: string }) {
     return editing.mode === 'edit' ? (
       <Instruction work={editing.data.work} />
     ) : (
-      <Action data={editing.data} mode={editing.mode} />
+      <Action
+        data={editing.data}
+        mode={editing.mode}
+        latest={detail.isError ? undefined : detail.data}
+        retry={() => void detail.refetch()}
+        accept={(data) => edit({ data, mode: editing.mode })}
+      />
     )
   const data = detail.data
   return (
@@ -368,6 +442,7 @@ export function HomeworkCard({ id }: { id: string }) {
             {'draft' in data && data.draft && (
               <section className="stack" data-ui="homework-draft">
                 <p>Сохранён черновик</p>
+                {data.draft.text && <p className="work-text">{data.draft.text}</p>}
                 <Files id={data.work.id} files={data.draft.files} answer />
               </section>
             )}

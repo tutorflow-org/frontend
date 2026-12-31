@@ -164,7 +164,7 @@ function Composer({
       {target && (
         <p>
           {recipient
-            ? 'Получатель · ' + target.connection.student_name
+            ? 'Получатель — ' + target.connection.student_name
             : 'Привязки пока нет. Если ученик подключится до окончания занятия, он получит доступ к материалам.'}
         </p>
       )}

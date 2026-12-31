@@ -113,7 +113,7 @@ export function ManageMaterial({ id }: { id: string }) {
                     })
                   }
                 >
-                  {use.lesson_id ? 'Открепить от занятия' : 'Закрыть передачу'} · {use.student_name}{' '}
+                  {use.lesson_id ? 'Открепить от занятия' : 'Закрыть передачу'} — {use.student_name}{' '}
                   ·{' '}
                   {new Date(use.starts_at ?? use.sent_at ?? '').toLocaleString('ru-RU', {
                     timeZone: zone,
@@ -133,14 +133,14 @@ export function ManageMaterial({ id }: { id: string }) {
                         title: 'Закрыть доступ в уроках и отправках?',
                         body:
                           name +
-                          ' · затронуто передач и вложений: ' +
+                          ' — затронуто передач и вложений: ' +
                           uses.length +
                           '. Другие ученики сохранят доступ.',
                         request: { scope: 'student', student_id, uses },
                       })
                     }
                   >
-                    Закрыть доступ в уроках и отправках · {name}
+                    Закрыть доступ в уроках и отправках — {name}
                   </button>
                 )
               })}
