@@ -1,4 +1,7 @@
 import { Failure, http, value } from './transport'
+import { progressApi } from './progress'
+import { assessmentsApi } from './assessments'
+import { accountToolsApi } from './accountTools'
 import { homeworkApi } from './homework'
 export { Failure, http, value } from './transport'
 import type { components, operations } from './schema'
@@ -59,6 +62,9 @@ export function workspaceApi(accountId: string) {
   const owner = { 'X-Expected-Account': accountId }
   const command = (key: string) => ({ ...owner, ...header(key) })
   return {
+    progress: progressApi(owner),
+    assessments: assessmentsApi(owner),
+    accountTools: accountToolsApi(owner),
     homework: homeworkApi(owner),
     materials: (query: MaterialQuery, signal: AbortSignal) =>
       value(http.GET('/api/materials', { signal, params: { header: owner, query } })),

@@ -3836,6 +3836,11 @@ export interface components {
         /** TutorView */
         TutorView: {
             /**
+             * Connection Id
+             * Format: uuid
+             */
+            connection_id: string;
+            /**
              * Id
              * Format: uuid
              */
