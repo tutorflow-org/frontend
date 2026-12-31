@@ -45,6 +45,20 @@
 .list-days .lesson-row {
   min-height: 65px;
 }
+.plan-on-date {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  border-radius: 8px;
+}
+.plan-on-date svg {
+  color: var(--action);
+}
+.plan-on-date:hover {
+  background: var(--hover);
+}
 .week-heading,
 .week-body,
 .month-grid {

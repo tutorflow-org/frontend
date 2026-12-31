@@ -10,6 +10,12 @@ import { useCommand } from '../../shared/useCommand'
 import { Heading, Notice, Empty } from '../../ui/primitives'
 
 const labels: Record<string, string> = {
+  connection_closed: 'Подключение закрыто',
+  assessment_assigned: 'Новый тест',
+  assessment_submitted: 'Тест отправлен на проверку',
+  assessment_graded: 'Тест проверен',
+  assessment_cancelled: 'Тест отменён',
+  assessment_corrected: 'Результаты теста обновлены',
   homework_assigned: 'Новое задание',
   homework_edited: 'Условие задания изменено',
   homework_deadline: 'Изменён срок сдачи',
@@ -28,7 +34,7 @@ const labels: Record<string, string> = {
   day: 'До занятия сутки',
 }
 
-function useInbox(unread: boolean, offset: number, limit: number) {
+export function useInbox(unread: boolean, offset: number, limit: number) {
   const { api, profile } = useWorkspace()
   const query = { unread, offset, limit }
   return useQuery({
@@ -73,7 +79,7 @@ function Inbox({ unread }: { unread: boolean }) {
   const inbox = useInbox(unread, offset, size + 1)
   const data = inbox.data
   if (data && !data.items.length && offset > 0) setOffset(Math.max(offset - size, 0))
-  const when = (value: string) => pretty(dateOf(value, zone)) + ' · ' + clock(value, zone)
+  const when = (value: string) => pretty(dateOf(value, zone)) + ' — ' + clock(value, zone)
   const key = ['workspace', 'notifications', profile.id]
   function read(event?: Models['NoticeView']) {
     void cmd.run(
@@ -85,7 +91,15 @@ function Inbox({ unread }: { unread: boolean }) {
         }
       },
       () => {
-        if (event?.homework_id) open('homework', { id: event.homework_id })
+        if (event?.kind === 'connection_closed')
+          void nav('/' + profile.role + '/home?panel=settings&history=' + event.id)
+        else if (event?.assessment_id)
+          void nav(
+            (profile.role === 'tutor' ? '/tutor/bank' : '/student/tests') +
+              '?issue=' +
+              event.assessment_id,
+          )
+        else if (event?.homework_id) open('homework', { id: event.homework_id })
         else if (event?.lesson_id && event.starts_at)
           open('lesson', { id: event.lesson_id, date: dateOf(event.starts_at, zone) })
         else if (event?.kind === 'materials') void nav('/materials?batch=' + event.id)
@@ -125,7 +139,7 @@ function Inbox({ unread }: { unread: boolean }) {
       ) : !data ? (
         <p role="status">Загружаем уведомления…</p>
       ) : data.items.length ? (
-        <div className="card">
+        <div className="card fl-records">
           {data.items.slice(0, size).map((event) => (
             <button
               type="button"
@@ -139,16 +153,16 @@ function Inbox({ unread }: { unread: boolean }) {
               <strong>
                 {!event.read && <span className="unread-dot" aria-label="Не прочитано" />}
                 {labels[event.kind] ?? 'Уведомление'}
-                {event.count ? ' · ' + event.count : ''}
+                {event.count ? ' — ' + event.count : ''}
               </strong>
               {!!event.days?.length && (
-                <span>Дни по исходному расписанию · {dayNames(event.days)}</span>
+                <span>Дни по исходному расписанию — {dayNames(event.days)}</span>
               )}
               {event.original_start && event.original_start !== event.starts_at && (
                 <span>Ранее назначено на {when(event.original_start)}</span>
               )}
-              {event.due_at && <span>Срок сдачи · {when(event.due_at)}</span>}
-              {event.starts_at && <span>Занятие · {when(event.starts_at)}</span>}
+              {event.due_at && <span>Срок сдачи — {when(event.due_at)}</span>}
+              {event.starts_at && <span>Занятие — {when(event.starts_at)}</span>}
               <small>Получено {when(event.created_at)}</small>
             </button>
           ))}

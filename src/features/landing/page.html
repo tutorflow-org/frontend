@@ -1,0 +1,1379 @@
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="fen-symbol" viewBox="0 0 56 48">
+    <path
+      fill-rule="evenodd"
+      d="M28 15C21 7 11 2 4 1Q.5.5 1 4C1 15 3 23 10 29L8 32Q7 34 10 35Q21 39 25 45Q28 48 31 45Q35 39 46 35Q49 34 48 32L46 29C53 23 55 15 55 4Q55 .5 52 1C45 2 35 7 28 15ZM8 9Q18 14 21 24Q11 20 8 9ZM48 9Q38 14 35 24Q45 20 48 9ZM16.3 30a2.8 3.2 0 1 0 5.6 0a2.8 3.2 0 1 0-5.6 0M34.1 30a2.8 3.2 0 1 0 5.6 0a2.8 3.2 0 1 0-5.6 0M25 38Q24 36 26 36H30Q32 36 31 38L28 41Z"
+    />
+  </symbol>
+  <symbol id="fen-type" viewBox="0 0 179 45">
+    <path d="M1 34V2h25v7H10v6h13v7H10v12Z" />
+    <path
+      fill-rule="evenodd"
+      d="M51.4 24.2H33.6Q34.5 29 39.5 29Q43.2 29 45.4 26.4L50.3 30.3Q46.2 35 39 35C30.4 35 25 29.6 25 22S30.4 9 38.6 9C47.6 9 52.3 15 51.4 24.2ZM33.6 19.5H43Q42.6 15 38.4 15Q34.5 15 33.6 19.5Z"
+    />
+    <path
+      d="M54 34V10h8.5v3Q65.7 9 71 9C77.7 9 80.5 13.5 80.5 20V34H72V21C72 18 70.5 16.3 67.8 16.3C64.4 16.3 62.7 18.1 62.7 22V34ZM84 1h8.6V34H84Z"
+    />
+    <path
+      fill-rule="evenodd"
+      d="M94.7 22C94.7 14 100.8 9 108.1 9C114.2 9 117.6 12 121.2 16.4C124.8 12 128.2 9 134.3 9C141.6 9 147.7 14 147.7 22S141.6 35 134.3 35C128.2 35 124.8 32 121.2 27.6C117.6 32 114.2 35 108.1 35C100.8 35 94.7 30 94.7 22ZM102.9 22C102.9 25.5 105.3 27.6 108.3 27.6Q111.5 27.6 116.1 22Q111.5 16.4 108.3 16.4C105.3 16.4 102.9 18.5 102.9 22ZM139.5 22C139.5 18.5 137.1 16.4 134.1 16.4Q130.9 16.4 126.3 22Q130.9 27.6 134.1 27.6C137.1 27.6 139.5 25.5 139.5 22Z"
+    />
+    <path
+      fill-rule="evenodd"
+      d="M150 43V10h8.2v2.8Q161.2 9 166.7 9C173.5 9 178.2 14.5 178.2 22S173.5 35 166.7 35Q161.8 35 158.7 31.7V43ZM158.4 22C158.4 25.4 160.7 27.7 164 27.7S169.4 25.4 169.4 22S167.3 16.3 164 16.3S158.4 18.6 158.4 22Z"
+    />
+  </symbol>
+  <symbol id="play" viewBox="0 0 24 24">
+    <path
+      d="M6 4.8a1.8 1.8 0 0 1 2.7-1.6l12 7.2a1.8 1.8 0 0 1 0 3.2l-12 7.2A1.8 1.8 0 0 1 6 19.2Z"
+      fill="currentColor"
+      stroke="none"
+    />
+  </symbol>
+  <symbol id="spark" viewBox="0 0 48 48">
+    <path
+      fill="currentColor"
+      stroke="none"
+      d="M24 0Q26 22 48 24 26 26 24 48 22 26 0 24 22 22 24 0Z"
+    />
+  </symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19" /></symbol>
+  <symbol id="tick" viewBox="0 0 24 24">
+    <path d="M4.6 12.1l5.1 5.2L20 6.8" stroke-width="2.6" />
+  </symbol>
+  <symbol id="dots" viewBox="0 0 65 64">
+    <path d="M7 39 15 8m7 39 23-26M31 60l28-10" stroke-width="8" />
+  </symbol>
+</svg>
+<main data-ui="landing">
+  <div class="poster">
+    <header>
+      <a class="brand" href="/" aria-label="Fenloop, начало"
+        ><svg class="loop-mark" viewBox="0 0 56 48" aria-hidden="true">
+          <use href="#fen-symbol" /></svg
+        ><svg class="loop-type" viewBox="0 0 179 45" aria-hidden="true">
+          <use href="#fen-type" /></svg
+      ></a>
+      <nav id="links" aria-label="Навигация">
+        <a data-go="about" href="#about">О платформе</a>
+        <a data-go="features" href="#features">Возможности</a>
+        <a data-go="pricing" href="#pricing">Тарифы</a>
+        <a data-go="signup" href="/register">Регистрация</a>
+        <a data-go="faq" href="#faq">Вопросы</a>
+      </nav>
+      <div class="top-actions">
+        <a class="sign-in" href="/login" data-ui="login">Войти</a>
+        <button class="demo" data-ui="tour" aria-label="Открыть демо" data-open="tour">
+          <svg><use href="#play" /></svg><span>Открыть демо</span>
+        </button>
+        <button class="menu" aria-controls="links" aria-expanded="false" aria-label="Меню">
+          <span></span><span></span>
+        </button>
+      </div>
+    </header>
+    <section class="day variant" aria-labelledby="d-title">
+      <h1 id="d-title">
+        <span class="side first"><span>Меньше</span> <span>рутины</span></span>
+        <span class="side last"
+          ><span>Больше</span>
+          <span
+            >времени<svg class="mark" viewBox="0 0 462 39" preserveAspectRatio="none">
+              <path d="M5 25C142 4 315 -2 454 15M100 34C191 20 279 17 358 23" /></svg></span
+        ></span>
+      </h1>
+      <div class="actor fox">
+        <div class="shadow"></div>
+        <div class="pose">
+          <img
+            width="1122"
+            height="1388"
+            fetchpriority="high"
+            src="/fenloop/fennec.webp"
+            draggable="false"
+            alt="Фенек в огненном худи прыгает с блокнотом в лапе"
+          />
+        </div>
+      </div>
+      <div class="details">
+        <p>
+          Fenloop — платформа для репетиторов.<br />
+          Уроки, задания и&nbsp;оплаты в&nbsp;одном месте.
+        </p>
+        <a data-go="signup" href="/register" class="start" data-ui="start">Начать бесплатно</a>
+      </div>
+      <svg viewBox="0 0 65 64" class="dash"><use href="#dots" /></svg>
+      <svg viewBox="0 0 48 48" class="s tw1"><use href="#spark" /></svg>
+      <svg viewBox="0 0 48 48" class="s tw2"><use href="#spark" /></svg>
+      <svg viewBox="0 0 48 48" class="s tw3"><use href="#spark" /></svg>
+      <div class="hint">
+        <span>Это Фин!</span
+        ><svg viewBox="0 0 100 48"><path d="M4 30Q46 53 89 6M67 10 92 4 89 26" /></svg>
+      </div>
+    </section>
+    <div class="objects" aria-hidden="true">
+      <div class="prop flower" data-model="flower" data-rotation=".25 -.39 .22"></div>
+      <div class="prop spring" data-model="spring" data-rotation="-.4 .36 -.44"></div>
+      <canvas id="stage"></canvas>
+    </div>
+  </div>
+  <section class="about" id="about" aria-labelledby="about-title" tabindex="-1">
+    <div class="about-inner">
+      <div class="about-signal signal-from" aria-hidden="true">
+        <svg viewBox="0 0 300 152" preserveAspectRatio="none">
+          <path d="M-15 134C70 130 157 100 124 48C90-5 41 59 103 85Q160 109 217 67" />
+        </svg>
+        <img
+          class="about-message"
+          src="/fenloop/about-message.webp"
+          width="520"
+          height="520"
+          alt=""
+          draggable="false"
+        />
+      </div>
+      <div class="about-text">
+        <h2 id="about-title">
+          Fenloop — платформа<br />для <span>репетиторов</span> и
+          <span
+            >учеников<svg aria-hidden="true" viewBox="0 0 295 27" preserveAspectRatio="none">
+              <path d="M5 18Q118 1 289 9M91 23Q162 14 255 20" /></svg
+          ></span>
+        </h2>
+        <p>
+          Вы ведёте расписание, выдаёте задания и&nbsp;отмечаете оплаты. Ученик подключается
+          по&nbsp;ссылке и&nbsp;видит свои уроки, материалы и&nbsp;домашнюю работу.
+        </p>
+      </div>
+      <div class="about-signal signal-to" aria-hidden="true">
+        <svg viewBox="0 0 300 152" preserveAspectRatio="none">
+          <path d="M80 74C144 125 219 85 194 51C171 20 119 83 200 112Q264 134 319 91" />
+        </svg>
+        <img
+          class="about-answer"
+          src="/fenloop/about-answer.webp"
+          width="520"
+          height="520"
+          alt=""
+          draggable="false"
+        />
+      </div>
+    </div>
+  </section>
+  <section class="features" id="features" aria-labelledby="features-title" tabindex="-1">
+    <div class="flow-head">
+      <div class="flow-bar">
+        <h2 id="features-title">
+          <svg aria-hidden="true" viewBox="0 0 65 64"><use href="#dots" /></svg>Возможности
+        </h2>
+        <div class="flow-choices" role="navigation" aria-label="Возможности Fenloop">
+          <span class="flow-marker" aria-hidden="true"></span>
+          <button type="button" data-feature="home" aria-controls="home">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 10 12 3l9 7v9q0 2-2 2h-4v-8H9v8H5q-2 0-2-2Z" /></svg
+            ><span>Главная</span></button
+          ><button type="button" data-feature="schedule" aria-controls="schedule">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM8 3v4m8-4v4M3 11h18M8 15h2m4 0h2"
+              /></svg
+            ><span>Расписание</span></button
+          ><button type="button" data-feature="students" aria-controls="students">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="9" cy="8" r="3.6" />
+              <path d="M2 20c0-7.7 14-7.7 14 0m0-15a3.3 3.3 0 0 1 0 6.4m2 3a5 5 0 0 1 4 5" /></svg
+            ><span>Ученики</span></button
+          ><button type="button" data-feature="homework" aria-controls="homework">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M5 4h12q2 0 2 2v5M5 4q-2 0-2 2v12q0 2 2 2h5M8 4v16M12 9h3m-2 11 .5-3 6-6 2.5 2.5-6 6Z"
+              /></svg
+            ><span>Задания</span></button
+          ><button type="button" data-feature="finance" aria-controls="finance">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M18 8V3L5 5q-2 .4-2 3v10q0 2 2 2h14q2 0 2-2V10q0-2-2-2H3m18 4h-5a2 2 0 1 0 0 4h5"
+              /></svg
+            ><span>Финансы</span></button
+          ><button type="button" data-feature="student" aria-controls="student">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m2 9 10-5 10 5-10 5ZM6 11v6q6 5 12 0v-6m4-2v7" /></svg
+            ><span>Ученику</span>
+          </button>
+        </div>
+        <div class="flow-progress" aria-hidden="true">
+          <svg viewBox="0 0 50 50">
+            <circle cx="25" cy="25" r="22" />
+            <circle cx="25" cy="25" r="22" pathLength="100" /></svg
+          ><b>01</b><span>/06</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="flow-stop">
+      <section
+        class="feature-scene scene-wide"
+        id="home"
+        aria-labelledby="home-title"
+        tabindex="-1"
+      >
+        <div class="scene-layout">
+          <div class="flow-intro">
+            <h3 id="home-title">
+              Весь день
+              <em
+                >перед глазами<svg
+                  viewBox="0 0 430 35"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  <path d="M5 24Q164 -3 424 13M100 29Q218 16 357 19" /></svg
+              ></em>
+            </h3>
+            <p>Ближайшие уроки, нагрузка на неделю и дела, которые требуют внимания.</p>
+          </div>
+          <div class="scene-art" aria-hidden="true">
+            <img class="scene-fox" loading="lazy" src="/fenloop/fennec-pointer.webp" alt="" />
+            <svg class="s shine-left" viewBox="0 0 48 48"><use href="#spark" /></svg>
+            <svg class="s shine-right" viewBox="0 0 48 48"><use href="#spark" /></svg>
+          </div>
+          <div class="flow-frame">
+            <picture>
+              <source
+                media="(max-width: 700px)"
+                srcset="/fenloop/screens/home-mobile.webp"
+                width="780"
+                height="1500"
+              />
+              <img
+                src="/fenloop/screens/home.webp"
+                width="2640"
+                height="1600"
+                loading="lazy"
+                draggable="false"
+                alt="Главная репетитора с ближайшими занятиями и графиком недели"
+              />
+            </picture>
+          </div>
+          <div
+            class="prop tour-bell"
+            data-model="schoolBell"
+            data-rotation="-.4 -.38 -.54"
+            aria-hidden="true"
+          ></div>
+          <div
+            class="prop tour-glint"
+            data-model="star"
+            data-rotation=".25 -.3 -.18"
+            aria-hidden="true"
+          ></div>
+        </div>
+        <canvas aria-hidden="true"></canvas>
+      </section>
+    </div>
+    <div class="flow-stop">
+      <section
+        class="feature-scene scene-wide"
+        id="schedule"
+        aria-labelledby="schedule-title"
+        tabindex="-1"
+      >
+        <div class="scene-layout">
+          <div class="flow-intro">
+            <h3 id="schedule-title">
+              Расписание
+              <em
+                >без накладок<svg
+                  viewBox="0 0 430 35"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  <path d="M5 24Q164 -3 424 13M100 29Q218 16 357 19" /></svg
+              ></em>
+            </h3>
+            <p>Свободные окна, переносы и пересечения занятий видны в одном календаре.</p>
+          </div>
+          <div class="scene-art" aria-hidden="true">
+            <svg class="s shine-left" viewBox="0 0 48 48"><use href="#spark" /></svg>
+            <svg class="s shine-right" viewBox="0 0 48 48"><use href="#spark" /></svg>
+          </div>
+          <div class="flow-frame">
+            <picture>
+              <source
+                media="(max-width: 700px)"
+                srcset="/fenloop/screens/schedule-mobile.webp"
+                width="780"
+                height="1500"
+              />
+              <img
+                src="/fenloop/screens/schedule.webp"
+                width="2640"
+                height="1600"
+                loading="lazy"
+                draggable="false"
+                alt="Расписание занятий с именами учеников и временем уроков"
+              />
+            </picture>
+          </div>
+          <div
+            class="prop alarm"
+            data-model="alarm"
+            data-rotation=".17 .35 .27"
+            aria-hidden="true"
+          ></div>
+          <div
+            class="prop reminder"
+            data-model="reminder"
+            data-rotation=".16 -.35 -.26"
+            aria-hidden="true"
+          ></div>
+          <div
+            class="prop comet"
+            data-model="star"
+            data-rotation=".1 .28 -.15"
+            aria-hidden="true"
+          ></div>
+          <div
+            class="prop curl"
+            data-model="spring"
+            data-rotation="-.4 .36 .67"
+            aria-hidden="true"
+          ></div>
+        </div>
+        <canvas aria-hidden="true"></canvas>
+      </section>
+    </div>
+    <div class="flow-stop">
+      <section
+        class="feature-scene scene-split"
+        id="students"
+        aria-labelledby="students-title"
+        tabindex="-1"
+      >
+        <div class="scene-layout">
+          <div class="flow-intro">
+            <h3 id="students-title">
+              Всё об
+              <em
+                >ученике<svg viewBox="0 0 430 35" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M5 24Q164 -3 424 13M100 29Q218 16 357 19" /></svg
+              ></em>
+            </h3>
+            <p>
+              В карточке ученика собраны контакты, история занятий, результаты работ и темы для
+              повторения.
+            </p>
+          </div>
+          <div class="scene-art" aria-hidden="true">
+            <div class="pupil-art" aria-hidden="true">
+              <svg class="pupil-line" viewBox="0 0 540 220">
+                <path d="M-65 194Q76 86 137 149C192 207 79 218 99 148Q114 84 295 125T555 31" />
+              </svg>
+              <div class="folder">
+                <div class="folder-back"></div>
+                <div class="file-photo"><span class="portrait" data-face="1"></span></div>
+                <div class="file-photo"><span class="portrait" data-face="0"></span></div>
+                <div class="file-photo"><span class="portrait" data-face="2"></span></div>
+                <div class="folder-front">
+                  <img src="/fenloop/star.webp" width="290" height="290" alt="" />
+                </div>
+              </div>
+              <img class="pupil-clip" src="/fenloop/paperclip.webp" alt="" />
+              <svg class="pupil-star" viewBox="0 0 48 48"><use href="#spark" /></svg>
+              <svg class="pupil-spark" viewBox="0 0 48 48"><use href="#spark" /></svg>
+            </div>
+
+            <svg class="s shine-left" viewBox="0 0 48 48"><use href="#spark" /></svg>
+            <svg class="s shine-right" viewBox="0 0 48 48"><use href="#spark" /></svg>
+          </div>
+          <div class="flow-frame">
+            <picture>
+              <source
+                media="(max-width: 700px)"
+                srcset="/fenloop/screens/students-mobile.webp"
+                width="780"
+                height="1500"
+              />
+              <img
+                src="/fenloop/screens/students.webp"
+                width="2640"
+                height="1600"
+                loading="lazy"
+                draggable="false"
+                alt="Список учеников с ближайшими уроками и статусом подключения"
+              />
+            </picture>
+          </div>
+        </div>
+      </section>
+    </div>
+    <div class="flow-stop">
+      <section
+        class="feature-scene scene-split"
+        id="homework"
+        aria-labelledby="homework-title"
+        tabindex="-1"
+      >
+        <div class="scene-layout">
+          <div class="flow-intro">
+            <h3 id="homework-title">
+              Задания
+              <em
+                >к ЕГЭ и ОГЭ<svg viewBox="0 0 430 35" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M5 24Q164 -3 424 13M100 29Q218 16 357 19" /></svg
+              ></em>
+            </h3>
+            <p>
+              Тесты, тренажёры и листы для печати по математике и русскому языку. Готовые работы
+              можно выдавать повторно.
+            </p>
+          </div>
+          <div class="scene-art" aria-hidden="true">
+            <div class="airspace" aria-hidden="true">
+              <svg class="flight-path" viewBox="0 0 432 154" fill="none">
+                <path d="M5 80C103 108 142 6 199 46C233 69 189 106 174 75C154 31 261 7 430 35" />
+              </svg>
+              <div class="pilot">
+                <img
+                  class="pilot-fox"
+                  src="/fenloop/fennec-flight.webp"
+                  width="1000"
+                  height="610"
+                  decoding="async"
+                  alt=""
+                />
+              </div>
+              <svg class="hw-ray" viewBox="0 0 65 64"><use href="#dots" /></svg>
+              <svg viewBox="0 0 48 48" class="s shine-a"><use href="#spark" /></svg
+              ><svg viewBox="0 0 48 48" class="s shine-b"><use href="#spark" /></svg>
+            </div>
+
+            <svg class="s shine-left" viewBox="0 0 48 48"><use href="#spark" /></svg>
+            <svg class="s shine-right" viewBox="0 0 48 48"><use href="#spark" /></svg>
+          </div>
+          <div class="flow-frame">
+            <picture>
+              <source
+                media="(max-width: 700px)"
+                srcset="/fenloop/screens/homework-mobile.webp"
+                width="780"
+                height="1500"
+              />
+              <img
+                src="/fenloop/screens/homework.webp"
+                width="2640"
+                height="1600"
+                loading="lazy"
+                draggable="false"
+                alt="Журнал заданий с работами учеников, статусами проверки и черновиком"
+              />
+            </picture>
+          </div>
+          <div
+            class="prop hw-clip"
+            data-model="paperclip"
+            data-rotation="-.34 -.26 -.58"
+            aria-hidden="true"
+          ></div>
+          <div
+            class="prop hw-pencil"
+            data-model="pencil"
+            data-rotation="-.07 .16 .64"
+            aria-hidden="true"
+          ></div>
+          <div
+            class="prop hw-star"
+            data-model="star"
+            data-rotation=".25 .31 -.16"
+            aria-hidden="true"
+          ></div>
+        </div>
+        <canvas aria-hidden="true"></canvas>
+      </section>
+    </div>
+    <div class="flow-stop">
+      <section
+        class="feature-scene scene-split"
+        id="finance"
+        aria-labelledby="finance-title"
+        tabindex="-1"
+      >
+        <div class="scene-layout">
+          <div class="flow-intro">
+            <h3 id="finance-title">
+              Оплаты
+              <em
+                >без путаницы<svg
+                  viewBox="0 0 430 35"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  <path d="M5 24Q164 -3 424 13M100 29Q218 16 357 19" /></svg
+              ></em>
+            </h3>
+            <p>Доход по месяцам, неоплаченные уроки и прогноз поступлений до конца месяца.</p>
+          </div>
+          <div class="scene-art" aria-hidden="true">
+            <div class="money-art">
+              <div
+                class="prop income-sculpture"
+                data-model="growth"
+                data-rotation="0 0 0"
+                aria-hidden="true"
+              ></div>
+            </div>
+            <svg class="s shine-left" viewBox="0 0 48 48"><use href="#spark" /></svg>
+            <svg class="s shine-right" viewBox="0 0 48 48"><use href="#spark" /></svg>
+          </div>
+          <div class="flow-frame">
+            <picture>
+              <source
+                media="(max-width: 700px)"
+                srcset="/fenloop/screens/finance-mobile.webp"
+                width="780"
+                height="1500"
+              />
+              <img
+                src="/fenloop/screens/finance.webp"
+                width="2640"
+                height="1600"
+                loading="lazy"
+                draggable="false"
+                alt="Поступления по месяцам, прогноз дохода и история платежей"
+              />
+            </picture>
+          </div>
+          <div
+            class="prop fin-ruble"
+            data-model="ruble"
+            data-rotation="-.18 -.35 -.39"
+            aria-hidden="true"
+          ></div>
+        </div>
+        <canvas aria-hidden="true"></canvas>
+      </section>
+    </div>
+    <div class="flow-stop">
+      <section
+        class="feature-scene scene-split"
+        id="student"
+        aria-labelledby="student-title"
+        tabindex="-1"
+      >
+        <div class="scene-layout">
+          <div class="flow-intro">
+            <h3 id="student-title">
+              Кабинет
+              <em
+                >ученика<svg viewBox="0 0 430 35" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M5 24Q164 -3 424 13M100 29Q218 16 357 19" /></svg
+              ></em>
+            </h3>
+            <p>Расписание всех репетиторов, домашние работы и материалы к урокам.</p>
+          </div>
+          <div class="scene-art" aria-hidden="true">
+            <img class="scene-fox" loading="lazy" src="/fenloop/fennec-reader.webp" alt="" />
+            <svg class="s shine-left" viewBox="0 0 48 48"><use href="#spark" /></svg>
+            <svg class="s shine-right" viewBox="0 0 48 48"><use href="#spark" /></svg>
+          </div>
+          <div class="flow-frame">
+            <picture>
+              <source
+                media="(max-width: 700px)"
+                srcset="/fenloop/screens/student-mobile.webp"
+                width="780"
+                height="1500"
+              />
+              <img
+                src="/fenloop/screens/student.webp"
+                width="2640"
+                height="1600"
+                loading="lazy"
+                draggable="false"
+                alt="Главная ученика с расписанием и ближайшим уроком"
+              />
+            </picture>
+          </div>
+          <div
+            class="prop ai-wand"
+            data-model="wand"
+            data-rotation="-.19 .24 .72"
+            aria-hidden="true"
+          ></div>
+          <div
+            class="prop ai-fleck"
+            data-model="gem"
+            data-rotation=".25 -.3 -.23"
+            aria-hidden="true"
+          ></div>
+          <div
+            class="prop ai-small"
+            data-model="star"
+            data-rotation=".29 .11 -.23"
+            aria-hidden="true"
+          ></div>
+        </div>
+        <canvas aria-hidden="true"></canvas>
+      </section>
+    </div>
+  </section>
+  <section id="pricing" class="pricing" aria-labelledby="pricing-title" tabindex="-1">
+    <div class="price-layout">
+      <div class="price-head">
+        <h2 id="pricing-title">
+          Выберите
+          <span
+            >тариф<svg
+              class="price-line"
+              aria-hidden="true"
+              viewBox="0 0 220 22"
+              preserveAspectRatio="none"
+            >
+              <path d="M4 17Q90 2 215 7M79 19Q142 12 193 13" /></svg
+          ></span>
+        </h2>
+        <div class="price-period" role="group" aria-label="Период оплаты">
+          <button type="button" data-term="month" aria-pressed="true">На месяц</button>
+          <button type="button" data-term="year" aria-pressed="false">
+            На год <span>−15%</span>
+          </button>
+        </div>
+      </div>
+      <div class="prices">
+        <div class="flight-route" aria-hidden="true">
+          <svg viewBox="0 0 1460 500" preserveAspectRatio="none">
+            <path
+              d="M-40 445C83 437 194 383 169 313C147 251 54 305 87 365S239 384 302 290M1115 306C1302 302 1410 238 1378 166C1358 127 1296 150 1313 198S1422 181 1504 53"
+            />
+          </svg>
+          <svg class="s tw-route-a"><use href="#spark" /></svg
+          ><svg class="s tw-route-b"><use href="#spark" /></svg
+          ><svg class="s tw-route-c"><use href="#spark" /></svg>
+        </div>
+        <article class="ticket ticket-start" data-plan="start" aria-labelledby="start-name">
+          <div class="ticket-stock">
+            <div class="ticket-top">
+              <h3 id="start-name">Старт</h3>
+              <div class="fare" aria-live="polite" aria-atomic="true">
+                <div><strong></strong><span>/ мес.</span></div>
+                <p></p>
+              </div>
+              <ul>
+                <li>
+                  <svg aria-hidden="true" viewBox="0 0 24 24">
+                    <circle cx="9" cy="8" r="3.7" />
+                    <path
+                      d="M2.5 20v-1a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v1M16 4.5a3.7 3.7 0 0 1 0 7M18 14a5 5 0 0 1 3.5 5v1"
+                    /></svg
+                  >До 3 учеников
+                </li>
+                <li>
+                  <svg aria-hidden="true" viewBox="0 0 24 24">
+                    <rect x="3" y="5" width="18" height="16" rx="4" />
+                    <path
+                      d="M7.5 3v4m9-4v4M3 10h18M8 14h.1m3.9 0h.1m3.9 0h.1M8 17.5h.1m3.9 0h.1"
+                    /></svg
+                  >Расписание и учёт уроков
+                </li>
+                <li>
+                  <svg aria-hidden="true" viewBox="0 0 24 24">
+                    <path
+                      d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14M6 9h2m-2 4h2m8-4h2m-2 4h2"
+                    /></svg
+                  >Базовые задания
+                </li>
+              </ul>
+            </div>
+            <div class="ticket-end">
+              <button type="button" class="select-plan">Подробнее о «Старте»</button>
+            </div>
+          </div>
+          <div
+            class="prop trio"
+            data-model="trio"
+            data-phase="zero"
+            data-rotation=".04 -.14 -.32"
+            aria-hidden="true"
+          ></div>
+        </article>
+        <article class="ticket ticket-pro" data-plan="pro" aria-labelledby="pro-name">
+          <div class="ticket-stock">
+            <div class="ticket-top">
+              <h3 id="pro-name">Про <span>14 дней бесплатно</span></h3>
+              <div class="fare" aria-live="polite" aria-atomic="true">
+                <div><strong></strong><span>/ мес.</span></div>
+                <p></p>
+              </div>
+              <ul>
+                <li>
+                  <svg aria-hidden="true" viewBox="0 0 24 24">
+                    <path
+                      d="M12 12c-2-3-3.5-5-6-5a5 5 0 1 0 0 10c4.5 0 7.5-10 12-10a5 5 0 1 1 0 10c-2.5 0-4-2-6-5Z"
+                    /></svg
+                  >Любое число учеников
+                </li>
+                <li>
+                  <svg aria-hidden="true" viewBox="0 0 24 24">
+                    <path
+                      d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M8.5 13l2.5 2.5 5-5"
+                    />
+                    <rect x="8" y="2.5" width="8" height="5" rx="2.4" /></svg
+                  >Проверка заданий
+                </li>
+                <li>
+                  <svg aria-hidden="true" viewBox="0 0 24 24">
+                    <path
+                      d="M18 7V5a2 2 0 0 0-2.4-2L5 5Q3 5.5 3 8v9a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3V9.5A2.5 2.5 0 0 0 18.5 7H3.5M21 11h-4a2.5 2.5 0 0 0 0 5h4"
+                    /></svg
+                  >Оплаты и финансы
+                </li>
+              </ul>
+            </div>
+            <div class="ticket-end">
+              <button type="button" class="select-plan">Подробнее о «Про»</button>
+            </div>
+          </div>
+          <div
+            class="prop endless"
+            data-model="endless"
+            data-rotation="-.20 .06 .105"
+            aria-hidden="true"
+          ></div>
+        </article>
+        <canvas id="flight-stage" aria-hidden="true"></canvas>
+      </div>
+      <button class="compare-plans" type="button" aria-haspopup="dialog">
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <rect x="2.5" y="4" width="19" height="16" rx="3" />
+          <path d="M12 4v16M3 10h18" /></svg
+        >Сравнить тарифы
+      </button>
+      <p class="price-notice">Предварительный расчёт. При регистрации подписка не оформляется.</p>
+    </div>
+  </section>
+  <section id="demo" class="tour" tabindex="-1" aria-labelledby="tour-title">
+    <div>
+      <h2 id="tour-title">Попробуйте <em>обе роли</em></h2>
+      <p>
+        Выдайте тест Анне Смирновой. Переключитесь на ученика, решите задание и посмотрите результат
+        глазами репетитора.
+      </p>
+      <div class="tour-actions">
+        <button type="button" data-demo="/tutor/bank?work=equations">Я репетитор</button>
+        <button type="button" data-demo="/student/work">Я ученик</button>
+      </div>
+      <p>Без регистрации, на вымышленных данных</p>
+    </div>
+    <img src="/fenloop/fennec-flight.webp" alt="" loading="lazy" />
+  </section>
+  <dialog id="workspace-view" aria-label="Демонстрация кабинета">
+    <div class="preview-tools">
+      <span>Данные вымышлены</span>
+      <div role="group" aria-label="Роль в демо">
+        <button type="button" data-role="tutor">Репетитор</button>
+        <button type="button" data-role="student">Ученик</button>
+      </div>
+      <button type="button" data-collapse aria-label="Закрыть демо">
+        <span>Закрыть</span
+        ><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6" /></svg>
+      </button>
+    </div>
+    <div class="preview-screen">
+      <iframe title="Интерактивные кабинеты Fenloop"></iframe>
+      <div class="preview-status" role="status">
+        <span>Открываем кабинет…</span>
+        <button type="button" hidden>Попробовать снова</button>
+      </div>
+    </div>
+  </dialog>
+  <section id="signup" class="signup" tabindex="-1" aria-label="Регистрация репетитора">
+    <div id="signup-form" class="signup-fallback">
+      <img src="/fenloop/fennec-badge.webp" alt="" />
+      <h2>Создайте кабинет</h2>
+      <p>Регистрация репетитора. Ученики подключаются по приглашению.</p>
+      <p slot="plan" role="status" hidden></p>
+      <a class="start" href="/register">Зарегистрироваться</a>
+    </div>
+    <div class="edge-fade" aria-hidden="true"></div>
+  </section>
+  <section id="faq" class="faq" aria-labelledby="faq-title" tabindex="-1">
+    <div class="faq-main">
+      <div class="faq-art">
+        <h2 id="faq-title">
+          Частые<br /><em
+            >вопросы<svg aria-hidden="true" viewBox="0 0 295 27" preserveAspectRatio="none">
+              <path d="M5 18Q118 1 289 9M91 23Q162 14 255 20" /></svg
+          ></em>
+        </h2>
+        <div class="detective" aria-hidden="true">
+          <img
+            class="faq-day"
+            src="/fenloop/fennec-faq.webp"
+            width="920"
+            height="920"
+            alt=""
+            draggable="false"
+          />
+
+          <div
+            class="prop faq-day question-big"
+            data-model="irisQuestion"
+            data-rotation="-.16 -.35 -.33"
+          ></div>
+
+          <div
+            class="prop faq-day question-small"
+            data-model="emberQuestion"
+            data-rotation=".15 .33 .38"
+          ></div>
+
+          <canvas id="faq-stage"></canvas>
+          <svg class="glint glint-l" viewBox="0 0 48 48"><use href="#spark" /></svg>
+          <svg class="glint glint-r" viewBox="0 0 48 48"><use href="#spark" /></svg>
+          <svg class="glint glint-s" viewBox="0 0 48 48"><use href="#spark" /></svg>
+        </div>
+      </div>
+      <div class="faq-body">
+        <div class="faq-tabs" role="tablist" aria-label="Темы вопросов">
+          <button
+            type="button"
+            id="ask-teacher"
+            role="tab"
+            aria-controls="answers-teacher"
+            aria-selected="true"
+            tabindex="0"
+          >
+            Репетитору
+          </button>
+          <button
+            type="button"
+            id="ask-student"
+            role="tab"
+            aria-controls="answers-student"
+            aria-selected="false"
+            tabindex="-1"
+          >
+            Ученику
+          </button>
+          <button
+            type="button"
+            id="ask-plans"
+            role="tab"
+            aria-controls="answers-plans"
+            aria-selected="false"
+            tabindex="-1"
+          >
+            Тарифы
+          </button>
+          <button
+            type="button"
+            id="ask-access"
+            role="tab"
+            aria-controls="answers-access"
+            aria-selected="false"
+            tabindex="-1"
+          >
+            Вход
+          </button>
+        </div>
+        <div class="faq-groups">
+          <div role="tabpanel" id="answers-teacher" aria-labelledby="ask-teacher">
+            <div class="faq-item">
+              <h3>
+                <button type="button" aria-expanded="true" aria-controls="answer-teacher-0">
+                  Как добавить первого ученика?<span aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div class="faq-answer" id="answer-teacher-0">
+                <div>
+                  <p>
+                    В разделе «Ученики» создайте карточку. Для начала достаточно имени. Назначать
+                    уроки и отмечать оплаты можно, даже если у ученика ещё нет аккаунта.
+                  </p>
+                  <a data-go="signup" href="/register">Создать кабинет репетитора</a>
+                </div>
+              </div>
+            </div>
+            <div class="faq-item">
+              <h3>
+                <button type="button" aria-expanded="false" aria-controls="answer-teacher-1">
+                  Как пригласить ученика?<span aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div class="faq-answer" id="answer-teacher-1" inert>
+                <div>
+                  <p>
+                    В разделе «Ученики» нажмите «Пригласить», выберите его карточку и отправьте
+                    ссылку лично ученику. По ней он сможет зарегистрироваться или войти в свой
+                    аккаунт.
+                  </p>
+                  <a data-go="students" href="#students">Посмотреть раздел «Ученики»</a>
+                </div>
+              </div>
+            </div>
+            <div class="faq-item">
+              <h3>
+                <button type="button" aria-expanded="false" aria-controls="answer-teacher-2">
+                  Как перенести урок?<span aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div class="faq-answer" id="answer-teacher-2" inert>
+                <div>
+                  <p>
+                    Перетащите занятие на другой день или время и подтвердите перенос. Дату и время
+                    также можно изменить в карточке занятия.
+                  </p>
+                  <a data-go="schedule" href="#schedule">Посмотреть расписание</a>
+                </div>
+              </div>
+            </div>
+            <div class="faq-item">
+              <h3>
+                <button type="button" aria-expanded="false" aria-controls="answer-teacher-3">
+                  Как отметить оплату?<span aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div class="faq-answer" id="answer-teacher-3" inert>
+                <div>
+                  <p>
+                    В разделе «Финансы» выберите неоплаченный урок и отметьте оплату. Ученик платит
+                    вам напрямую, а в кабинете остаётся запись об оплате.
+                  </p>
+                  <a data-go="finance" href="#finance">Посмотреть финансы</a>
+                </div>
+              </div>
+            </div>
+            <div class="faq-item">
+              <h3>
+                <button type="button" aria-expanded="false" aria-controls="answer-teacher-4">
+                  Можно ли попробовать без регистрации?<span aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div class="faq-answer" id="answer-teacher-4" inert>
+                <div>
+                  <p>
+                    Да. В демо можно выдать задание, ответить от лица ученика и проверить ответ.
+                    После перезагрузки демо вернётся в исходное состояние.
+                  </p>
+                  <a data-go="demo" href="#demo">Открыть демо</a>
+                </div>
+              </div>
+            </div>
+            <div class="faq-item">
+              <h3>
+                <button
+                  type="button"
+                  aria-expanded="false"
+                  aria-controls="answer-teacher-example-2"
+                >
+                  Как отправить домашнее задание?<span aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div class="faq-answer" id="answer-teacher-example-2" inert>
+                <div>
+                  <p>
+                    Нажмите «Выдать работу», выберите работу из банка и подключённых учеников.
+                    Укажите срок или оставьте работу без срока. После выдачи она появится в кабинете
+                    ученика.
+                  </p>
+                  <a data-go="homework" href="#homework">Посмотреть задания</a>
+                </div>
+              </div>
+            </div>
+            <div class="faq-item">
+              <h3>
+                <button
+                  type="button"
+                  aria-expanded="false"
+                  aria-controls="answer-teacher-example-3"
+                >
+                  Как собрать работу к ЕГЭ или ОГЭ?<span aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div class="faq-answer" id="answer-teacher-example-3" inert>
+                <div>
+                  <p>
+                    В банке заданий выберите экзамен, предмет и номер задания. Добавьте задания в
+                    черновик и сохраните работу как тест, тренажёр или письменную работу. В демо
+                    доступны учебные примеры по математике и русскому языку.
+                  </p>
+                  <a data-go="demo" data-path="/tutor/bank?work=equations" href="#demo"
+                    >Попробовать банк заданий</a
+                  >
+                </div>
+              </div>
+            </div>
+            <div class="faq-item">
+              <h3>
+                <button
+                  type="button"
+                  aria-expanded="false"
+                  aria-controls="answer-teacher-example-4"
+                >
+                  Где посмотреть, кто оплатил урок?<span aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div class="faq-answer" id="answer-teacher-example-4" inert>
+                <div>
+                  <p>
+                    В разделе «Финансы» видны оплаты за месяц и проведённые уроки, за которые ещё не
+                    заплатили. Получив деньги, отметьте оплату в карточке занятия.
+                  </p>
+                  <a data-go="finance" href="#finance">Посмотреть финансы</a>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div role="tabpanel" id="answers-student" aria-labelledby="ask-student" hidden>
+            <div class="faq-item">
+              <h3>
+                <button type="button" aria-expanded="true" aria-controls="answer-student-0">
+                  Как попасть в кабинет ученика?<span aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div class="faq-answer" id="answer-student-0">
+                <div>
+                  <p>
+                    Откройте личную ссылку от репетитора. Если у вас ещё нет аккаунта,
+                    зарегистрируйтесь по этой ссылке и подтвердите почту. Если аккаунт ученика уже
+                    есть, войдите и подтвердите подключение.
+                  </p>
+                  <a href="/login">У меня уже есть аккаунт</a>
+                </div>
+              </div>
+            </div>
+            <div class="faq-item">
+              <h3>
+                <button type="button" aria-expanded="false" aria-controls="answer-student-1">
+                  Можно ли подключить ещё одного репетитора?<span aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div class="faq-answer" id="answer-student-1" inert>
+                <div>
+                  <p>
+                    Откройте приглашение от другого репетитора и войдите в тот же аккаунт ученика.
+                    Занятия всех подключённых репетиторов будут в одном расписании.
+                  </p>
+                  <a data-go="demo" data-path="/student/schedule" href="#demo"
+                    >Посмотреть расписание</a
+                  >
+                </div>
+              </div>
+            </div>
+            <div class="faq-item">
+              <h3>
+                <button type="button" aria-expanded="false" aria-controls="answer-student-2">
+                  Что делать, если приглашение не открывается?<span aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div class="faq-answer" id="answer-student-2" inert>
+                <div>
+                  <p>
+                    Попросите репетитора проверить подключение в вашей карточке и прислать новую
+                    ссылку. Для первой регистрации ученика нужно действующее приглашение.
+                  </p>
+                  <a data-go="signup" href="#signup">Как начать</a>
+                </div>
+              </div>
+            </div>
+            <div class="faq-item">
+              <h3>
+                <button type="button" aria-expanded="false" aria-controls="answer-student-3">
+                  Что видно в моём кабинете?<span aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div class="faq-answer" id="answer-student-3" inert>
+                <div>
+                  <p>
+                    Вы видите свои занятия и время уроков у подключённых репетиторов. Их личные
+                    заметки, стоимость уроков и финансовые отчёты доступны только им.
+                  </p>
+                  <a href="/login">Войти в кабинет</a>
+                </div>
+              </div>
+            </div>
+            <div class="faq-item">
+              <h3>
+                <button
+                  type="button"
+                  aria-expanded="false"
+                  aria-controls="answer-student-example-0"
+                >
+                  Где найти домашнюю работу?<span aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div class="faq-answer" id="answer-student-example-0" inert>
+                <div>
+                  <p>
+                    В кабинете ученика откройте «Домашняя работа». Выберите выданную работу, чтобы
+                    увидеть задания и срок сдачи.
+                  </p>
+                  <a data-go="demo" data-path="/student/work" href="#demo"
+                    >Открыть домашнюю работу</a
+                  >
+                </div>
+              </div>
+            </div>
+            <div class="faq-item">
+              <h3>
+                <button
+                  type="button"
+                  aria-expanded="false"
+                  aria-controls="answer-student-example-1"
+                >
+                  Как открыть материалы к уроку?<span aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div class="faq-answer" id="answer-student-example-1" inert>
+                <div>
+                  <p>Откройте раздел «Материалы» в кабинете ученика и выберите нужный материал.</p>
+                  <a data-go="demo" data-path="/student/materials" href="#demo"
+                    >Посмотреть материалы</a
+                  >
+                </div>
+              </div>
+            </div>
+            <div class="faq-item">
+              <h3>
+                <button
+                  type="button"
+                  aria-expanded="false"
+                  aria-controls="answer-student-example-2"
+                >
+                  Как отправить ответ?<span aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div class="faq-answer" id="answer-student-example-2" inert>
+                <div>
+                  <p>
+                    Откройте тест, введите ответ и сохраните его. Когда закончите, нажмите «Сдать
+                    тест» и подтвердите сдачу.
+                  </p>
+                  <a data-go="demo" data-path="/student/work" href="#demo">Перейти к работам</a>
+                </div>
+              </div>
+            </div>
+            <div class="faq-item">
+              <h3>
+                <button
+                  type="button"
+                  aria-expanded="false"
+                  aria-controls="answer-student-example-3"
+                >
+                  Где прочитать комментарий репетитора?<span aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div class="faq-answer" id="answer-student-example-3" inert>
+                <div>
+                  <p>
+                    Откройте проверенную работу в разделе «Домашняя работа». Если репетитор оставил
+                    комментарий, вы увидите его вместе с результатом.
+                  </p>
+                  <a data-go="demo" data-path="/student/work" href="#demo">Перейти к работам</a>
+                </div>
+              </div>
+            </div>
+            <div class="faq-item">
+              <h3>
+                <button
+                  type="button"
+                  aria-expanded="false"
+                  aria-controls="answer-student-example-4"
+                >
+                  Когда видны правильные ответы?<span aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div class="faq-answer" id="answer-student-example-4" inert>
+                <div>
+                  <p>
+                    Это зависит от настроек работы. Репетитор выбирает, когда показывать ответы,
+                    например сразу после решения или после сдачи теста.
+                  </p>
+                  <a data-go="demo" data-path="/student/work" href="#demo">Посмотреть работы</a>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div role="tabpanel" id="answers-plans" aria-labelledby="ask-plans" hidden>
+            <div class="faq-item">
+              <h3>
+                <button type="button" aria-expanded="true" aria-controls="answer-plans-0">
+                  Чем «Старт» отличается от «Про»?<span aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div class="faq-answer" id="answer-plans-0">
+                <div>
+                  <p>
+                    На «Старте» можно вести до трёх учеников. В «Про» нет лимита на учеников, есть
+                    проверка заданий и учёт оплат.
+                  </p>
+                  <a data-go="pricing" href="#pricing">К тарифам</a>
+                </div>
+              </div>
+            </div>
+            <div class="faq-item">
+              <h3>
+                <button type="button" aria-expanded="false" aria-controls="answer-plans-1">
+                  Сколько стоит подписка?<span aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div class="faq-answer" id="answer-plans-1" inert>
+                <div>
+                  <p>
+                    При помесячной оплате «Старт» стоит 1 900 ₽, а «Про» — 4 900 ₽. При оплате за
+                    год действует скидка 15%.
+                  </p>
+                  <a data-go="pricing" href="#pricing">Посмотреть цены</a>
+                </div>
+              </div>
+            </div>
+            <div class="faq-item">
+              <h3>
+                <button type="button" aria-expanded="false" aria-controls="answer-plans-2">
+                  Можно попробовать бесплатно?<span aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div class="faq-answer" id="answer-plans-2" inert>
+                <div>
+                  <p>
+                    Демо доступно без регистрации. Для «Про» предусмотрен пробный период 14 дней.
+                    Выбор тарифа на этой странице показывает расчёт стоимости, подписка не
+                    оформляется.
+                  </p>
+                  <a data-go="demo" href="#demo">Открыть демо</a>
+                </div>
+              </div>
+            </div>
+            <div class="faq-item">
+              <h3>
+                <button type="button" aria-expanded="false" aria-controls="answer-plans-3">
+                  Как работает скидка на год?<span aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div class="faq-answer" id="answer-plans-3" inert>
+                <div>
+                  <p>
+                    Скидка 15% действует при оплате сразу за 12 месяцев. В разделе тарифов выберите
+                    «На год», чтобы увидеть итоговую сумму и экономию.
+                  </p>
+                  <a data-go="pricing" href="#pricing">Рассчитать стоимость</a>
+                </div>
+              </div>
+            </div>
+            <div class="faq-item">
+              <h3>
+                <button type="button" aria-expanded="false" aria-controls="answer-plans-4">
+                  Что произойдёт при выборе тарифа?<span aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div class="faq-answer" id="answer-plans-4" inert>
+                <div>
+                  <p>
+                    При выборе тарифа под формой регистрации появится расчёт стоимости. Регистрация
+                    создаёт кабинет. Подписка при этом не оформляется и деньги не списываются.
+                  </p>
+                  <a data-go="signup" href="#signup">Создать кабинет</a>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div role="tabpanel" id="answers-access" aria-labelledby="ask-access" hidden>
+            <div class="faq-item">
+              <h3>
+                <button type="button" aria-expanded="true" aria-controls="answer-access-0">
+                  Как зарегистрироваться репетитору?<span aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div class="faq-answer" id="answer-access-0">
+                <div>
+                  <p>
+                    Укажите почту, придумайте пароль из 10 или более символов и повторите его.
+                    Подтвердите почту кодом из письма. Имя и часовой пояс можно настроить сразу или
+                    позже.
+                  </p>
+                  <a data-go="signup" href="/register">Зарегистрироваться</a>
+                </div>
+              </div>
+            </div>
+            <div class="faq-item">
+              <h3>
+                <button type="button" aria-expanded="false" aria-controls="answer-access-1">
+                  Письмо с кодом не пришло. Что делать?<span aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div class="faq-answer" id="answer-access-1" inert>
+                <div>
+                  <p>
+                    Проверьте адрес и папку «Спам». Когда таймер закончится, можно запросить новое
+                    письмо. Если вы уже регистрировались, войдите с паролем или восстановите доступ.
+                  </p>
+                  <a href="/login">Войти</a>
+                </div>
+              </div>
+            </div>
+            <div class="faq-item">
+              <h3>
+                <button type="button" aria-expanded="false" aria-controls="answer-access-2">
+                  Как восстановить пароль?<span aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div class="faq-answer" id="answer-access-2" inert>
+                <div>
+                  <p>
+                    На странице входа нажмите «Забыли пароль?». Укажите почту, введите код из письма
+                    и задайте новый пароль.
+                  </p>
+                  <a href="/login">Перейти ко входу</a>
+                </div>
+              </div>
+            </div>
+            <div class="faq-item">
+              <h3>
+                <button type="button" aria-expanded="false" aria-controls="answer-access-3">
+                  Можно ли сменить роль?<span aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div class="faq-answer" id="answer-access-3" inert>
+                <div>
+                  <p>
+                    У каждого аккаунта одна роль. Если вы преподаёте и сами берёте уроки, для второй
+                    роли нужна другая почта. Аккаунт ученика создаётся только по приглашению.
+                  </p>
+                  <a data-go="signup" href="#signup">Как начать</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="site-footer">
+  <div class="footer-inner">
+    <a class="brand" data-go="top" href="#" aria-label="Fenloop, к началу страницы"
+      ><svg class="loop-mark" viewBox="0 0 56 48" aria-hidden="true"><use href="#fen-symbol" /></svg
+      ><svg class="loop-type" viewBox="0 0 179 45" aria-hidden="true"><use href="#fen-type" /></svg
+    ></a>
+    <span class="copyright">© 2026 Fenloop</span>
+    <div role="navigation" aria-label="Разделы сайта">
+      <a data-go="features" href="#features">Возможности</a>
+      <a data-go="pricing" href="#pricing">Тарифы</a>
+      <a data-go="demo" href="#demo">Открыть демо</a>
+      <a data-go="signup" href="/register" data-ui="register">Создать кабинет</a>
+      <a href="/login" data-ui="footer-login">Войти</a>
+    </div>
+    <a class="to-top" data-go="top" href="#">Наверх</a>
+  </div>
+</footer>
+<dialog id="panel" aria-labelledby="panelTitle">
+  <div class="panel-top">
+    <span role="img" aria-label="Fenloop"
+      ><svg class="loop-mark" viewBox="0 0 56 48" aria-hidden="true"><use href="#fen-symbol" /></svg
+      ><svg class="loop-type" viewBox="0 0 179 45" aria-hidden="true">
+        <use href="#fen-type" /></svg></span
+    ><button class="tool close" aria-label="Закрыть" autofocus>
+      <svg><use href="#close" /></svg>
+    </button>
+  </div>
+  <div class="content"></div>
+</dialog>

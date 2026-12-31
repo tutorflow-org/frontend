@@ -324,9 +324,6 @@
   .ledger-row > strong {
     font-size: 14px;
   }
-  .ledger-row .row-label small {
-    white-space: normal;
-  }
   .cal-top {
     padding: 12px;
     justify-content: space-between;

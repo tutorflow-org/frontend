@@ -1,3 +1,5 @@
+import { useLive } from '../../learning/context'
+import { lessonTopic } from '../../shared/calendar'
 import { useQuery } from '@tanstack/react-query'
 import { CalendarClock } from 'lucide-react'
 import { useSearchParams } from 'react-router'
@@ -9,6 +11,7 @@ import { cap, dateOf, lessonState, lessonTime, minutes, pretty, shift } from '..
 import { calendarPeriod, studentReadOptions, validDate } from './studentCalendar'
 
 export function StudentLessonPanel({ id }: { id: string | null }) {
+  const live = useLive()
   const { api, profile, zone, today, now, close } = useWorkspace()
   const [params] = useSearchParams()
   const date = validDate(params.get('date'), today)
@@ -37,9 +40,10 @@ export function StudentLessonPanel({ id }: { id: string | null }) {
         ) : (
           <>
             <div className="identity">
-              <Avatar name={row.tutor_name} />
+              <Avatar personId={row.tutor_id} name={row.tutor_name} />
               <div>
                 <h2>{row.tutor_name}</h2>
+                {lessonTopic(row) && <p className="lesson-topic">{lessonTopic(row)}</p>}
                 <small>{lessonState(row, now)}</small>
               </div>
             </div>
@@ -57,12 +61,16 @@ export function StudentLessonPanel({ id }: { id: string | null }) {
                   )}
                 </strong>
                 <small>
-                  {lessonTime(row, zone)} · {minutes(row)} мин
+                  {lessonTime(row, zone)}, {minutes(row)} мин
                 </small>
               </div>
             </div>
-            <RelatedHomework lesson={row.id} />
-            <AttachedMaterials lesson={row.id} />
+            {live && (
+              <>
+                <RelatedHomework lesson={row.id} />
+                <AttachedMaterials lesson={row.id} />
+              </>
+            )}
             {row.overlaps && <p className="meta overlap-label">Пересечение с другим занятием</p>}
           </>
         )}

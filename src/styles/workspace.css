@@ -432,6 +432,21 @@ h3:has(.count) {
 .ledger-row {
   padding: 18px 0;
 }
+.ledger-row .row-label small {
+  white-space: normal;
+}
+.ledger-expand {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--muted);
+  font-size: 15px;
+  padding: 10px 0 2px;
+  border-top: 1px solid var(--line);
+}
+.ledger-expand button {
+  min-height: 42px;
+}
 .ledger .actions {
   padding: 18px 0;
 }

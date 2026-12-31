@@ -50,7 +50,7 @@ export function ConflictNotice({ conflicts, zone }: { conflicts: Conflict[]; zon
       <ul>
         {groups.map(({ id, name, first, last, count, time }) => (
           <li key={id}>
-            {name && name + ' · '}
+            {name && name + ', '}
             {count === 1
               ? shortDate(first)
               : weekdays[day(first).dayOfWeek - 1] +

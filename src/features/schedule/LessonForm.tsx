@@ -1,7 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState, type ComponentType } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { useSearchParams } from 'react-router'
-import { Plus } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
+import { lessonTopic } from '../../shared/calendar'
+import { TimeField, validTime } from '../../ui/TimeField'
+import { DateField } from '../../ui/DateField'
+import { Plus, ChevronUp, ChevronDown } from 'lucide-react'
 import type { Conflict, Lesson } from '../../api/client'
 import { Avatar, Notice, Sheet, useEditorExit } from '../../ui/primitives'
 import { clock, cost, dateOf, day, localStart, minutes, timezoneLabel } from '../../shared/time'
@@ -16,6 +20,7 @@ import { NewStudent } from '../students/NewStudent'
 
 type Fields = {
   student: string
+  topic: string
   date: string
   start: string
   duration: string
@@ -34,7 +39,7 @@ function validDate(value: string | null) {
 }
 
 function resolveStart(form: Fields, zone: string, row?: Lesson) {
-  if (!form.date || !form.start) return
+  if (!form.date || !validTime(form.start)) return
   if (row && form.date === dateOf(row.starts_at, zone) && form.start === clock(row.starts_at, zone))
     return row.starts_at
   try {
@@ -44,17 +49,36 @@ function resolveStart(form: Fields, zone: string, row?: Lesson) {
   }
 }
 
+export type LessonStudentField = ComponentType<{
+  inputId: string
+  value: string
+  onChange: (id: string) => void
+}>
+
 export function LessonForm({
   row: current,
   scope = 'one',
   onBack,
+  studentField: StudentField,
 }: {
   row?: Lesson
   scope?: 'one' | 'following'
   onBack?: () => void
+  studentField?: LessonStudentField
 }) {
   const [param] = useSearchParams()
-  const { students, api, zone: currentZone, now, notify, close, open } = useWorkspace()
+  const cache = useQueryClient()
+  const {
+    students,
+    saveTopic,
+    profile,
+    api,
+    zone: currentZone,
+    now,
+    notify,
+    close,
+    open,
+  } = useWorkspace()
   const following = scope === 'following'
   const [{ row, zone }] = useState(() => ({
     row: current,
@@ -74,6 +98,7 @@ export function LessonForm({
     formState: { isDirty },
   } = useForm<Fields>({
     defaultValues: {
+      topic: lessonTopic(row, following),
       student: row?.student_id || param.get('student') || '',
       date: row
         ? (series?.series_date ?? dateOf(row.starts_at, zone))
@@ -114,12 +139,51 @@ export function LessonForm({
     setValue(name, v, { shouldDirty: true })
     cmd.clear()
   }
+  function adjustPrice(step: number) {
+    const value = Number(values.price) || 0
+    set('price', String(Math.min(999999, Math.max(0, value + step))))
+  }
+  const priceBox = useRef<HTMLDivElement>(null)
+  const onWheel = useEffectEvent((delta: number) => adjustPrice(delta))
+  useEffect(() => {
+    const input = priceBox.current?.querySelector('input')
+    if (!input) return
+    let last = -Infinity
+    function step(e: WheelEvent) {
+      if (
+        document.activeElement !== input ||
+        !e.deltaY ||
+        e.ctrlKey ||
+        Math.abs(e.deltaX) > Math.abs(e.deltaY)
+      )
+        return
+      e.preventDefault()
+      // Group the high-frequency events from one trackpad gesture.
+      if (e.timeStamp - last < 115) return
+      last = e.timeStamp
+      onWheel(e.deltaY < 0 ? 100 : -100)
+    }
+    input.addEventListener('wheel', step, { passive: false })
+    return () => input.removeEventListener('wheel', step)
+  }, [creating])
   function choose(id: string) {
+    if (values.student === id) return
+    setIssue('')
     set('student', id)
-    set('price', '')
-    set('duration', '')
+    if (values.student) {
+      set('price', '')
+      set('duration', '')
+    }
   }
   function done(result: { id: string }) {
+    const topic = values.topic.trim()
+    if (saveTopic && topic !== lessonTopic(row, following)) {
+      if (!saveTopic(profile.id, result.id, topic, values.weekly)) {
+        setIssue('Занятие уже недоступно. Не удалось сохранить тему.')
+        return
+      }
+      void cache.invalidateQueries({ queryKey: ['workspace'] })
+    }
     reset()
     notify(
       row
@@ -133,6 +197,10 @@ export function LessonForm({
   }
   function submit(form: Fields, confirmed: Conflict[] = []) {
     setIssue('')
+    if (!row && !students.some((s) => s.id === form.student)) {
+      setIssue('Выберите ученика из списка.')
+      return
+    }
     if (series && (!preview.data || preview.isFetching || preview.isError)) return
     if (form.weekly && !range) {
       setIssue('Выберите хотя бы один день в указанном периоде.')
@@ -149,6 +217,7 @@ export function LessonForm({
     if (row) {
       const changes = lessonPatch(row, { starts_at, duration, price }, scope, confirmed, weekly)
       if (!changes) {
+        if (saveTopic && form.topic.trim() !== lessonTopic(row, following)) return done(row)
         exit.saved()
         return
       }
@@ -196,7 +265,7 @@ export function LessonForm({
         <fieldset className="form-fields" disabled={cmd.pending}>
           {row ? (
             <div className="person">
-              <Avatar name={row.student_name} />
+              <Avatar personId={row.student_id} name={row.student_name} />
               <strong>{row.student_name}</strong>
             </div>
           ) : (
@@ -208,39 +277,59 @@ export function LessonForm({
                   Добавить ученика
                 </button>
               </div>
-              <select
-                id="student"
-                required
-                className="snug"
-                {...register('student', { onChange: (e) => choose(e.target.value) })}
-              >
-                <option value="" disabled>
-                  Выберите ученика
-                </option>
-                {students.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
+              {StudentField ? (
+                <StudentField inputId="student" value={values.student} onChange={choose} />
+              ) : (
+                <select
+                  id="student"
+                  required
+                  className="snug"
+                  {...register('student', { onChange: (e) => choose(e.target.value) })}
+                >
+                  <option value="" disabled>
+                    Выберите ученика
                   </option>
-                ))}
-              </select>
+                  {students.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+              )}
             </>
           )}
+          {saveTopic && (
+            <label>
+              Тема занятия
+              <input maxLength={150} placeholder="Необязательно" {...register('topic')} />
+            </label>
+          )}
           <div className="pair">
-            <label>
-              {following ? 'Начиная с' : 'Дата'}
-              <input
-                type="date"
-                required
-                max="9999-12-31"
-                readOnly={following}
-                min={values.weekly && !row ? today : undefined}
-                {...register('date')}
-              />
-            </label>
-            <label>
-              Начало · {timezoneLabel(selectedStart ?? new Date(now).toISOString(), zone)}
-              <input type="time" required {...register('start')} />
-            </label>
+            <DateField
+              label={following ? 'Начиная с' : 'Дата'}
+              name="date"
+              today={today}
+              required
+              readOnly={following}
+              min={values.weekly && !row ? today : undefined}
+              value={values.date}
+              onChange={(v) => {
+                setValue('date', v, { shouldDirty: true })
+                cmd.clear()
+                setIssue('')
+              }}
+            />
+            <TimeField
+              label={'Начало, ' + timezoneLabel(selectedStart ?? new Date(now).toISOString(), zone)}
+              name="start"
+              value={values.start}
+              initialTime={clock(new Date(now).toISOString(), zone)}
+              onChange={(v) => {
+                setValue('start', v, { shouldDirty: true })
+                cmd.clear()
+                setIssue('')
+              }}
+            />
           </div>
           <div className="pair">
             <label>
@@ -254,17 +343,42 @@ export function LessonForm({
                 {...register('duration')}
               />
             </label>
-            <label>
-              Стоимость, ₽
-              <input
-                type="number"
-                placeholder="Рубли"
-                min={0}
-                max={999999}
-                required
-                {...register('price')}
-              />
-            </label>
+            <div className="date-field">
+              <label htmlFor="lesson-price">Стоимость, ₽</label>
+              <div className="price-entry" ref={priceBox}>
+                <input
+                  type="number"
+                  id="lesson-price"
+                  placeholder="Рубли"
+                  min={0}
+                  max={999999}
+                  required
+                  {...register('price')}
+                  onKeyDown={(e) => {
+                    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+                      e.preventDefault()
+                      adjustPrice(e.key === 'ArrowUp' ? 100 : -100)
+                    }
+                  }}
+                />
+                <div className="price-arrows">
+                  <button
+                    type="button"
+                    aria-label="Увеличить стоимость на 100 рублей"
+                    onClick={() => adjustPrice(100)}
+                  >
+                    <ChevronUp size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Уменьшить стоимость на 100 рублей"
+                    onClick={() => adjustPrice(-100)}
+                  >
+                    <ChevronDown size={16} />
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
           <div className="pair snug">
             <div className="chips">
@@ -309,7 +423,7 @@ export function LessonForm({
                 student.price !== null && cost(student.price),
               ]
                 .filter(Boolean)
-                .join(' · ')}
+                .join(', ')}
             </small>
           )}
           {interval && (
@@ -338,15 +452,18 @@ export function LessonForm({
                   </button>
                 ))}
               </div>
-              <label>
-                До какой даты включительно
-                <input
-                  type="date"
-                  max="9999-12-31"
-                  min={values.date || today}
-                  {...register('until')}
-                />
-              </label>
+              <DateField
+                label="До какой даты включительно"
+                name="until"
+                today={today}
+                min={values.date || today}
+                value={values.until}
+                onChange={(v) => {
+                  setValue('until', v, { shouldDirty: true })
+                  cmd.clear()
+                  setIssue('')
+                }}
+              />
               <div className="snug">
                 {values.until ? (
                   <button

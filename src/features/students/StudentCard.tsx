@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ComponentType } from 'react'
 import { RelatedHomework } from '../homework/Homework'
 import { AttachedMaterials } from '../materials/Materials'
 import { StudentConnection } from '../connections/StudentConnection'
@@ -7,12 +7,20 @@ import { NewStudent } from './NewStudent'
 import { LessonRow } from '../schedule/LessonRows'
 import { useQuery } from '@tanstack/react-query'
 import { CalendarPlus } from 'lucide-react'
-import { Failure } from '../../api/client'
+import { Failure, type Models, type Lesson } from '../../api/client'
 import { useWorkspace } from '../../shared/workspace'
 import { Avatar, Sheet } from '../../ui/primitives'
 import { cost } from '../../shared/time'
 
-export function StudentCard({ id }: { id: string }) {
+export type StudentDetails = ComponentType<{
+  student: Models['StudentView']
+  rows?: Lesson[]
+  failed: boolean
+  retry: () => void
+  edit: () => void
+}>
+
+export function StudentCard({ id, details: Details }: { id: string; details?: StudentDetails }) {
   const { open, close, profile, api, now } = useWorkspace()
   const {
     data: student,
@@ -39,13 +47,23 @@ export function StudentCard({ id }: { id: string }) {
     return [...upcoming, ...past.reverse()]
   }, [history.data, now])
   if (editing && student) return <NewStudent student={student} onBack={() => edit(false)} />
+  if (Details && student)
+    return (
+      <Details
+        student={student}
+        rows={history.data ? ordered : undefined}
+        failed={history.isError}
+        retry={() => void history.refetch()}
+        edit={() => edit(true)}
+      />
+    )
   return (
     <Sheet title="Ученик" id="student-card" close={close}>
       <div className="sheet-body">
         {student ? (
           <>
             <div className="identity">
-              <Avatar name={student.name} />
+              <Avatar personId={student.id} name={student.name} />
               <h2>{student.name}</h2>
             </div>
             <dl className="facts">

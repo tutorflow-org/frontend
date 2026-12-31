@@ -1,12 +1,13 @@
 import * as Dialog from '@radix-ui/react-dialog'
-import { StrictMode, Suspense, lazy } from 'react'
+import { StrictMode, Suspense, lazy, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
-import { createBrowserRouter, RouterProvider, useLocation } from 'react-router'
+import { createBrowserRouter, Navigate, RouterProvider, useLocation } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useSession } from './features/accounts/useSession'
 import { Failure } from './api/client'
 import { Brand } from './ui/primitives'
 import { Access } from './features/accounts/Access'
+import { productName } from './config'
 import '@fontsource-variable/inter'
 import './styles/tokens.css'
 import './styles/ui.css'
@@ -14,17 +15,31 @@ import './styles/workspace.css'
 import './styles/calendar.css'
 import './styles/materials.css'
 import './styles/mobile.css'
+import './styles/entry.css'
 
 const cache = new QueryClient({
   defaultOptions: { queries: { retry: false, staleTime: 15000, refetchOnWindowFocus: true } },
 })
-const Cabinet = lazy(() => import('./Cabinet'))
+const Cabinet = lazy(() => import('./learning/Workspace'))
 const Invitation = lazy(() =>
-  import('./features/connections/Invitation').then(({ Invitation }) => ({ default: Invitation })),
+  import('./features/connections/InvitePage').then(({ Invitation }) => ({ default: Invitation })),
 )
 function App() {
   const location = useLocation()
   const { profile, expired, reload, signOut, leaving } = useSession()
+  useEffect(() => {
+    const title =
+      location.pathname === '/register'
+        ? 'Регистрация репетитора'
+        : location.pathname === '/login'
+          ? 'Вход в кабинет'
+          : 'Личный кабинет'
+    if (!profile.data || location.pathname === '/invite')
+      document.title = title + ' — ' + productName
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', profile.data ? '#f8f8f7' : '#efdeff')
+  }, [location.pathname, profile.data])
   if (leaving) return null
   if (profile.isPending)
     return (
@@ -47,7 +62,7 @@ function App() {
     )
   }
   if (!profile.data) {
-    if (guest) return <Access ready={reload} />
+    if (guest) return <Access ready={reload} registerFirst={location.pathname === '/register'} />
     return (
       <main className="access">
         <div className="empty">
@@ -55,9 +70,19 @@ function App() {
           <button className="btn" onClick={reload}>
             Повторить
           </button>
+          <a className="link" href="/#fennec-demo">
+            Открыть демо без входа
+          </a>
         </div>
       </main>
     )
+  }
+  if (
+    location.pathname === '/login' ||
+    location.pathname === '/register' ||
+    (import.meta.env.DEV && location.pathname === '/preview')
+  ) {
+    return <Navigate to="/cabinet" replace />
   }
   return (
     <>
