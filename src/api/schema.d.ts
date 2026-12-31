@@ -2642,6 +2642,8 @@ export interface components {
             is_exception: boolean;
             /** Student Archived */
             student_archived: boolean;
+            /** Assignment Connection Id */
+            assignment_connection_id?: string | null;
             /** Version */
             version: string;
         };
@@ -3712,6 +3714,8 @@ export interface components {
         };
         /** TestAnswer */
         TestAnswer: {
+            /** Revision */
+            revision: number;
             answer: components["schemas"]["AnswerInput"] | null;
         };
         /** TestAssignment */
@@ -10148,6 +10152,7 @@ export interface operations {
                 start?: string | null;
                 end?: string | null;
                 student_id?: string | null;
+                scope?: "all" | "overview" | "attention" | "assignable";
                 offset?: number;
                 limit?: number;
             };
@@ -23852,6 +23857,7 @@ export interface operations {
             query?: {
                 student_id?: string | null;
                 batch_id?: string | null;
+                attention_only?: boolean;
                 offset?: number;
                 limit?: number;
             };
@@ -24078,6 +24084,7 @@ export interface operations {
             query?: {
                 offset?: number;
                 limit?: number;
+                attention_only?: boolean;
             };
             header: {
                 "X-Expected-Account": string;

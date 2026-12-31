@@ -59,7 +59,14 @@ export function assessmentsApi(owner: { 'X-Expected-Account': string }) {
       student
         ? value(
             http.GET('/api/student/test-issues', {
-              params: { header: owner, query: { limit: query.limit, offset: query.offset } },
+              params: {
+                header: owner,
+                query: {
+                  limit: query.limit,
+                  offset: query.offset,
+                  attention_only: query.attention_only,
+                },
+              },
               signal,
             }),
           )

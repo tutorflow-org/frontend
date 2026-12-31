@@ -1,6 +1,7 @@
 import { DeadlineField } from '../../ui/DeadlineField'
 import { useState } from 'react'
-import { useQueries } from '@tanstack/react-query'
+import { useQueries, useQuery } from '@tanstack/react-query'
+import { DataState } from '../../ui/fenloop/DataState'
 import type { Models } from '../../api/client'
 import { useWorkspace } from '../../shared/workspace'
 import { Action } from '../../ui/fenloop/Controls'
@@ -127,7 +128,7 @@ export function Adjust({ issue, close }: { issue: Issue; close: () => void }) {
 
 export function Assign({ entry }: { entry: Entry }) {
   const { params, go, tests } = useBank()
-  const { students, api, lessons, profile, zone, notify } = useWorkspace()
+  const { students, api, profile, zone, notify } = useWorkspace()
   const task = useTestCommand()
   const [original] = useState(entry)
   const [selection, select] = useState(() =>
@@ -150,7 +151,20 @@ export function Assign({ entry }: { entry: Entry }) {
       ? [{ student_id: selection[i]!, connection_id: c.data.id }]
       : [],
   )
-  const options = selection.length === 1 ? lessons.filter((l) => l.student_id === selection[0]) : []
+  const recipient = selection.length === 1 ? recipients[0] : undefined
+  const linked = useQuery({
+    queryKey: ['workspace', 'lessons', profile.id, 'assignable', recipient],
+    enabled: !!recipient,
+    staleTime: 0,
+    queryFn: ({ signal }) =>
+      api.lessons(signal, { scope: 'assignable', student_id: recipient!.student_id }),
+  })
+  const options = (linked.data ?? []).filter(
+    (row) =>
+      !!recipient &&
+      row.student_id === recipient.student_id &&
+      row.assignment_connection_id === recipient.connection_id,
+  )
   const back = () => go({ entry: entry.id })
   const unavailable = !!lesson && !options.some((l) => l.id === lesson)
   function toggle(id: string) {
@@ -214,30 +228,38 @@ export function Assign({ entry }: { entry: Entry }) {
             )
           return null
         })}
-        {(!!options.length || !!lesson) && (
-          <label>
-            Привязать к занятию
-            <select value={lesson} onChange={(e) => setLesson(e.target.value)}>
-              <option value="">Не привязывать</option>
-              {unavailable && (
-                <option value={lesson} disabled>
-                  Занятие недоступно
-                </option>
-              )}
-              {options.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {moment(l.starts_at, zone).replace(' · ', ', ')}
-                </option>
-              ))}
-            </select>
-          </label>
+        {recipient && linked.isPending ? (
+          <DataState kind="loading">Загружаем занятия ученика…</DataState>
+        ) : recipient && linked.isError ? (
+          <DataState kind="error" retry={() => void linked.refetch()}>
+            Не удалось загрузить занятия
+          </DataState>
+        ) : (
+          (!!options.length || !!lesson) && (
+            <label>
+              Привязать к занятию
+              <select value={lesson} onChange={(e) => setLesson(e.target.value)}>
+                <option value="">Не привязывать</option>
+                {unavailable && (
+                  <option value={lesson} disabled>
+                    Занятие недоступно
+                  </option>
+                )}
+                {options.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {moment(l.starts_at, zone).replace(' · ', ', ')}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )
         )}
         <Limits
           entry={original}
           cancel={back}
           disabled={
             task.pending ||
-            unavailable ||
+            (!!lesson && (linked.isError || linked.isFetching || unavailable)) ||
             !selection.length ||
             recipients.length !== selection.length
           }

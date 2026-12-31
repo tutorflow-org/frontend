@@ -80,7 +80,7 @@ function AnswerEditor({
   const { notify, now } = useWorkspace()
   const card = issue.cards[position - 1]!
   const saved = attempt.answers[position]
-  const [initial] = useState(saved)
+  const [initial, setInitial] = useState(saved)
   const [text, change] = useState(initial?.text ?? '')
   const [selected, select] = useState(initial?.selected ?? [])
   const [fileChanges, mark] = useState(false)
@@ -97,8 +97,13 @@ function AnswerEditor({
   const guard = useDeparture(dirty)
   const expired = !!attempt.deadline && Date.parse(attempt.deadline) <= now
   const busy = task.pending || queue.uploading
-  const conflict = JSON.stringify(initial) !== JSON.stringify(saved)
+  const conflict = !busy && JSON.stringify(initial) !== JSON.stringify(saved)
   const valid = answerValid(card.kind, { text, selected, files: queue.items.map((i) => i.key) })
+  function keepDraft() {
+    setInitial(saved)
+    mark(JSON.stringify(queue.items.map((f) => f.id)) !== JSON.stringify(saved?.files ?? []))
+    task.setError('')
+  }
   function move(n: number) {
     if (n === 0) finish()
     else go(n)
@@ -115,7 +120,7 @@ function AnswerEditor({
       return
     }
     async function send(answer: Answer | null) {
-      const body = { answer }
+      const body = { revision: attempt.revision, answer }
       const result = await task.run(['answer', issue.id, attempt.id, position, body], (key) =>
         tests.answer(issue.id, attempt.id, position, body, key),
       )
@@ -192,11 +197,21 @@ function AnswerEditor({
             </>
           )}
           {conflict ? (
-            <div role="alert">
-              Ответ изменился в другой вкладке.{' '}
-              <button className="link" onClick={() => go(position)}>
-                Открыть сохранённый ответ
-              </button>
+            <div className="at-note" role="alert" data-ui="answer-conflict">
+              <strong>Ответ изменился в другой вкладке.</strong>
+              <p>Сейчас сохранено</p>
+              <ReadAnswer issue={issue.id} answer={saved} />
+              {dirty && <p>Ваш вариант остался в поле выше. Сравните ответы перед сохранением.</p>}
+              <div className="at-row">
+                <Action variant="outline" onClick={() => go(position)}>
+                  Принять сохранённый ответ
+                </Action>
+                {dirty && (
+                  <Action variant="plain" onClick={keepDraft}>
+                    Оставить мой вариант
+                  </Action>
+                )}
+              </div>
             </div>
           ) : (
             <>
@@ -220,7 +235,7 @@ function AnswerEditor({
             </>
           )}
         </fieldset>
-        <Feedback error={task.error} />
+        {!conflict && <Feedback error={task.error} />}
       </div>
       {next !== undefined ? (
         <div className="at-note" role="alert">

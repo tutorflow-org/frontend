@@ -8,6 +8,10 @@ import type { components, operations } from './schema'
 
 export type Models = components['schemas']
 export type Lesson = Models['LessonResponse']
+export type LessonFilter = Omit<
+  NonNullable<operations['listLessons']['parameters']['query']>,
+  'limit' | 'offset'
+>
 export type Student = Models['StudentItem']
 export type Profile = Models['ProfileView']
 export type Conflict = Models['Confirmation']
@@ -16,12 +20,15 @@ export type ReceivedQuery = NonNullable<operations['listReceivedMaterials']['par
 export type InboxQuery = NonNullable<operations['listNotifications']['parameters']['query']>
 export type PaymentAction = 'mark-paid' | 'clear-payment' | 'complete' | 'cancel' | 'payment'
 
-export async function pages<T>(read: (offset: number) => Promise<T[]>) {
+export async function pages<T>(
+  read: (offset: number) => Promise<T[]>,
+  complete?: (rows: T[]) => boolean,
+) {
   const rows: T[] = []
   for (;;) {
     const page = await read(rows.length)
     rows.push(...page)
-    if (page.length < 100) return rows
+    if (page.length < 100 || complete?.(rows)) return rows
   }
 }
 
@@ -54,6 +61,7 @@ export const api = {
 export type Write = {
   action: keyof operations
   area?: 'homework' | 'materials'
+  paymentDate?: { from: string; to: string }
   payload: object
   target?: string
   send: (key: string) => Promise<{ id: string }>
@@ -232,14 +240,16 @@ export function workspaceApi(accountId: string) {
           }),
         ),
       ),
-    lessons: (signal: AbortSignal, range?: { start: string; end: string }) =>
-      pages<Lesson>((offset) =>
-        value(
-          http.GET('/api/lessons', {
-            signal,
-            params: { header: owner, query: { ...range, offset, limit: 100 } },
-          }),
-        ),
+    lessons: (signal: AbortSignal, range?: LessonFilter, complete?: (rows: Lesson[]) => boolean) =>
+      pages<Lesson>(
+        (offset) =>
+          value(
+            http.GET('/api/lessons', {
+              signal,
+              params: { header: owner, query: { ...range, offset, limit: 100 } },
+            }),
+          ),
+        complete,
       ),
     lesson: (lesson_id: string, signal: AbortSignal) =>
       value(
@@ -316,6 +326,8 @@ export function workspaceApi(accountId: string) {
       return {
         action: actions[action],
         target: row.id,
+        paymentDate:
+          action === 'payment' && row.paid_on && date ? { from: row.paid_on, to: date } : undefined,
         payload: { price: row.price, version: row.payment_version, zone, date },
         async send(key) {
           const params = {

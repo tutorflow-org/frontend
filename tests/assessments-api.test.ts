@@ -49,7 +49,7 @@ it('отправляет 25 операций банка и тестов с ак�
     api.limits('i', { limit: 5, revision: 1, duration: 60, due_at: null }, key),
     api.cancel('i', key),
     api.start('i', key),
-    api.answer('i', 'a', 2, { answer: null }, key),
+    api.answer('i', 'a', 2, { revision: 4, answer: null }, key),
     api.submit('i', 'a', { allow_empty: true }, key),
     api.grade('i', 'a', { revision: 2, points: 1, position: 1 }, key),
     api.file(true, 'i', 'file', signal),
@@ -75,6 +75,6 @@ it('отправляет 25 операций банка и тестов с ак�
   expect(calls.find(([v]) => v === 'DELETE')?.[2].params.query).toEqual({ version_id: 'ver' })
   expect(calls.find(([, p]) => p.endsWith('/answers/{position}'))?.[2]).toMatchObject({
     params: { path: { issue_id: 'i', attempt_id: 'a', position: 2 } },
-    body: { answer: null },
+    body: { revision: 4, answer: null },
   })
 })

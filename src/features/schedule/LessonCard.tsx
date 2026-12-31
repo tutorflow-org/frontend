@@ -312,7 +312,7 @@ function LessonCard({ row, edit }: { row: Lesson; edit: (editor: Editor) => void
                   student={row.student_id}
                   archived={row.student_archived}
                 />
-                {!row.student_archived && (
+                {!row.student_archived && row.assignment_connection_id && (
                   <Link
                     className="link"
                     to={'/tutor/bank?lesson=' + row.id + '&student=' + row.student_id}

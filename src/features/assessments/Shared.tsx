@@ -210,7 +210,7 @@ export function CardView({
       <small>Максимум баллов — {card.max_points}</small>
       {showKey && 'keys' in card && Array.isArray(card.keys) && card.keys.length > 0 && (
         <details>
-          <summary>Ключ автора</summary>
+          <summary>{issue ? 'Ключ проверки' : 'Ключ автора'}</summary>
           {card.keys.join(', ')}
         </details>
       )}

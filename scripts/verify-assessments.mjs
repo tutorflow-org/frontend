@@ -8,6 +8,7 @@ const tutor = uuid(),
   learner = uuid(),
   student = uuid(),
   connection = uuid(),
+  lesson = uuid(),
   batch = uuid(),
   test = uuid(),
   issue = uuid(),
@@ -57,7 +58,8 @@ const template = {
   groups: [[1, 2, 3]],
   specs_url: 'https://example.test/spec',
 }
-let entry, assigned, run, firstAnswerKey
+let entry, assigned, run, correctedKeys
+const answerWrites = []
 const button = (page, name) => page.getByRole('button', { name, exact: true })
 async function noOverflow(page) {
   const scroll = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
@@ -113,7 +115,17 @@ async function open(role, width, path) {
       return reply([{ id: student, name: 'Миша Тестов', price: 1200, duration: 60 }])
     if (p === '/api/students/' + student + '/connection')
       return reply({ state: 'connected', id: connection, student_name: 'Миша' })
-    if (p === '/api/lessons') return reply([])
+    if (p === '/api/lessons') {
+      expect(url.searchParams.get('scope')).toBe('assignable')
+      expect(url.searchParams.get('student_id')).toBe(student)
+      const current = {
+        student_id: student,
+        starts_at: timestamp,
+        id: lesson,
+        assignment_connection_id: connection,
+      }
+      return reply([current, { ...current, id: uuid(), assignment_connection_id: uuid() }])
+    }
     if (p === '/api/notifications') return reply({ unread: 0, items: [] })
     if (p === '/api/exams/ru-2027') return reply(template)
     if (p === '/api/exams/ru-2027/questions')
@@ -201,6 +213,7 @@ async function open(role, width, path) {
     if (p === '/api/assessments/' + test && m === 'GET') return reply(entry)
     if (p === '/api/assessments/' + test + '/assign') {
       expect(data.recipients).toEqual([{ student_id: student, connection_id: connection }])
+      expect(data.lesson_id).toBe(lesson)
       expect(data.version_id).toBe(entry.version_id)
       assigned = {
         ...data,
@@ -254,7 +267,9 @@ async function open(role, width, path) {
               max_points,
             }))
           : []
-        : entry.cards
+        : entry.cards.map((card, i) =>
+            i === 0 && correctedKeys ? { ...card, keys: correctedKeys } : card,
+          )
       return reply({ ...assigned, cards, attempts: run ? [run] : [] })
     }
     if (p === base + '/' + issue + '/start') {
@@ -282,11 +297,16 @@ async function open(role, width, path) {
     const attemptPath = base + '/' + issue + '/attempts/' + attempt
     if (p.startsWith(attemptPath + '/answers/')) {
       const position = p.split('/').at(-1)
-      if (!firstAnswerKey) {
-        firstAnswerKey = req.headers()['idempotency-key']
-        return route.abort('failed')
-      }
-      expect(req.headers()['idempotency-key']).toBe(firstAnswerKey)
+      answerWrites.push({ key: req.headers()['idempotency-key'], revision: data.revision })
+      if (answerWrites.length === 1) return route.abort('failed')
+      if (data.revision !== run.revision)
+        return route.fulfill({
+          status: 409,
+          json: {
+            code: 'assessment_changed',
+            detail: 'Данные изменились. Проверьте текущую версию.',
+          },
+        })
       if (data.answer) run.answers[position] = data.answer
       else delete run.answers[position]
       run.revision++
@@ -328,6 +348,9 @@ async function open(role, width, path) {
       })
     if (p === '/api/assessment-rechecks') {
       expect(data.token).toBe('a'.repeat(64))
+      expect(data.position).toBe(1)
+      expect(data.keys).toEqual(['5', 'пять'])
+      correctedKeys = data.keys
       return reply({ id: entry.version_id })
     }
     errors.push('Unexpected ' + m + ' ' + p)
@@ -359,6 +382,9 @@ try {
   await noOverflow(owner)
   await button(owner, 'Сохранить в банк').click()
   await button(owner, 'Выдать тест').click()
+  const links = owner.getByLabel('Привязать к занятию')
+  await expect(links.locator('option')).toHaveCount(2)
+  await links.selectOption(lesson)
   await owner.getByLabel('Число попыток').fill('2')
   await owner.getByLabel('Минут на попытку').fill('15')
   const noDue = owner.getByRole('checkbox', { name: 'Без срока' })
@@ -407,13 +433,35 @@ try {
   await button(child, 'Сохранить и перейти').click()
   await expect(child.getByText(/Не удалось получить ответ/)).toBeVisible()
   await expect(child.getByLabel('Краткий ответ', { exact: true })).toHaveValue('5')
+  const second = await open('student', 1366, '/student/tests?issue=' + issue)
+  await second.getByLabel('Краткий ответ', { exact: true }).fill('4')
+  await button(second, 'Сохранить ответ').click()
+  await expect(second.getByText(/Ответ сохранён. До сдачи/)).toBeVisible()
+  await second.getByLabel('Краткий ответ', { exact: true }).fill('8')
+  await button(child, 'Сохранить и перейти').click()
+  await expect(child.locator('[data-ui=answer-conflict]')).toContainText('4')
+  await expect(child.getByLabel('Краткий ответ', { exact: true })).toHaveValue('5')
+  await expect(button(child, 'Сохранить и перейти')).toBeDisabled()
+  await noOverflow(child)
+  await button(child, 'Оставить мой вариант').click()
+  expect(run.answers['1'].text).toBe('4')
   await button(child, 'Сохранить и перейти').click()
   await expect(child.getByText('Сколько будет 2 + 4?')).toBeVisible()
+  expect(answerWrites.map((write) => write.revision)).toEqual([1, 1, 1, 2])
+  expect(answerWrites[2].key).toBe(answerWrites[0].key)
+  expect(answerWrites[3].key).not.toBe(answerWrites[0].key)
+  await button(second, 'Сохранить ответ').click()
+  await expect(second.locator('[data-ui=answer-conflict]')).toContainText('5')
+  await button(second, 'Принять сохранённый ответ').click()
+  await expect(second.getByLabel('Краткий ответ', { exact: true })).toHaveValue('5')
+  await expect(button(second, 'Сохранить ответ')).toBeDisabled()
+  expect(answerWrites).toHaveLength(5)
+  await second.close()
   await noOverflow(child)
   await button(child, 'Сдать тест').click()
   await button(child, 'Сдать с пропусками').click()
   await expect(child.getByText('1 из 2, 50%')).toBeVisible()
-  await expect(child.getByText('Ключ автора')).toHaveCount(0)
+  await expect(child.getByText(/Ключ (автора|проверки)/)).toHaveCount(0)
   await noOverflow(child)
   await child.close()
   const reviewer = await open('tutor', 390, '/tutor/bank?issue=' + issue)
@@ -427,10 +475,16 @@ try {
   await button(reviewer, 'Сохранить').first().click()
   await expect(reviewer.getByText('Верное решение')).toBeVisible()
   await button(reviewer, 'Перепроверить ключ').click()
+  await reviewer.getByLabel(/Новый ключ/).fill('5\nпять')
   await button(reviewer, 'Посмотреть изменения').click()
   await noOverflow(reviewer)
   await button(reviewer, 'Применить ключ и перепроверить').click()
   await expect(button(reviewer, 'Перепроверить ключ')).toBeVisible()
+  await reviewer.getByText('Ключ проверки').click()
+  await expect(reviewer.getByText('5, пять')).toBeVisible()
+  await button(reviewer, 'Перепроверить ключ').click()
+  await expect(reviewer.getByLabel(/Новый ключ/)).toHaveValue('5\nпять')
+  await button(reviewer, 'Отмена').click()
   await button(reviewer, 'Срок и попытки').click()
   await reviewer.getByLabel('Число попыток').fill('3')
   await button(reviewer, 'Сохранить ограничения').click()
