@@ -1,6 +1,5 @@
 import study from './studentStudy.css?inline'
 import tasks from './tasks.css?inline'
-import finance from './finance.css?inline'
 import { FinanceDashboard } from './FinanceDashboard'
 import works from './works.css?inline'
 import { useContext, useState, useEffect, useLayoutEffect } from 'react'
@@ -12,7 +11,9 @@ import Cabinet from '../../Cabinet'
 import * as Dialog from '@radix-ui/react-dialog'
 import { Access } from '../../features/accounts/Access'
 import { Invitation } from '../../features/connections/InvitePage'
-import { inviteFor, Navigation, Theme } from './Navigation'
+import { inviteFor, Theme } from './Navigation'
+import { DemoNavigation } from './DemoTools'
+import { paths } from '../../learning/sections'
 import { Home, Attention } from './Home'
 import { PortraitProvider } from './PortraitProvider'
 import { DemoSchedule, LessonStudent } from './DemoSchedule'
@@ -33,27 +34,11 @@ import {
   uid,
 } from './store'
 import { actor, setActor } from './accounts'
-import ui from '../../styles/ui.css?inline'
-import workspace from '../../styles/workspace.css?inline'
-import calendar from '../../styles/calendar.css?inline'
-import mobile from '../../styles/mobile.css?inline'
-import skin from './workbench.css?inline'
-import overview from './studentOverview.css?inline'
+import { cabinetStyle } from './cabinetStyle'
 import { useBook } from '../state'
 import { ArrowLeft } from 'lucide-react'
 
-export const cabinetStyle = [
-  ui,
-  workspace,
-  calendar,
-  mobile,
-  skin,
-  overview,
-  works,
-  finance,
-  tasks,
-  study,
-].join('\n')
+const demoStyle = [cabinetStyle, works, tasks, study].join('\n')
 export const pages = {
   home: Home,
   finance: FinanceDashboard,
@@ -64,14 +49,6 @@ export const pages = {
   materials: Activities,
   bank: Activities,
   work: Activities,
-}
-export const paths: Record<string, string> = {
-  home: '/',
-  people: '/students',
-  students: '/students',
-  schedule: '/schedule',
-  attention: '/attention',
-  finance: '/finance',
 }
 export function Demo({ dark, toggle }: { dark: boolean; toggle: () => void }) {
   const { pathname } = useLocation()
@@ -89,7 +66,7 @@ export function Demo({ dark, toggle }: { dark: boolean; toggle: () => void }) {
   }, [])
   return (
     <Theme.Provider value={{ dark, toggle, refresh: () => update((v) => v + 1) }}>
-      <style>{cabinetStyle}</style>
+      <style>{demoStyle}</style>
       {lost && (
         <div role="alert" className="v-storage">
           Хранилище браузера недоступно. Изменения сохранятся до перезагрузки.
@@ -175,7 +152,7 @@ function Workspace({ role }: { role: Profile['role'] }) {
         profile={profile}
         signOut={() => void navigate('/access', { replace: true })}
         presentation={{
-          navigation: Navigation,
+          navigation: DemoNavigation,
           lessonStudentField: LessonStudent,
           studentDetails: StudentOverview,
           guardian,

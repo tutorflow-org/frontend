@@ -1,5 +1,6 @@
 import { useLive } from '../../learning/context'
 import { useActions, WorkAction, WorkState } from '../../learning/Actions'
+import { DataState } from '../../ui/fenloop/DataState'
 import { awaitingReview } from '../study'
 import { formats } from './exam'
 import { useState } from 'react'
@@ -235,16 +236,25 @@ function Agenda({ rows }: { rows: CalendarLesson[] }) {
   )
 }
 function Week({ rows }: { rows: CalendarLesson[] }) {
-  const { today, zone, profile } = useWorkspace()
+  const { today, zone, profile, api } = useWorkspace()
+  const live = useLive()
   const [offset, move] = useState(0)
   const first = shift(today, 1 - day(today).dayOfWeek + offset * 7),
     end = shift(first, 6)
+  const period = calendarPeriod(first, 7, zone)
+  const otherWeek = !!live && profile.role === 'tutor' && offset !== 0
+  const week = useQuery({
+    queryKey: ['workspace', 'lessons', profile.id, period],
+    queryFn: ({ signal }) => api.lessons(signal, period),
+    enabled: otherWeek,
+  })
+  const visible = otherWeek ? (week.data ?? []) : rows
   const days = weekdays.map((label, i) => {
     const date = shift(first, i)
     return {
       label,
       date,
-      count: rows.filter((r) => r.status !== 'cancelled' && dateOf(r.starts_at, zone) === date)
+      count: visible.filter((r) => r.status !== 'cancelled' && dateOf(r.starts_at, zone) === date)
         .length,
     }
   })
@@ -275,41 +285,51 @@ function Week({ rows }: { rows: CalendarLesson[] }) {
         {first.slice(0, 7) === end.slice(0, 7) ? Number(first.slice(-2)) : pretty(first)}–
         {pretty(end)}
       </div>
-      <div className="v-week-total">
-        <b>{total}</b> {lessonWord(total)}
-      </div>
-      <svg className="v-scribble" viewBox="0 0 220 145" aria-hidden="true">
-        <path
-          d="M-5 128 C24 105 53 130 81 76 S 35 26 41 73 S140 116 222 38"
-          stroke="currentColor"
-          strokeWidth="2"
-          fill="none"
-          strokeDasharray="5 6"
-          strokeLinecap="round"
-        />
-        <path
-          d="M112 20l-4 -14m-9 24L86 21m21 19-16 1"
-          stroke="currentColor"
-          fill="none"
-          strokeWidth="3.5"
-          strokeLinecap="round"
-        />
-      </svg>
-      <img src={profile.role === 'student' ? flight : reader} alt="" />
-      <div className="v-graph">
-        {days.map((d) => (
-          <Link
-            aria-label={pretty(d.date) + ', ' + lessonCount(d.count)}
-            key={d.date}
-            to={activity(d.date, profile.role)}
-            aria-current={d.date === today ? 'date' : undefined}
-          >
-            <b>{d.count}</b>
-            <i style={{ height: Math.max(4, (d.count / max) * 64) }} />
-            <span>{d.label}</span>
-          </Link>
-        ))}
-      </div>
+      {otherWeek && week.isPending ? (
+        <DataState kind="loading">Загружаем неделю…</DataState>
+      ) : otherWeek && week.isLoadingError ? (
+        <DataState kind="error" retry={() => void week.refetch()}>
+          Не удалось загрузить неделю
+        </DataState>
+      ) : (
+        <>
+          <div className="v-week-total">
+            <b>{total}</b> {lessonWord(total)}
+          </div>
+          <svg className="v-scribble" viewBox="0 0 220 145" aria-hidden="true">
+            <path
+              d="M-5 128 C24 105 53 130 81 76 S 35 26 41 73 S140 116 222 38"
+              stroke="currentColor"
+              strokeWidth="2"
+              fill="none"
+              strokeDasharray="5 6"
+              strokeLinecap="round"
+            />
+            <path
+              d="M112 20l-4 -14m-9 24L86 21m21 19-16 1"
+              stroke="currentColor"
+              fill="none"
+              strokeWidth="3.5"
+              strokeLinecap="round"
+            />
+          </svg>
+          <img src={profile.role === 'student' ? flight : reader} alt="" />
+          <div className="v-graph">
+            {days.map((d) => (
+              <Link
+                aria-label={pretty(d.date) + ', ' + lessonCount(d.count)}
+                key={d.date}
+                to={activity(d.date, profile.role)}
+                aria-current={d.date === today ? 'date' : undefined}
+              >
+                <b>{d.count}</b>
+                <i style={{ height: Math.max(4, (d.count / max) * 64) }} />
+                <span>{d.label}</span>
+              </Link>
+            ))}
+          </div>
+        </>
+      )}
     </section>
   )
 }

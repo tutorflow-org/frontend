@@ -4,16 +4,16 @@ import { Pocket, Sheet } from '../ui/fenloop/Marks'
 import type { CalendarLesson } from '../api/client'
 import { hasOverlap, lessonName } from '../shared/calendar'
 import { clock, day, pretty, cap, isLive, lessonState, dateOf, shift } from '../shared/time'
-import { Action, Face, DialogPanel } from '../ui/fenloop/Controls'
+import { Action, Face } from '../ui/fenloop/Controls'
 import { Attention, useWorkList } from './Cabinets'
 import { useBook } from './state'
+import { useHomeLayout } from './HomeSettings'
 import { dayLabel, exercises, lessonDate, now, portrait, today, zone, type Role } from './model'
 import { library } from './study'
 import {
   type AgendaDay,
   dayPage,
   shownDates,
-  initialLayout,
   lessonCount,
   lessonWord,
   plural,
@@ -22,12 +22,6 @@ import {
   weekCounts,
 } from './homeModel'
 
-function useHomeLayout(role: Role) {
-  const { layouts, setLayouts } = useBook()
-  const update = (patch: Partial<typeof initialLayout>) =>
-    setLayouts((prev) => ({ ...prev, [role]: { ...prev[role], ...patch } }))
-  return { current: layouts[role], update }
-}
 const schedule = (role: Role, date: string) => '#' + role + '/schedule/' + date
 type MetricProps = { title: string; short: string; value: number; href: string; note?: string }
 function Metric({ title, value, href, note, short }: MetricProps) {
@@ -339,31 +333,6 @@ function Week({ role, buckets }: { role: Role; buckets: Overview['buckets'] }) {
         ))}
       </ol>
     </section>
-  )
-}
-
-export function HomeSettings({ role, onClose }: { role: Role; onClose: () => void }) {
-  const { current, update } = useHomeLayout(role)
-  return (
-    <DialogPanel title="Настроить главную" onClose={onClose}>
-      <div className="bk-flow fh-settings">
-        <h3>{role === 'tutor' ? 'Кабинет репетитора' : 'Кабинет ученика'}</h3>
-        <label>
-          <input
-            type="checkbox"
-            checked={current.chart}
-            onChange={(e) => update({ chart: e.target.checked })}
-          />
-          Нагрузка недели
-        </label>
-        <div className="bk-row">
-          <Action onClick={onClose}>Готово</Action>
-          <Action variant="quiet" onClick={() => update(initialLayout)}>
-            По умолчанию
-          </Action>
-        </div>
-      </div>
-    </DialogPanel>
   )
 }
 

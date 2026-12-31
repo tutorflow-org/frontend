@@ -4,14 +4,18 @@ import { useWorkspace } from '../../shared/workspace'
 import { useCommand } from '../../shared/useCommand'
 import { Notice } from '../../ui/primitives'
 
-const settings = [
+const lessonReminders = [
   ['day', 'За сутки до занятия'],
   ['hour', 'За час до занятия'],
+] as const
+const studentReminders = [
+  ...lessonReminders,
   ['assignment_day', 'За сутки до сдачи работы'],
 ] as const
 
 export function Reminders() {
   const { profile, api } = useWorkspace()
+  const settings = profile.role === 'student' ? studentReminders : lessonReminders
   const cache = useQueryClient()
   const cmd = useCommand()
   const key = ['workspace', 'reminders', profile.id]

@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router'
+import { useEffect, useState } from 'react'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bell } from 'lucide-react'
 import type { Models } from '../../api/client'
@@ -34,22 +34,30 @@ const labels: Record<string, string> = {
   day: 'До занятия сутки',
 }
 
-export function useInbox(unread: boolean, offset: number, limit: number) {
+const polling = {
+  refetchInterval: 30000,
+  refetchOnWindowFocus: 'always',
+  gcTime: 0,
+  staleTime: 0,
+} as const
+const countKey = (id: string) => ['workspace', 'notifications', id, 'count'] as const
+
+export function useUnreadCount() {
   const { api, profile } = useWorkspace()
-  const query = { unread, offset, limit }
-  return useQuery({
-    queryKey: ['workspace', 'notifications', profile.id, query],
-    queryFn: ({ signal }) => api.inbox(query, signal),
-    refetchInterval: 30000,
-    refetchOnWindowFocus: 'always',
-    gcTime: 0,
-    staleTime: 0,
+  const { pathname } = useLocation()
+  const count = useQuery({
+    queryKey: countKey(profile.id),
+    queryFn: async ({ signal }) =>
+      (await api.inbox({ unread: true, offset: 0, limit: 1 }, signal)).unread,
+    ...polling,
+    // В открытой ленте общее число приходит вместе с каждой страницей.
+    enabled: !pathname.split('/').includes('notifications'),
   })
+  return count.data
 }
 
 export function BellLink() {
-  const inbox = useInbox(true, 0, 1)
-  const count = inbox.isError ? 0 : inbox.data?.unread
+  const count = useUnreadCount()
   return (
     <Link
       className="inbox-link"
@@ -76,33 +84,45 @@ function Inbox({ unread }: { unread: boolean }) {
   const cmd = useCommand()
   const nav = useNavigate()
   const cache = useQueryClient()
-  const inbox = useInbox(unread, offset, size + 1)
+  const key = ['workspace', 'notifications', profile.id]
+  const query = { unread, offset, limit: size + 1 }
+  const inbox = useQuery({
+    queryKey: [...key, query],
+    queryFn: ({ signal }) => api.inbox(query, signal),
+    ...polling,
+  })
   const data = inbox.data
+  useEffect(() => {
+    if (data) cache.setQueryData(countKey(profile.id), data.unread)
+  }, [cache, profile.id, data])
   if (data && !data.items.length && offset > 0) setOffset(Math.max(offset - size, 0))
   const when = (value: string) => pretty(dateOf(value, zone)) + ' — ' + clock(value, zone)
-  const key = ['workspace', 'notifications', profile.id]
+  function follow(event: Models['NoticeView']) {
+    if (event.kind === 'connection_closed')
+      void nav('/' + profile.role + '/home?panel=settings&history=' + event.id)
+    else if (event.assessment_id)
+      void nav(
+        (profile.role === 'tutor' ? '/tutor/bank' : '/student/tests') +
+          '?issue=' +
+          event.assessment_id,
+      )
+    else if (event.homework_id) open('homework', { id: event.homework_id })
+    else if (event.lesson_id && event.starts_at)
+      open('lesson', { id: event.lesson_id, date: dateOf(event.starts_at, zone) })
+    else if (event.kind === 'materials') void nav('/materials?batch=' + event.id)
+  }
   function read(event?: Models['NoticeView']) {
+    if (event?.read) return follow(event)
     void cmd.run(
       async () => {
         try {
-          if (!event?.read) await api.markRead(event?.id)
+          await api.markRead(event?.id)
         } finally {
-          await cache.invalidateQueries({ queryKey: key })
+          void cache.invalidateQueries({ queryKey: key })
         }
       },
       () => {
-        if (event?.kind === 'connection_closed')
-          void nav('/' + profile.role + '/home?panel=settings&history=' + event.id)
-        else if (event?.assessment_id)
-          void nav(
-            (profile.role === 'tutor' ? '/tutor/bank' : '/student/tests') +
-              '?issue=' +
-              event.assessment_id,
-          )
-        else if (event?.homework_id) open('homework', { id: event.homework_id })
-        else if (event?.lesson_id && event.starts_at)
-          open('lesson', { id: event.lesson_id, date: dateOf(event.starts_at, zone) })
-        else if (event?.kind === 'materials') void nav('/materials?batch=' + event.id)
+        if (event) follow(event)
       },
     )
   }

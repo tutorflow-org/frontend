@@ -21,6 +21,7 @@ import { workspaceApi, type Profile } from './api/client'
 import { productName, browserZone, detectedZone } from './config'
 import { WorkspaceContext, type Workspace } from './shared/workspace'
 import { dateOf } from './shared/time'
+import { lessonWindow, overviewComplete } from './learning/lessonWindow'
 import { Brand, Avatar } from './ui/primitives'
 import { LessonUndoProvider } from './features/schedule/LessonUndo'
 import { ChooseTimeZone } from './features/accounts/ChooseTimeZone'
@@ -101,6 +102,7 @@ function Navigation({ workspace: w }: { workspace: Workspace }) {
 }
 export type Presentation = {
   section: string
+  serverFilters?: boolean
   page?: ComponentType
   lessonStudentField?: LessonStudentField
   studentDetails?: StudentDetails
@@ -129,6 +131,14 @@ export default function Cabinet({
   )
   const Page = presentation?.page ?? page?.page
   const Nav = presentation?.navigation ?? Navigation
+  const search = new URLSearchParams(location.search)
+  const bankNeedsStudents =
+    presentation?.section === '/bank' &&
+    (!presentation.serverFilters ||
+      search.has('student') ||
+      search.has('issue') ||
+      search.get('tab') === 'issues' ||
+      search.get('mode') === 'assign')
   const needStudents =
     !learner &&
     (page?.page === Home ||
@@ -136,7 +146,7 @@ export default function Cabinet({
       (presentation && page?.page === Schedule) ||
       page?.page === Homework ||
       page?.page === Materials ||
-      presentation?.section === '/bank' ||
+      bankNeedsStudents ||
       presentation?.section === '/progress' ||
       panel === 'assign' ||
       panel === 'share' ||
@@ -147,8 +157,14 @@ export default function Cabinet({
     (page?.page === Home ||
       page?.page === Students ||
       page?.page === Tasks ||
-      presentation?.section === '/bank')
+      (!presentation?.serverFilters && presentation?.section === '/bank'))
   const [now, setNow] = useState(Date.now)
+  const zone = profile.timezone || browserZone
+  const today = dateOf(new Date(now).toISOString(), zone)
+  const range =
+    needLessons && presentation?.serverFilters
+      ? lessonWindow(presentation.section, today, zone)
+      : undefined
   const [toast, notify] = useState('')
   const students = useQuery({
     queryKey: ['workspace', 'students', profile.id],
@@ -156,12 +172,22 @@ export default function Cabinet({
     enabled: needStudents,
   })
   const lessons = useQuery({
-    queryKey: ['workspace', 'lessons', profile.id],
-    queryFn: ({ signal }) => api.lessons(signal),
+    queryKey: [
+      'workspace',
+      'lessons',
+      profile.id,
+      range,
+      range?.scope === 'overview' ? today : null,
+    ],
+    queryFn: ({ signal }) =>
+      api.lessons(
+        signal,
+        range,
+        range?.scope === 'overview' ? (rows) => overviewComplete(rows, today, zone) : undefined,
+      ),
     enabled: needLessons,
+    refetchInterval: range?.scope === 'attention' ? 60000 : false,
   })
-  const zone = profile.timezone || browserZone
-  const today = dateOf(new Date(now).toISOString(), zone)
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 15000)
     return () => clearInterval(id)
@@ -259,7 +285,15 @@ export default function Cabinet({
             )}
             {panel === 'material' && id && <ManageMaterial key={instance} id={id} />}
             {panel === 'student' && id && (
-              <StudentCard key={id} id={id} details={presentation?.studentDetails} />
+              <Suspense
+                fallback={
+                  <div className="toast" role="status">
+                    Загружаем карточку…
+                  </div>
+                }
+              >
+                <StudentCard key={id} id={id} details={presentation?.studentDetails} />
+              </Suspense>
             )}
             {panel === 'new-student' && <NewStudent key={instance} />}
             {panel === 'lesson' && <LessonPanel key={instance} id={id} overlay={overlay} />}

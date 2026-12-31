@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowUpRight, ChevronRight } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
+import { Failure } from '../../api/client'
 import type { Period } from '../../api/progress'
 import { ChoiceMenu } from '../../designbook/demo/ChoiceMenu'
 import { clock, dateOf, pretty } from '../../shared/time'
@@ -55,10 +56,10 @@ function SummaryCounts({ data }: { data: Summary }) {
   )
 }
 
-function Retry({ retry }: { retry: () => void }) {
+function Retry({ retry, stale = false }: { retry: () => void; stale?: boolean }) {
   return (
     <div role="alert" className="pg-retry">
-      Данные недоступны.
+      {stale ? 'Не удалось обновить результаты. Показаны предыдущие данные.' : 'Данные недоступны.'}
       <button type="button" className="link" onClick={retry}>
         Повторить загрузку
       </button>
@@ -244,7 +245,7 @@ function PeriodPicker({ value, onChange }: { value: Period; onChange: (value: Pe
 
 function Overview({ subject, period }: { subject: string; period: Period }) {
   const { profile } = useWorkspace()
-  const { data, isError, refetch } = useSummary(subject, period)
+  const { data, error, refetch } = useSummary(subject, period)
   const issue = periodError(period)
   const [all, expand] = useState(false)
   if (issue)
@@ -253,10 +254,15 @@ function Overview({ subject, period }: { subject: string; period: Period }) {
         {issue}
       </p>
     )
-  if (isError) return <Retry retry={() => void refetch()} />
+  const retry = () => void refetch()
+  const unavailable = error instanceof Failure && [403, 404].includes(error.status)
+  if (error && (!data || unavailable)) return <Retry retry={retry} />
   if (!data) return <p role="status">Загружаем результаты…</p>
+  // При фоновом сбое оставляем редактор с комментарием на месте.
+  const warning = error ? <Retry stale retry={retry} /> : null
   return (
     <>
+      {warning}
       <div className="card pg-overview">
         <SummaryCounts data={data} />
         <small>
@@ -284,7 +290,9 @@ function Overview({ subject, period }: { subject: string; period: Period }) {
         )}
       </div>
       <Results key={period.start + period.end} data={data} />
-      {profile.role === 'tutor' && <Reports studentId={subject} period={period} data={data} />}
+      {profile.role === 'tutor' && (
+        <Reports studentId={subject} period={period} data={data} warning={warning} />
+      )}
     </>
   )
 }

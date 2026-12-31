@@ -3,10 +3,10 @@ import { Navigate, useLocation } from 'react-router'
 import type { Profile } from '../api/client'
 import Cabinet from '../Cabinet'
 import { Navigation, Theme } from '../designbook/demo/Navigation'
-import { cabinetStyle, paths } from '../designbook/demo/Demo'
+import { paths } from './sections'
+import { cabinetStyle } from '../designbook/demo/cabinetStyle'
 import { Home, Attention } from '../designbook/demo/Home'
 import { Directory } from '../designbook/demo/Directory'
-import { StudentOverview } from '../designbook/demo/StudentOverview'
 import { DemoSchedule, LessonStudent } from '../designbook/demo/DemoSchedule'
 import { FinanceDashboard } from '../designbook/demo/FinanceDashboard'
 import { Materials } from '../features/materials/Materials'
@@ -14,7 +14,7 @@ import { Homework } from '../features/homework/Homework'
 import { Notifications } from '../features/notifications/Notifications'
 import { Session, useBook } from '../designbook/state'
 import { initialLayout } from '../designbook/homeModel'
-import { HomeSettings } from '../designbook/Home'
+import { HomeSettings } from '../designbook/HomeSettings'
 import { LearningContext, useLive } from './context'
 import '../designbook/book.css'
 import '../designbook/mobile.css'
@@ -25,6 +25,9 @@ import './workspace.css'
 
 type Props = { profile: Profile; signOut: () => void }
 
+const StudentOverview = lazy(async () => ({
+  default: (await import('../designbook/demo/StudentOverview')).StudentOverview,
+}))
 const tests = lazy(async () => ({
   default: (await import('../features/assessments/Assessments')).Assessments,
 }))
@@ -131,6 +134,7 @@ export default function Workspace({ profile, signOut }: Props) {
             profile={profile}
             signOut={signOut}
             presentation={{
+              serverFilters: true,
               navigation: Navigation,
               lessonStudentField: LessonStudent,
               studentDetails: StudentOverview,

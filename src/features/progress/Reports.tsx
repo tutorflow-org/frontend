@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactElement } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronDown, Copy, Download, ExternalLink, FilePlus2 } from 'lucide-react'
 import type { Models } from '../../api/client'
@@ -10,7 +10,12 @@ import { Confirm, Notice, Sheet } from '../../ui/primitives'
 import { dates, reportLines, type Summary } from './model'
 
 type Report = Models['ReportView']
-type ReportInput = { studentId: string; period: Period; data: Summary }
+type ReportInput = {
+  studentId: string
+  period: Period
+  data: Summary
+  warning: ReactElement | null
+}
 const pageSize = 6
 
 function stamp(value: string, zone: string) {
@@ -37,6 +42,7 @@ function Composer({
   studentId,
   period,
   data,
+  warning,
   close,
   saved,
 }: ReportInput & { close: () => void; saved: (id: string) => void }) {
@@ -58,11 +64,12 @@ function Composer({
         className="sheet-body stack"
         onSubmit={(event) => {
           event.preventDefault()
-          if (!body.name) return
+          if (!body.name || warning) return
           if (!preview) return show(true)
           void cmd.run(api.progress.create(studentId, body), ({ id }) => saved(id))
         }}
       >
+        {warning}
         {preview ? (
           <>
             <Paper report={{ ...body, lines: reportLines(data) }} />
@@ -80,7 +87,7 @@ function Composer({
               >
                 Изменить
               </button>
-              <button className="btn dark" disabled={cmd.pending}>
+              <button className="btn dark" disabled={cmd.pending || !!warning}>
                 {cmd.pending ? 'Сохраняем…' : 'Сохранить отчёт'}
               </button>
             </div>
@@ -112,7 +119,7 @@ function Composer({
               В отчёт войдут имя, которое вы укажете, итоги занятий и работ, ваш комментарий.
               Контакты и заметки из карточки останутся у вас.
             </p>
-            <button type="submit" className="btn dark" disabled={!body.name}>
+            <button type="submit" className="btn dark" disabled={!body.name || !!warning}>
               Предпросмотр
             </button>
           </>
@@ -280,7 +287,7 @@ function Access({
   )
 }
 
-export function Reports({ studentId, data, period }: ReportInput) {
+export function Reports({ studentId, data, period, warning }: ReportInput) {
   const { api, profile, zone, notify } = useWorkspace()
   const cache = useQueryClient()
   const [offset, page] = useState(0)
@@ -314,6 +321,7 @@ export function Reports({ studentId, data, period }: ReportInput) {
           studentId={studentId}
           period={period}
           data={data}
+          warning={warning}
           close={() => create(false)}
           saved={saved}
         />
