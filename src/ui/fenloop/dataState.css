@@ -1,0 +1,41 @@
+.fl-data-state {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-radius: 16px;
+  padding: 14px 16px;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--ink);
+  background: var(--soft);
+}
+.fl-data-state > span {
+  flex: 1 1 152px;
+  overflow-wrap: anywhere;
+}
+.fl-data-state[data-kind='error'],
+.fl-data-state[data-kind='dirty'] {
+  background: color-mix(in srgb, #f3a874 20%, var(--surface));
+}
+.fl-data-state > button {
+  font: inherit;
+  font-weight: 600;
+  background: none;
+  border: 0;
+  padding: 6px;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fl-data-state[data-kind='loading'] > svg {
+    animation: fl-loading 1.4s linear infinite;
+  }
+}
+@keyframes fl-loading {
+  to {
+    transform: rotate(360deg);
+  }
+}

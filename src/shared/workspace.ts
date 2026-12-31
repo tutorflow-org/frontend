@@ -33,6 +33,12 @@ export interface Workspace {
   close: () => void
   notify: (text: string) => void
   logout: () => void
+  inviteLink?: (token: string) => string
+  saveTopic?: (owner: string, id: string, value: string, following: boolean) => boolean
+  guardian?: {
+    read: (owner: string, id: string) => string
+    save: (owner: string, id: string, text: string) => void
+  }
 }
 export const WorkspaceContext = createContext<Workspace | null>(null)
 export function useWorkspace() {
