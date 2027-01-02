@@ -7,6 +7,18 @@ export default ts.config(
   js.configs.recommended,
   ...ts.configs.recommended,
   { files: ['src/features/landing/*.js'], languageOptions: { globals: globals.browser } },
+  { files: ['scripts/mock-preview/bar.js'], languageOptions: { globals: globals.browser } },
+  {
+    files: ['scripts/mock-preview/*.mjs', 'scripts/verify-api-coverage.mjs'],
+    languageOptions: { globals: globals.node },
+    rules: { '@typescript-eslint/no-unused-vars': ['error', { ignoreRestSiblings: true }] },
+  },
+  {
+    files: ['scripts/mock-preview/verify*.mjs'],
+    languageOptions: {
+      globals: { document: 'readonly', getComputedStyle: 'readonly', innerWidth: 'readonly' },
+    },
+  },
   {
     files: ['**/*.{tsx,ts}'],
     plugins: { 'react-hooks': hooks },
