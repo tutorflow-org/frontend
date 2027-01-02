@@ -1,16 +1,20 @@
 import { useState, type PointerEvent } from 'react'
-import { Undo2 } from 'lucide-react'
+import { Eraser, Maximize2, Undo2 } from 'lucide-react'
+import { DialogPanel } from '../../ui/fenloop/Controls'
 import type { Question } from '../study'
 
 // Keep strokes in graph coordinates so a tutor can read them on any screen.
 export function GraphPad({
   paths,
   change,
+  large,
 }: {
   paths: string[]
   change?: (lines: string[]) => void
+  large?: boolean
 }) {
   const [ink, draw] = useState('')
+  const [expanded, show] = useState(false)
   function point(e: PointerEvent<SVGSVGElement>) {
     const matrix = e.currentTarget.getScreenCTM()!
     const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix.inverse())
@@ -18,6 +22,15 @@ export function GraphPad({
   }
   return (
     <div className="qa-pad">
+      {change && !large && (
+        <div className="qa-caption">
+          <strong>График</strong>
+          <button type="button" onClick={() => show(true)}>
+            <Maximize2 size={16} />
+            Развернуть график
+          </button>
+        </div>
+      )}
       <svg
         viewBox="0 0 360 240"
         aria-label="Координатная плоскость, одна клетка на единицу"
@@ -50,7 +63,17 @@ export function GraphPad({
           stroke="var(--ink)"
           strokeWidth="1.25"
         />
-        <g fill="var(--ink)" fontSize="13">
+        <g fill="var(--ink)" fontSize="11">
+          {[-6, -4, -2, 2, 4, 6].map((n) => (
+            <text key={n} x={180 + 20 * n} y="195" textAnchor="middle">
+              {n}
+            </text>
+          ))}
+          {[-2, 2, 4, 6].map((n) => (
+            <text key={n} x="172" y={184 - 20 * n} textAnchor="end">
+              {n}
+            </text>
+          ))}
           <text x="166" y="195">
             0
           </text>
@@ -79,16 +102,20 @@ export function GraphPad({
       </svg>
       {change && (
         <div className="qa-caption">
-          Нарисуйте график
-          <button
-            type="button"
-            className="link"
-            disabled={!paths.length}
-            onClick={() => change(paths.slice(0, -1))}
-          >
+          <button type="button" disabled={!paths.length} onClick={() => change(paths.slice(0, -1))}>
             <Undo2 size={16} /> Отменить штрих
           </button>
+          <button type="button" disabled={!paths.length} onClick={() => change([])}>
+            <Eraser size={16} /> Очистить
+          </button>
         </div>
+      )}
+      {expanded && (
+        <DialogPanel title="График" onClose={() => show(false)}>
+          <div className="qa-magnify">
+            <GraphPad paths={paths} change={change} large />
+          </div>
+        </DialogPanel>
       )}
     </div>
   )

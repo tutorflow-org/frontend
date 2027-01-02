@@ -673,8 +673,17 @@
   }
 }
 @media (max-width: 365px) {
+  .sc-body [role='tablist'] {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 6px;
+  }
   .sc-body [role='tab'] {
-    font-size: 14px;
+    min-height: 40px;
+    font-size: 15px;
+    justify-content: center;
+    text-align: center;
+    padding-block: 6px;
   }
   .sc-trend span {
     font-size: 13px;
@@ -787,4 +796,164 @@
 .sc-topics .sc-skip {
   margin-left: 14px;
   font-size: inherit;
+}
+
+/* Сводка ученика. Подробные списки остаются на своих вкладках. */
+.sc-brief {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 24px clamp(24px, 3vw, 42px);
+}
+.sc-brief .sc-jump {
+  justify-content: space-between;
+  text-align: left;
+}
+.sc-brief .sc-next {
+  min-height: 92px;
+  margin: 15px 0 12px;
+}
+.sc-brief .sc-next > span:nth-child(2) {
+  min-width: 0;
+}
+.sc-brief .sc-next small {
+  color: var(--secondary);
+}
+.sc-brief .sc-counts {
+  margin: 0;
+  display: grid;
+  gap: 0;
+}
+.sc-brief .sc-counts button {
+  border: none;
+  padding: 8px 0;
+  gap: 12px;
+  min-height: 45px;
+  text-align: left;
+  font-size: 16px;
+}
+.sc-brief .sc-counts button + button {
+  border-top: 1px solid var(--line);
+}
+.sc-brief .sc-counts b {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  font-size: 18px;
+}
+.sc-brief .sc-counts button span {
+  padding: 3px 9px;
+  border-radius: 9px;
+  background: var(--wash);
+  white-space: nowrap;
+}
+.sc-reference {
+  grid-column: 1/-1;
+  border-top: 1px solid var(--line);
+  padding-top: 19px;
+}
+.sc-reference .sc-contacts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr);
+  align-items: start;
+  gap: 16px 30px;
+  margin-top: 14px;
+}
+.sc-reference .sc-contact,
+.sc-reference .sc-note {
+  margin: 0;
+  min-width: 0;
+}
+.sc-reference .sc-note {
+  padding: 13px 18px;
+  line-height: 1.48;
+}
+.sc-reference .sc-note:only-child,
+.sc-reference .sc-contact:only-child {
+  grid-column: 1 / -1;
+}
+.sc-reference .sc-contact {
+  align-self: center;
+}
+.sc-reference .sc-contact p {
+  margin-top: 5px;
+}
+.sc-reference :is(.sc-note, .sc-contact) span {
+  font-size: 15px;
+}
+.sc-assignments {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+.sc-work-toolbar,
+.sc-work-toolbar > div:not(.choice-field) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.sc-work-toolbar {
+  justify-content: space-between;
+  gap: 14px;
+}
+.sc-work-toolbar .choice-field {
+  min-width: 208px;
+}
+.sc-work-toolbar .choice-trigger {
+  min-height: 44px;
+}
+.sc-work-toolbar .choice-field > span {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.sc-assignments .hw-icon {
+  width: 38px;
+  border-radius: 12px;
+}
+.sc-assignments .hw-row {
+  padding-block: 14px;
+}
+.sc-assignments .hw-row:hover {
+  background: var(--hover);
+}
+.sc-assignments .hw-row .hw-meta {
+  font-size: 15px;
+}
+.sc-assignments .hw-name strong {
+  font-weight: 600;
+}
+.sc-assignments .sc-test-link {
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  min-height: 42px;
+  font-size: 16px;
+  gap: 4px;
+}
+@media (max-width: 800px) {
+  .sc-brief {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .sc-reference .sc-contacts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sc-brief .sc-counts button {
+    font-size: 15px;
+    gap: 8px;
+  }
+  .sc-brief .sc-next {
+    margin-top: 10px;
+  }
+  .sc-work-toolbar > div {
+    width: 100%;
+  }
+  .sc-work-toolbar .btn {
+    flex: 1 1 auto;
+    font-size: 15px;
+    padding-inline: 10px;
+  }
 }

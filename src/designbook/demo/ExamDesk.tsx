@@ -1,11 +1,25 @@
 import { GraphPad } from './GraphPad'
-import { useLayoutEffect, useRef } from 'react'
-import { Bookmark, Check, ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { ArrowLeft, ArrowRight, Bookmark, Check, LayoutGrid, RotateCcw, Sigma } from 'lucide-react'
+import { DecimalField } from '../../ui/fenloop/DecimalField'
+import { AnswerGrid } from '../../ui/fenloop/AnswerGrid'
+import '../../ui/fenloop/exam-marker.css'
 import { Action } from '../../ui/fenloop/Controls'
 import RichText from '../../ui/fenloop/RichText'
-import { sheetQuestion, autoPoints, type Question, type TestSheet } from '../study'
+import { sheetQuestion, autoPoints, decimalAnswer, type Question, type TestSheet } from '../study'
 import { sampleById } from './exam'
 import { TaskMaterial, TaskList } from './TaskMaterial'
+
+function numericTask(q: Question) {
+  return (
+    !q.options &&
+    !q.list &&
+    !q.unordered &&
+    !q.digits &&
+    !q.written &&
+    sampleById.get(q.id)?.subject.startsWith('Математика')
+  )
+}
 
 function Answer({
   q,
@@ -18,6 +32,8 @@ function Answer({
   set: (v: string[]) => void
   locked: boolean
 }) {
+  const editor = useRef<HTMLTextAreaElement>(null)
+  const [symbols, setSymbols] = useState(false)
   const value = given[0] ?? ''
   const multi = q.multiple ?? q.correct.length > 1
   if (q.options)
@@ -67,6 +83,7 @@ function Answer({
         <label>
           {q.written}
           <textarea
+            ref={editor}
             value={value}
             readOnly={locked}
             onChange={(e) =>
@@ -78,6 +95,32 @@ function Answer({
             }
           />
         </label>
+        {q.written === 'Решение' && !locked && (
+          <div className="qa-symbols">
+            <button type="button" aria-expanded={symbols} onClick={() => setSymbols(!symbols)}>
+              <Sigma size={16} /> Символы
+            </button>
+            {symbols && (
+              <div role="group" aria-label="Математические символы">
+                {[...'−±×÷√²³π∞≤≥≠≈∈∠°'].map((symbol) => (
+                  <button
+                    type="button"
+                    key={symbol}
+                    onClick={() => {
+                      const target = editor.current!
+                      const { selectionStart: start, selectionEnd: end } = target
+                      set([value.slice(0, start) + symbol + value.slice(end), ...given.slice(1)])
+                      target.focus()
+                      requestAnimationFrame(() => target.setSelectionRange(start + 1, start + 1))
+                    }}
+                  >
+                    {symbol}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
         {q.minWords && (
           <div className="qa-caption">
             <span>
@@ -89,68 +132,63 @@ function Answer({
       </div>
     )
   }
-  if (q.pairs) {
-    const size = q.pairs.length
+  if (q.list) {
     return (
-      <fieldset className="qa-match" disabled={locked}>
-        <legend>Заполните таблицу ответов</legend>
-        <div>
-          {q.pairs.map((v, i) => (
-            <label key={v}>
-              {'АБВГД'[i]}
-              <select
-                aria-label={'Ответ для ' + 'АБВГД'[i]}
-                value={value[i]?.trim() ?? ''}
-                onChange={(e) => {
-                  const chars = [...value.padEnd(size)]
-                  chars[i] = e.target.value || ' '
-                  set([chars.join('')])
-                }}
-              >
-                <option value="">–</option>
-                {q.list?.map((row, n) => (
-                  <option value={n + 1} key={row}>
-                    {n + 1}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ))}
-        </div>
+      <fieldset className="qa-match">
+        <legend>
+          {q.pairs ? 'Таблица ответов' : q.unordered ? 'Верные варианты' : 'Вариант ответа'}
+        </legend>
+        <AnswerGrid
+          rows={q.pairs?.length ?? 0}
+          columns={q.list.length}
+          value={value}
+          onChange={(v) => set([v])}
+          disabled={locked}
+          multiple={q.unordered}
+        />
+        <small>
+          {q.pairs
+            ? 'Выберите номер для каждой буквы'
+            : q.unordered
+              ? 'Можно выбрать несколько вариантов'
+              : 'Выберите один вариант'}
+        </small>
       </fieldset>
     )
   }
-  const math = sampleById.get(q.id)?.subject.startsWith('Математика')
-  const sequence = q.unordered || q.list || q.digits
+  if (numericTask(q))
+    return <DecimalField value={value} onChange={(v) => set([v])} readOnly={locked} />
+  const sequence = q.unordered || q.digits
   return (
-    <label className="qa-short">
-      Краткий ответ
-      <input
-        readOnly={locked}
-        value={value}
-        aria-label="Краткий ответ"
-        inputMode={sequence ? 'numeric' : undefined}
-        autoComplete="off"
-        placeholder={sequence ? 'Введите цифры' : math ? 'Введите число' : 'Введите ответ'}
-        onChange={(e) => set([e.target.value])}
-      />
+    <div className="qa-short">
+      <label>
+        {sampleById.get(q.id)?.subject === 'Русский язык' ? 'Ваш ответ' : 'Краткий ответ'}
+        <input
+          readOnly={locked}
+          value={value}
+          aria-label="Краткий ответ"
+          inputMode={sequence ? 'numeric' : undefined}
+          autoComplete="off"
+          placeholder={sequence ? 'Введите цифры' : 'Введите ответ'}
+          onChange={(e) => set([e.target.value])}
+        />
+      </label>
       <small>
         {sequence
           ? q.digits
             ? q.digits + ' цифры без пробелов и запятых'
             : 'Цифры без пробелов и запятых'
-          : math
-            ? 'Целое число или десятичная дробь'
-            : q.word === 'phrase'
-              ? 'Запишите слова без пробела'
-              : 'Без кавычек и точки в конце'}
+          : q.word === 'phrase'
+            ? 'Запишите слова без пробела'
+            : null}
       </small>
-    </label>
+    </div>
   )
 }
 
 export function validAnswer(q: Question, answer: string[]) {
   const value = answer[0] ?? ''
+  if (numericTask(q)) return decimalAnswer(value) !== null
   if (q.pairs) return value.length === q.pairs.length && /^\d+$/.test(value)
   if (q.digits) return new RegExp('^\\d{' + q.digits + '}$').test(value)
   if (q.unordered || q.list) return /^\d+$/.test(value)
@@ -186,28 +224,54 @@ export function ExamDesk({
   const marked = marks.includes(id)
   const practice = sheet.format === 'practice'
   const ready = validAnswer(q, given)
+  const [overview, setOverview] = useState(false)
   const nav = useRef<HTMLDivElement>(null)
   const section = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const row = nav.current
     const active = row?.querySelector<HTMLElement>('[aria-pressed=true]')
-    if (row && active)
+    if (row && active && !overview)
       row.scrollLeft = active.offsetLeft - row.clientWidth / 2 + active.offsetWidth / 2
     if (section.current) section.current.scrollTop = 0
-  }, [cursor])
-  const hasSource = !!q.original || !!q.passage || !!q.visual
+  }, [cursor, overview])
+  const sharedText = q.passage || q.original
+  const lines = q.stem.split('\n\n')
+  const excerpt =
+    sample?.subject === 'Русский язык' && !q.written && lines.length === 2 && !q.stem.includes('$')
+  const textStart =
+    q.passage && sheet.variant
+      ? items.findIndex((n) => sheetQuestion(sheet, n).passage === q.passage)
+      : -1
+  const textEnd =
+    q.passage && sheet.variant
+      ? items.findLastIndex((n) => sheetQuestion(sheet, n).passage === q.passage)
+      : -1
   const instructions = (
     <>
-      {q.written === 'Сочинение' && q.stem.includes('\n\n') ? (
+      {excerpt ? (
         <>
-          <RichText value={q.stem.split('\n\n')[0]!} />
+          <RichText value={lines[0]!} />
+          <div className="qa-excerpt">
+            {lines[1]!
+              .split(/(\(\d+\))/)
+              .map((part, i) => (i % 2 ? <sup key={i}>{part}</sup> : part))}
+          </div>
+        </>
+      ) : q.written === 'Сочинение' && lines.length > 1 ? (
+        <>
+          <RichText value={lines[0]!} />
           <details className="qa-fold">
             <summary>Требования к сочинению</summary>
-            <RichText value={q.stem.split('\n\n').slice(1).join('\n\n')} />
+            <RichText value={lines.slice(1).join('\n\n')} />
           </details>
         </>
       ) : (
         <RichText value={q.stem} />
+      )}
+      {q.visual && (
+        <div className="qa-figure">
+          <TaskMaterial q={q} />
+        </div>
       )}
       {q.sketch && (
         <GraphPad paths={given.slice(1)} change={(paths) => change([given[0] ?? '', ...paths])} />
@@ -220,6 +284,15 @@ export function ExamDesk({
   return (
     <div className="qa-desk" data-ui="exam-desk">
       <div className="qa-progress">
+        <button
+          type="button"
+          className="qa-grid-toggle"
+          aria-label="Все задания"
+          aria-expanded={overview}
+          onClick={() => setOverview(!overview)}
+        >
+          <LayoutGrid size={18} />
+        </button>
         <div ref={nav} className="qa-numbers" aria-label="Задания">
           {items.map((n, i) => (
             <button
@@ -234,7 +307,10 @@ export function ExamDesk({
               }
               title={sheetQuestion(sheet, n).topic}
               aria-pressed={cursor === i}
-              onClick={() => jump(i)}
+              onClick={() => {
+                setOverview(false)
+                jump(i)
+              }}
             >
               {i + 1}
               {marks.includes(n) ? (
@@ -245,20 +321,23 @@ export function ExamDesk({
             </button>
           ))}
         </div>
-        <span>
-          Сохранено {count} из {items.length}
-        </span>
+        <Action className="qa-finish" variant="outline" onClick={submit} disabled={dirty}>
+          {practice ? 'Завершить тренировку' : 'Сдать тест'}
+        </Action>
       </div>
       <div className="qa-main" ref={section}>
         <div className="qa-title">
           <div>
-            <h3>Задание {sample ? '№ ' + sample.position : cursor + 1}</h3>
+            <h3 className="fl-exam-marker">
+              Задание {sample ? '№ ' + sample.position : cursor + 1}
+            </h3>
             <span>
               {sample && !sheet.variant ? sample.exam + ', ' : ''}
               {q.topic}
             </span>
           </div>
           <button
+            aria-label={marked ? 'Отмечено' : 'На потом'}
             aria-pressed={marked}
             className="qa-flag"
             onClick={() =>
@@ -266,15 +345,26 @@ export function ExamDesk({
             }
           >
             <Bookmark size={18} fill={marked ? 'currentColor' : 'none'} />
-            {marked ? 'Отмечено' : 'На потом'}
+            <span>{marked ? 'Отмечено' : 'На потом'}</span>
           </button>
         </div>
         <div className={'qa-body' + (q.passage ? ' qa-reading' : '')}>
-          <div key={q.passage?.[0] ?? id} className={'qa-left' + (q.visual ? ' qa-figure' : '')}>
-            {hasSource ? <TaskMaterial q={q} /> : instructions}
+          <div key={q.passage?.[0] ?? id} className="qa-left">
+            {sharedText ? (
+              <TaskMaterial
+                q={q}
+                textTitle={
+                  textEnd > textStart
+                    ? 'Текст к заданиям ' + (textStart + 1) + '–' + (textEnd + 1)
+                    : 'Текст к заданию'
+                }
+              />
+            ) : (
+              instructions
+            )}
           </div>
           <div className="qa-right" key={'answer-' + id}>
-            {hasSource && !q.original && <div className="qa-prompt">{instructions}</div>}
+            {q.passage && !q.original && <div className="qa-prompt">{instructions}</div>}
             <Answer q={q} given={given} set={change} locked={locked} />
             {feedback ? (
               <div className="qa-feedback" role="status">
@@ -293,9 +383,20 @@ export function ExamDesk({
             ) : null}
             {!locked && (
               <div className="qa-actions">
-                <Action disabled={!dirty || !ready} onClick={() => save()}>
-                  <Check />
-                  {practice && !q.written ? 'Проверить ответ' : 'Сохранить ответ'}
+                <Action
+                  className={saved[id] && !dirty ? 'qa-confirmed' : ''}
+                  disabled={!dirty || !ready}
+                  onClick={() => save()}
+                >
+                  {saved[id] && !dirty ? (
+                    <>
+                      <Check /> Сохранено
+                    </>
+                  ) : practice && !q.written ? (
+                    'Проверить ответ'
+                  ) : (
+                    'Сохранить ответ'
+                  )}
                 </Action>
                 {(dirty || saved[id]) && (
                   <Action variant="plain" onClick={() => save(true)}>
@@ -315,15 +416,13 @@ export function ExamDesk({
                       : q.written
                         ? 'Это черновик. Сохраните ответ перед сдачей.'
                         : 'Есть несохранённые изменения'
-                  : saved[id]
-                    ? 'Ответ сохранён'
-                    : q.written
-                      ? practice || sheet.selfStudy
-                        ? 'Развёрнутый ответ для самопроверки'
-                        : 'После сдачи ответ проверит репетитор'
-                      : sheet.reveal === 'instant'
-                        ? 'После сохранения ответ нельзя изменить'
-                        : 'До сдачи ответ можно изменить'}
+                  : q.written
+                    ? practice || sheet.selfStudy
+                      ? 'Развёрнутый ответ для самопроверки'
+                      : 'После сдачи ответ проверит репетитор'
+                    : sheet.reveal === 'instant'
+                      ? 'После сохранения ответ нельзя изменить'
+                      : null}
               </p>
             )}
           </div>
@@ -331,29 +430,31 @@ export function ExamDesk({
       </div>
       <footer className="qa-foot">
         <Action
-          variant="outline"
+          variant="plain"
           aria-label="Предыдущий вопрос"
           disabled={!cursor}
           onClick={() => jump(cursor - 1)}
         >
-          <ChevronLeft />
+          <ArrowLeft />
           <span>Назад</span>
         </Action>
+        <div className="qa-meter" role="status">
+          Сохранено{' '}
+          <strong>
+            {count} из {items.length}
+          </strong>
+          <div>
+            <i style={{ width: (100 * count) / items.length + '%' }} />
+          </div>
+        </div>
         <Action
-          variant={cursor === items.length - 1 ? 'primary' : 'plain'}
-          onClick={submit}
-          disabled={dirty}
-        >
-          {practice ? 'Завершить тренировку' : 'Сдать тест'}
-        </Action>
-        <Action
-          variant="outline"
+          variant="plain"
           aria-label="Следующий вопрос"
           disabled={cursor === items.length - 1}
           onClick={() => jump(cursor + 1)}
         >
           <span>Далее</span>
-          <ChevronRight />
+          <ArrowRight />
         </Action>
       </footer>
     </div>

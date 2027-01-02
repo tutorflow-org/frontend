@@ -1,18 +1,16 @@
 import { useUnreadCount } from '../../features/notifications/Notifications'
-import { AccountPhoto } from '../../features/accountTools/AccountTools'
+import { ProfileMenu } from './ProfileMenu'
 import { LifeBuoy } from 'lucide-react'
 import { useLive } from '../../learning/context'
 import { type ComponentType, createContext, useContext, useEffect, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import {
   ArrowUpRight,
-  ChevronDown,
   Menu,
   X,
   PanelLeftClose,
   PanelLeftOpen,
   Settings2,
-  LogOut,
   Check,
   SlidersHorizontal,
 } from 'lucide-react'
@@ -31,12 +29,11 @@ import {
   Scholar,
   Easel,
 } from '../../ui/fenloop/Marks'
-import { Avatar } from '../../ui/primitives'
 import { DialogPanel } from '../../ui/fenloop/Controls'
 import { useWorkspace } from '../../shared/workspace'
 import { cap, pretty, clock, timezoneLabel } from '../../shared/time'
 import { useBook } from '../state'
-import { account, read, showcase } from './store'
+import { showcase } from './store'
 import logo from '../assets/Fenloop.svg'
 import darkLogo from '../assets/Fenloop-dark.svg'
 import mark from '../assets/Fenloop-mark.svg'
@@ -73,20 +70,23 @@ function InboxLink({ prefix }: { prefix: string }) {
       aria-label={count ? 'Уведомления, непрочитанных ' + count : 'Уведомления'}
     >
       <Chime />
-      {!!count && <i />}
+      {!!count && (
+        <span className="v-unread" aria-hidden>
+          {count > 99 ? '99+' : count}
+        </span>
+      )}
     </Link>
   )
 }
 export function Navigation({ tools: Tools }: { tools?: ComponentType<{ close: () => void }> }) {
-  const { profile, zone, now, today, open, lessons, logout } = useWorkspace()
+  const { profile, zone, now, today, open, lessons } = useWorkspace()
   const live = useLive()
   const { dark, toggle } = useContext(Theme)
   const { pathname, state } = useLocation()
-  const { study, show } = useBook()
+  const { study } = useBook()
   const [compact, fold] = useState(false),
     [mobile, drawer] = useState(false)
-  const [panel, pick] = useState<'tools' | 'profile' | 'notifications'>()
-  const navigate = useNavigate()
+  const [panel, pick] = useState<'tools' | 'notifications'>()
   const child = profile.role === 'student',
     prefix = '/' + profile.role + '/'
   const entries = live
@@ -236,17 +236,26 @@ export function Navigation({ tools: Tools }: { tools?: ComponentType<{ close: ()
         <Link className="v-small-logo" to={prefix + 'home'}>
           <img alt="Fenloop" src={dark ? darkLogo : logo} />
         </Link>
-        <Link className="v-date" to={prefix + 'schedule?view=day&day=' + today}>
-          <Almanac size={21} />
-          {cap(pretty(today, { weekday: 'long', day: 'numeric', month: 'long' }))}
+        <Link
+          className="v-date"
+          title="Открыть расписание на сегодня"
+          to={prefix + 'schedule?view=day&day=' + today}
+        >
+          <span className="v-date-mark">
+            <Almanac size={24} />
+          </span>
           <span>
-            {clock(instant, zone)} {tz}
+            <b>{cap(pretty(today, { weekday: 'long', day: 'numeric', month: 'long' }))}</b>
+            <small>
+              <time dateTime={instant}>{clock(instant, zone)}</time> {tz}
+            </small>
           </span>
         </Link>
         <div className="v-tools">
           <button
             className="v-icon"
             aria-label={dark ? 'Светлая тема' : 'Тёмная тема'}
+            title={dark ? 'Светлая тема' : 'Тёмная тема'}
             onClick={toggle}
           >
             {dark ? <Daylight /> : <Night />}
@@ -266,24 +275,7 @@ export function Navigation({ tools: Tools }: { tools?: ComponentType<{ close: ()
               {!study.seen.includes(profile.role) && <i />}
             </button>
           )}
-          <button
-            className="v-account"
-            aria-label={'Меню профиля, ' + profile.display_name}
-            onClick={() => pick('profile')}
-          >
-            {live ? (
-              <AccountPhoto
-                fallback={<Avatar name={profile.display_name} personId={profile.id} />}
-              />
-            ) : (
-              <Avatar name={profile.display_name} personId={profile.id} />
-            )}
-            <span>
-              <b>{profile.display_name}</b>
-              <small>{child ? 'Ученик' : 'Репетитор'}</small>
-            </span>
-            <ChevronDown size={16} />
-          </button>
+          <ProfileMenu key={pathname} showTools={() => pick('tools')} />
         </div>
       </header>
       {welcome && (
@@ -303,73 +295,12 @@ export function Navigation({ tools: Tools }: { tools?: ComponentType<{ close: ()
       </Dialog.Root>
       {panel && (
         <DialogPanel
-          title={panel === 'tools' ? 'Деморежим' : panel === 'profile' ? 'Профиль' : 'Уведомления'}
+          title={panel === 'tools' ? 'Деморежим' : 'Уведомления'}
           onClose={() => pick(undefined)}
         >
           <div className="v-panel">
             {panel === 'tools' && Tools ? (
               <Tools close={() => pick(undefined)} />
-            ) : panel === 'profile' ? (
-              <>
-                <div className="person">
-                  <Avatar name={profile.display_name} personId={profile.id} />
-                  <h3>{profile.display_name}</h3>
-                </div>
-                <p>
-                  {!live && !showcase && (
-                    <>
-                      {account(read(), profile.id).email}
-                      <br />
-                    </>
-                  )}
-                  {zone}, {tz}
-                </p>
-                <button
-                  className="btn dark"
-                  onClick={() => {
-                    pick(undefined)
-                    open('settings')
-                  }}
-                >
-                  Настройки профиля
-                </button>
-                <button
-                  className="btn"
-                  onClick={() => {
-                    pick(undefined)
-                    show({ kind: 'layout', role: profile.role })
-                  }}
-                >
-                  Настроить главную
-                </button>
-                {showcase ? (
-                  <Link to={'/' + other + '/home'} className="btn">
-                    Вид {child ? 'репетитора' : 'ученика'}
-                  </Link>
-                ) : live ? (
-                  <button className="link" onClick={logout}>
-                    <LogOut /> Выйти
-                  </button>
-                ) : (
-                  <>
-                    <button className="btn" onClick={() => pick('tools')}>
-                      Управление деморежимом
-                    </button>
-                    <Link to={'/' + other + '/home'} className="btn">
-                      Вид {child ? 'репетитора' : 'ученика'}
-                    </Link>
-                    <button
-                      className="link"
-                      onClick={() => {
-                        pick(undefined)
-                        void navigate('/access')
-                      }}
-                    >
-                      <LogOut /> Войти в другой аккаунт
-                    </button>
-                  </>
-                )}
-              </>
             ) : (
               <>
                 {child ? (

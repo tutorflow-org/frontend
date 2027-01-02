@@ -1,5 +1,5 @@
 import { variants, variantTasks } from '../src/designbook/demo/variants'
-import { awaitingReview } from '../src/designbook/study'
+import { awaitingReview, decimalAnswer } from '../src/designbook/study'
 import { describe, expect, it } from 'vitest'
 import { makeSheet, autoPoints, score, sheetQuestion, closeExpired } from '../src/designbook/study'
 import { samples, starterWorks } from '../src/designbook/demo/exam'
@@ -31,6 +31,24 @@ describe('Выдача и проверка', () => {
     test.saved = { 5404: ['531'], 5408: ['31524'] }
     expect(autoPoints(test, 5404)).toBe(1)
     expect(autoPoints(test, 5408)).toBe(0)
+    test.saved[5408] = ['0' + sheetQuestion(test, 5408).correct[0]]
+    expect(autoPoints(test, 5408)).toBe(0)
+  })
+  it('Дроби и отрицательные ответы сравниваются без округления и с разными знаками минуса', () => {
+    const test = makeSheet(7, '', [5112, 5104], [0], '')
+    for (const sign of ['-', '−', '–', '—', '‑', '﹣', '－']) {
+      test.saved[5112] = [sign + '008.00']
+      expect(autoPoints(test, 5112)).toBe(1)
+    }
+    for (const value of ['0,25', '.25', ',250', '+000.2500']) {
+      test.saved[5104] = [value]
+      expect(autoPoints(test, 5104)).toBe(1)
+    }
+    test.saved[5104] = ['0.250000000000000001']
+    expect(autoPoints(test, 5104)).toBe(0)
+    expect(decimalAnswer('−0,00')).toBe('0')
+    for (const invalid of ['', '-', '0,', '--3', '2−1', '1,2.3', '1e6'])
+      expect(decimalAnswer(invalid)).toBeNull()
   })
   it('У каждого примера есть проверяемый ответ и представление для печати', () => {
     expect(new Set(samples.map((q) => q.id)).size).toBe(samples.length)

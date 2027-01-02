@@ -180,16 +180,18 @@ export function sheetQuestion(sheet: TestSheet, position: number) {
   }
   return keys ? { ...question, correct: keys } : question
 }
+// Compare decimal strings without rounding a long answer to a JS number.
+export function decimalAnswer(value: string) {
+  const text = value.trim().replace(/^[−–—‑﹣－]/u, '-')
+  if (!/^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(text)) return null
+  const [whole = '', fractional = ''] = text.replace(/^[+-]/, '').split(/[.,]/)
+  const integer = whole.replace(/^0+/, '') || '0'
+  const fraction = fractional.replace(/0+$/, '')
+  const sign = text.startsWith('-') && (integer !== '0' || fraction) ? '-' : ''
+  return sign + integer + (fraction ? ',' + fraction : '')
+}
 export function normalizedAnswer(value: string) {
-  const text = value.trim().replace(/\s+/g, ' ').replace('−', '-')
-  if (/^[+-]?\d+([.,]\d+)?$/.test(text))
-    return text
-      .replace('.', ',')
-      .replace(/(,\d*?)0+$/, '$1')
-      .replace(/,$/, '')
-      .replace(/^\+/, '')
-      .replace(/^(-?)0+(?=\d)/, '$1')
-  return text.toLowerCase()
+  return decimalAnswer(value) ?? value.trim().replace(/\s+/g, ' ').toLowerCase()
 }
 export function autoPoints(sheet: TestSheet, id: number) {
   const item = sheetQuestion(sheet, id)
@@ -200,6 +202,8 @@ export function autoPoints(sheet: TestSheet, id: number) {
   const given = sheet.saved[id] ?? []
   if (item.unordered && given.length === 1)
     return Number([...(given[0] ?? '').replace(/[ ,]/g, '')].sort().join('') === right[0])
+  if (item.pairs || item.digits || item.list)
+    return Number(given.length === 1 && given[0] === right[0])
   if (item.word === 'phrase') return Number(given[0]?.toLowerCase().replace(/\s/g, '') === right[0])
   if (item.word === 'allowE')
     return Number(

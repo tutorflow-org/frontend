@@ -1,0 +1,45 @@
+.fl-answer-grid {
+  container-type: inline-size;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  width: 100%;
+}
+.fl-answer-grid > div {
+  display: flex;
+  align-items: center;
+  gap: clamp(2px, 1.6cqi, 9px);
+}
+.fl-answer-grid b {
+  flex: 0 0 1.2em;
+  text-align: center;
+  color: var(--fl-strong);
+  font-weight: 580;
+}
+.fl-answer-grid button {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 64px;
+  min-height: 44px;
+  padding: 0;
+  font: inherit;
+  font-weight: 560;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  border: 1px solid var(--fl-line);
+  color: var(--fl-ink);
+  background: var(--fl-panel);
+  border-radius: clamp(7px, 2.4cqi, 11px);
+}
+.fl-answer-grid button:hover:not(:disabled) {
+  border-color: var(--fl-coral);
+}
+.fl-answer-grid button[aria-pressed='true'] {
+  background: var(--fl-sky);
+  border-color: var(--fl-coral);
+  color: var(--fl-strong);
+}
+.fl-answer-grid button:focus-visible {
+  outline: 2px solid var(--fl-strong);
+  outline-offset: 1px;
+}

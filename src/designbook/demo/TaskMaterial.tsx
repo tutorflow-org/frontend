@@ -1,6 +1,6 @@
 import { decodeSource, sourceReady, type SourceMaterial } from './sourceMaterial'
 import { useState } from 'react'
-import { ZoomIn, ZoomOut, Maximize2 } from 'lucide-react'
+import { BookOpen, ZoomIn, ZoomOut, Maximize2 } from 'lucide-react'
 import { DialogPanel } from '../../ui/fenloop/Controls'
 import { GraphPad } from './GraphPad'
 import { createRoot } from 'react-dom/client'
@@ -12,7 +12,7 @@ const letters = 'АБВГДЕ'
 export function TaskList({ q, preview = false }: { q: Question; preview?: boolean }) {
   return (
     <>
-      {q.pairs && (
+      {q.pairs && !(preview && q.visual === 'plots') && (
         <ul className="qa-lines">
           {q.pairs.map((v, i) => (
             <li key={v}>
@@ -368,23 +368,50 @@ function Original({ material }: { material: SourceMaterial }) {
   )
 }
 
-export function TaskMaterial({ q, compact = false }: { q: Question; compact?: boolean }) {
+function Passage({ lines, title }: { lines: string[]; title?: string }) {
+  const [expanded, show] = useState(false)
+  const text = lines.map((line, i) => (
+    <span key={i}>
+      {' '}
+      <sup>({i + 1})</sup>
+      {line}
+    </span>
+  ))
+  return (
+    <div className="qa-source">
+      <h4>
+        <BookOpen size={18} />
+        {title || 'Прочитайте текст'}
+        {title && (
+          <button type="button" aria-label="Развернуть текст" onClick={() => show(true)}>
+            <Maximize2 size={17} />
+          </button>
+        )}
+      </h4>
+      {text}
+      {expanded && title && (
+        <DialogPanel title={title} onClose={() => show(false)}>
+          <div className="qa-source qa-magnify-text">{text}</div>
+        </DialogPanel>
+      )}
+    </div>
+  )
+}
+
+export function TaskMaterial({
+  q,
+  compact = false,
+  textTitle,
+}: {
+  q: Question
+  compact?: boolean
+  textTitle?: string
+}) {
   if (q.original) return <Original key={q.original.id + q.original.version} material={q.original} />
   if (!q.passage && !q.visual) return null
   const source = (
     <>
-      {q.passage && (
-        <div className="qa-source">
-          <h4>Прочитайте текст</h4>
-          {q.passage.map((line, i) => (
-            <span key={line}>
-              {' '}
-              <sup>({i + 1})</sup>
-              {line}
-            </span>
-          ))}
-        </div>
-      )}
+      {q.passage && <Passage lines={q.passage} title={textTitle} />}
       {q.visual && <Figure type={q.visual} />}
     </>
   )

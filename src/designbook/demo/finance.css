@@ -6,9 +6,14 @@
   font-variant-numeric: tabular-nums;
 }
 .fn-summary > .card {
+  min-width: 0;
   padding: clamp(20px, 1.85vw, 30px);
   display: flex;
   flex-direction: column;
+}
+.fn-error {
+  grid-column: 1 / -1;
+  color: var(--danger);
 }
 .fn-heading,
 .fn-figure,
@@ -31,6 +36,7 @@
 }
 .fn-figure {
   margin: 12px 0 3px;
+  flex-wrap: wrap;
 }
 .fn-figure strong {
   font-size: clamp(30px, 2.52vw, 40px);
@@ -152,6 +158,7 @@
 }
 .fn-stack i {
   border-radius: 3px;
+  min-width: 3px;
 }
 .fn-stack i:first-child,
 .fn-forecast dl > div:first-child dt:before {

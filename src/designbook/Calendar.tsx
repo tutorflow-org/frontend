@@ -6,6 +6,7 @@ import { cap, clock, day, pretty, shift } from '../shared/time'
 import { validDate } from '../features/connections/studentCalendar'
 import { Action, EmptyState, Segments } from '../ui/fenloop/Controls'
 import { Almanac } from '../ui/fenloop/Marks'
+import { DatePicker } from '../ui/DateField'
 import { StudentPicker } from '../ui/fenloop/Picker'
 import { useBook } from './state'
 import { dayLabel, studentChoices, today, zone } from './model'
@@ -151,21 +152,18 @@ export function Calendar({ initial, inside = false }: { initial?: string; inside
             <button type="button" aria-label="Назад по календарю" onClick={() => step(-1)}>
               <ChevronLeft size={19} />
             </button>
-            <div className="fc-period">
-              <h2 aria-live="polite">{title}</h2>
+            <DatePicker
+              className="fc-period"
+              label={'Перейти к дате, ' + title}
+              min="2020-01-01"
+              max="2099-12-31"
+              value={date}
+              today={today}
+              onChange={setDate}
+            >
+              <span aria-live="polite">{title}</span>
               <Almanac size={19} />
-              <input
-                type="date"
-                aria-label="Перейти к дате"
-                min="2020-01-01"
-                max="2099-12-31"
-                value={date}
-                onClick={(event) => event.currentTarget.showPicker?.()}
-                onChange={(e) => {
-                  if (e.target.value && e.target.validity.valid) setDate(e.target.value)
-                }}
-              />
-            </div>
+            </DatePicker>
             <button type="button" aria-label="Вперёд по календарю" onClick={() => step(1)}>
               <ChevronRight size={19} />
             </button>

@@ -311,58 +311,134 @@ button.danger {
   padding: 0;
 }
 .v-top {
+  gap: 16px;
   border-bottom: 1px solid var(--line);
 }
 .v-date {
-  font-weight: 570;
-  gap: 10px;
+  gap: 12px;
+  min-height: 48px;
+  border-radius: var(--control);
 }
-.v-date svg {
+.v-date b,
+.v-account-label b {
+  display: block;
+  font-size: 16px;
+  font-weight: 610;
+  letter-spacing: -0.024em;
+}
+.v-date small,
+.v-account-label small {
+  margin-top: 2px;
+  line-height: 1.25;
+}
+.v-date small {
+  font-variant-numeric: tabular-nums;
+}
+.v-date-mark {
+  display: grid;
+  place-items: center;
+  width: 43px;
+  height: 43px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
   --fl-nib: var(--coral);
+  border-radius: var(--control);
+  box-shadow: var(--shadow);
 }
-.v-date span {
-  border-left: 1px solid var(--line);
-  padding-left: 16px;
-  margin-left: 6px;
-  font-size: 15px;
-  font-weight: 460;
-  color: var(--muted);
+.v-date:hover .v-date-mark {
+  background: var(--wash);
+  border-color: transparent;
 }
 .v-tools {
-  gap: 7px;
+  gap: 10px;
   margin-left: auto;
 }
-.v-tools .v-icon i {
-  position: absolute;
-  background: var(--coral);
-  width: 9px;
-  height: 9px;
-  right: 9px;
-  top: 7px;
+.v-tools .v-icon {
+  width: 43px;
+  height: 43px;
   border-radius: 50%;
-  border: 1px solid var(--canvas);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.v-tools .v-icon:hover {
+  background: var(--hover);
+  color: var(--hot);
+  border-color: var(--fl-haze);
+}
+.v-tools .v-icon i,
+.v-unread {
+  position: absolute;
+  top: -5px;
+  right: -4px;
+  border-radius: 99px;
+  box-shadow: 0 0 0 2px var(--canvas);
+}
+.v-tools .v-icon i {
+  background: var(--coral);
+  width: 10px;
+  height: 10px;
+  top: 2px;
+  right: 2px;
+}
+.v-unread {
+  display: grid;
+  place-items: center;
+  background: var(--hot);
+  color: var(--fl-on-blue);
+  min-width: 20px;
+  min-height: 20px;
+  padding-inline: 5px;
+  line-height: 1;
+  font-size: 13px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.v-profile-anchor {
+  border-left: 1px solid var(--line);
+  margin-left: 8px;
+  padding-left: 12px;
 }
 .v-account {
   gap: 11px;
-  padding-left: 22px;
-  border-left: 1px solid var(--line);
-  margin-left: 10px;
+  padding: 5px 8px;
+  margin-block: -5px;
+  border-radius: 16px;
+  text-align: left;
 }
-.v-account > b,
-.v-account span b {
-  display: block;
-  font-size: 15px;
-  max-width: 180px;
+.v-account-label {
+  min-width: 0;
+}
+.v-account-label b {
+  max-width: clamp(135px, 16vw, 220px);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.v-account > .fl-face {
+.v-account :is(.avatar, .fl-face) {
+  width: 42px;
+  height: 42px;
+  font-size: 15px;
   background-color: var(--wash);
   color: var(--hot);
+  box-shadow: inset 0 0 0 1px var(--fl-haze);
 }
-.v-account:hover {
+.v-account svg {
+  color: var(--secondary);
+  margin-left: 4px;
+}
+.v-account[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.v-date:hover b,
+.v-account:hover,
+.v-account[aria-expanded='true'] {
   color: var(--hot);
+}
+.v-account:hover,
+.v-account[aria-expanded='true'] {
+  background: var(--surface);
 }
 .v-hamb,
 .v-small-logo {
@@ -705,65 +781,91 @@ button.danger {
   color: var(--hot);
 }
 .v-week {
+  container-type: inline-size;
   isolation: isolate;
   overflow: hidden;
   position: relative;
   background: linear-gradient(112deg, var(--surface) -50%, var(--honey) 89%);
   border-color: color-mix(in srgb, var(--bar) 40%, var(--surface));
 }
-.v-week .v-heading {
-  justify-content: start;
-  gap: 15px;
+.v-week-summary,
+.v-week-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
 }
-.v-pager {
-  gap: 4px;
+.v-week-summary {
+  justify-content: space-between;
+  margin-bottom: 18px;
 }
-.v-pager button {
-  width: 31px;
-  height: 31px;
-  border-radius: 50%;
-  border: 1px solid color-mix(in srgb, var(--bar) 45%, transparent);
-  background: color-mix(in srgb, var(--surface) 44%, transparent);
-}
-.v-pager svg {
-  width: 17px;
-  height: 17px;
-}
-.v-interval {
-  font-weight: 470;
-  color: var(--secondary);
-  font-size: 15px;
-  margin-top: 2px;
+.v-week-title {
+  column-gap: 12px;
 }
 .v-week-total {
-  margin: 7px 0 6px;
   color: var(--hot);
-  font-weight: 620;
-  font-size: 18px;
-  letter-spacing: -0.025em;
-}
-.v-week-total b {
-  font-size: 36px;
+  background: var(--wash);
+  border-radius: var(--fl-radius-pill);
+  padding: 5px 11px;
+  font-size: 15px;
   line-height: 1.3;
-  font-weight: 720;
-  letter-spacing: -0.06em;
-  vertical-align: -2px;
-  margin-right: 3px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 610;
+  letter-spacing: -0.02em;
+}
+.v-interval {
+  font-size: 15px;
+  margin-top: 5px;
+  color: var(--muted);
+}
+.v-pager {
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--control);
+  background: var(--soft);
+}
+.v-pager button {
+  width: 36px;
+  height: 36px;
+  border-radius: calc(var(--control) - 2px);
+}
+.v-pager button:hover:not(:disabled) {
+  color: var(--hot);
+  background: var(--surface);
+}
+.v-pager svg {
+  width: 19px;
+  height: 19px;
+}
+.v-week-reset {
+  margin-top: 12px;
+}
+[data-account-role='tutor'] .v-week-summary {
+  align-items: flex-start;
+  flex-direction: column;
+}
+[data-account-role='tutor'] .v-week-total,
+[data-account-role='tutor'] .v-pager {
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
+}
+[data-account-role='tutor'] .v-interval {
+  color: var(--secondary);
 }
 .v-week img {
   position: absolute;
-  top: 8px;
+  top: 14px;
   right: 4%;
-  width: 36%;
-  height: 46%;
+  width: 34%;
+  height: 42%;
+  max-height: 138px;
   object-fit: contain;
   z-index: -1;
 }
 .v-scribble {
   position: absolute;
   top: 0;
-  right: -1%;
-  width: 51%;
+  right: 0;
+  width: 49%;
   height: 50%;
   color: var(--coral);
   z-index: -2;
@@ -771,8 +873,8 @@ button.danger {
 .v-graph {
   display: flex;
   justify-content: space-between;
-  gap: 5%;
-  padding-top: 2px;
+  gap: 3%;
+  padding-top: 3px;
 }
 .v-graph a {
   display: flex;
@@ -784,9 +886,11 @@ button.danger {
   font-size: 14px;
   gap: 6px;
   font-variant-numeric: tabular-nums;
+  border-radius: 10px;
+  padding-block: 4px;
 }
 .v-graph i {
-  width: 100%;
+  width: 80%;
   max-width: 46px;
   background: color-mix(in srgb, var(--bar) 54%, var(--honey));
   border-radius: 7px 7px 3px 3px;
@@ -794,6 +898,15 @@ button.danger {
 }
 .v-graph span {
   font-weight: 510;
+}
+.v-graph a[aria-current] {
+  background: color-mix(in srgb, var(--wash) 64%, transparent);
+}
+.v-graph a:hover {
+  background: color-mix(in srgb, var(--surface) 56%, var(--wash));
+}
+.v-graph b {
+  font-size: 15px;
 }
 .v-graph a[aria-current],
 .v-graph a:hover {
@@ -828,7 +941,7 @@ button.danger {
   color: var(--secondary);
   --fl-nib: var(--coral);
 }
-.v-task > span:not(.fl-face) {
+.v-task > span:not(.fl-face, .avatar) {
   flex: 1;
   min-width: 0;
   display: grid;
@@ -1295,17 +1408,22 @@ button.danger {
   .v-stack {
     gap: 16px;
   }
-  .v-account span:not(.fl-face),
+  .v-account .v-account-label,
   .v-account svg {
     display: none;
   }
   .v-account {
     padding: 0;
-    border: none;
-    margin-left: 4px;
+    margin: 0;
+    border-radius: 50%;
+  }
+  .v-profile-anchor {
+    padding: 0;
+    margin-left: 2px;
+    border: 0;
   }
   .v-tools {
-    gap: 2px;
+    gap: 7px;
   }
   .v-small-logo img {
     width: 104px;
@@ -1499,9 +1617,6 @@ button.danger {
   .totals small {
     font-size: 14px;
   }
-  .v-week .v-heading {
-    gap: 10px;
-  }
   .v-week img {
     max-width: 35%;
   }
@@ -1543,15 +1658,18 @@ button.danger {
   .v-clock + .v-dot svg {
     display: none;
   }
-  .v-tools .v-icon:first-child {
-    display: none;
+  .v-small-logo img {
+    width: clamp(81px, 26vw, 98px);
+  }
+  .v-tools {
+    gap: 5px;
+  }
+  .v-tools .v-icon {
+    width: 40px;
+    height: 40px;
   }
   .v-graph {
     gap: 4%;
-  }
-  .v-pager button {
-    width: 28px;
-    height: 28px;
   }
   .v-welcome p span:last-child {
     display: none;
@@ -1613,19 +1731,30 @@ textarea::placeholder {
 .v-drawer {
   z-index: 1000;
 }
-[data-account-role='student'] .v-week img,
-[data-account-role='student'] .v-week .v-scribble {
-  display: none;
-}
-[data-account-role='student'] .v-week .v-heading {
-  justify-content: space-between;
-}
 [data-account-role='student'] .v-week {
   background: var(--surface);
   border-color: var(--line);
 }
-[data-account-role='student'] .v-week-total {
-  margin-top: 0;
+@container (max-width: 365px) {
+  .v-scribble {
+    display: none;
+  }
+}
+@container (max-width: 324px) {
+  .v-week img {
+    width: 30%;
+    top: 55px;
+    height: 78px;
+  }
+  .v-week-title {
+    column-gap: 8px;
+  }
+  .v-week-total {
+    padding-inline: 8px;
+  }
+  .v-week-summary {
+    column-gap: 6px;
+  }
 }
 .sheet .link.danger {
   color: var(--danger);
@@ -1819,6 +1948,11 @@ textarea::placeholder {
 .v-schedule-filter .fl-choice input::placeholder {
   color: var(--secondary);
   opacity: 1;
+}
+.v-schedule-filter .fl-choice input:focus {
+  outline: 2px solid transparent;
+  border-color: var(--focus);
+  box-shadow: inset 0 0 0 1px var(--focus);
 }
 .v-schedule-filter .fl-choices [role='option'] {
   overflow-wrap: anywhere;
@@ -2031,4 +2165,35 @@ textarea::placeholder {
   .v-schedule-filter .fl-choice input {
     height: 44px;
   }
+}
+
+/* Содержимое карточек определяет их высоту на больших экранах. */
+@media (min-width: 761px) {
+  .sheet:is([data-ui='student-lesson'], [data-ui='homework-card'], [data-ui='homework-action']) {
+    inset: 0;
+    margin: auto;
+    width: min(600px, 100vw - 48px);
+    height: fit-content;
+    max-height: calc(100dvh - 48px);
+    animation: fade var(--fl-motion) ease-out;
+  }
+}
+.sheet:is([data-ui='student-lesson'], [data-ui='homework-card'], [data-ui='homework-action'])
+  .sheet-header {
+  padding-block: 13px;
+  padding-inline-end: 16px;
+}
+.sheet:is([data-ui='student-lesson'], [data-ui='homework-card'], [data-ui='homework-action'])
+  .sheet-header
+  .icon-btn {
+  background: var(--soft);
+  border-radius: 50%;
+  height: 40px;
+  width: 40px;
+}
+.sheet:is([data-ui='student-lesson'], [data-ui='homework-card'], [data-ui='homework-action'])
+  .sheet-header
+  .icon-btn:hover {
+  background: var(--wash);
+  color: var(--hot);
 }

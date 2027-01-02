@@ -63,7 +63,7 @@
   font-weight: 600;
   padding-inline: 12px;
 }
-.fc-navigate button:not(.fc-reset) {
+.fc-navigate button:not(.fc-reset, .fc-period) {
   width: 40px;
   padding: 0;
 }
@@ -72,10 +72,7 @@
   color: var(--fl-strong);
   border-color: var(--fl-haze);
 }
-.fc-period {
-  position: relative;
-}
-.fc-period h2 {
+.fc-period span {
   font-size: 16px;
   letter-spacing: -0.02em;
   line-height: 1.2;
@@ -85,17 +82,6 @@
   order: -1;
   color: var(--fl-strong);
   flex: none;
-}
-.fc-period input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-}
-.fc-period:focus-within {
-  box-shadow: 0 0 0 2px var(--fl-blue);
 }
 .fc-filter {
   margin-left: auto;
@@ -605,7 +591,7 @@
   .fc-period {
     gap: 5px;
   }
-  .fc-period h2 {
+  .fc-period span {
     font-size: 15px;
   }
   .fc-controls {
@@ -677,13 +663,13 @@
     gap: 10px;
     margin-block: 12px;
   }
-  .fc-period h2 {
+  .fc-period span {
     font-size: 14px;
   }
   .fc-period svg {
     display: none;
   }
-  .fc-navigate button:not(.fc-reset) {
+  .fc-navigate button:not(.fc-reset, .fc-period) {
     width: 36px;
     flex-shrink: 0;
   }

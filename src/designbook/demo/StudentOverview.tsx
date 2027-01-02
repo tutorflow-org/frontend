@@ -23,9 +23,9 @@ import { Tabs } from '../../ui/fenloop/Picker'
 import { Almanac } from '../../ui/fenloop/Marks'
 import { useBook } from '../state'
 import { AttachedMaterials } from '../../features/materials/Materials'
-import { RelatedHomework } from '../../features/homework/Homework'
+import { StudentAssignments } from '../../features/homework/Homework'
 import { StudentSummary } from '../../features/progress/Progress'
-import { Link } from 'react-router'
+import type { ResultFilter } from '../../features/progress/model'
 import { useCards, useLive, useConnectionState } from '../../learning/context'
 import { lessonSummary, practiceHistory, studentWork, summarize, total } from './studentReport'
 import { Accuracy, StudentHomework, StudentProgress } from './StudentProgress'
@@ -218,6 +218,7 @@ export const StudentOverview: StudentDetails = ({ student, rows, failed, retry, 
   const { close, open, profile, now } = useWorkspace()
   const { study, answers, reviewed, panel } = useBook()
   const [params, change] = useSearchParams()
+  const [resultFilter, selectResult] = useState<ResultFilter>('all')
   const { state } = useLocation()
   const live = useLive()
   const visibleTabs = live ? tabs : tabs.filter((tab) => tab.id !== 'materials')
@@ -238,6 +239,7 @@ export const StudentOverview: StudentDetails = ({ student, rows, failed, retry, 
       ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }, [section])
   function go(tab: Section, by: Filter = 'all') {
+    if (tab !== 'progress') selectResult('all')
     const next = new URLSearchParams(params)
     if (tab === 'lessons' && by !== 'all') next.set('cardLessons', by)
     else next.delete('cardLessons')
@@ -342,9 +344,9 @@ export const StudentOverview: StudentDetails = ({ student, rows, failed, retry, 
       <div className="sc-body" ref={root}>
         <Tabs label="Карточка ученика" items={visibleTabs} value={section} choose={go}>
           {section === 'overview' && (
-            <div className="sc-columns sc-overview">
-              <section>
-                <Jump go={() => go('lessons')}>Занятия</Jump>
+            <div className={live ? 'sc-brief' : 'sc-columns sc-overview'}>
+              <section className="sc-lessons">
+                <Jump go={() => go('lessons')}>{live ? 'Ближайшее занятие' : 'Занятия'}</Jump>
                 {lessonsState ?? (
                   <>
                     {next ? (
@@ -354,7 +356,7 @@ export const StudentOverview: StudentDetails = ({ student, rows, failed, retry, 
                     )}
                     <div className="sc-counts">
                       <button onClick={() => go('lessons', 'conducted')}>
-                        Проведено <b>{summary.conducted.length}</b>
+                        {live ? 'Всего проведено' : 'Проведено'} <b>{summary.conducted.length}</b>
                       </button>
                       <button onClick={() => go('lessons', 'due')}>
                         Без оплаты <b>{summary.due.length}</b>
@@ -368,38 +370,54 @@ export const StudentOverview: StudentDetails = ({ student, rows, failed, retry, 
                     </div>
                   </>
                 )}
-                <div className="sc-lower">
-                  <Jump go={() => go('contacts')}>Контакты</Jump>
-                  <Contacts student={student} compact />
-                </div>
-              </section>
-              <section>
-                <Jump go={() => go('progress')}>Успеваемость</Jump>
-                {live ? <StudentSummary studentId={card} /> : <Accuracy topics={topics} />}
-                {!!total(sum) && (
-                  <div className="sc-practice">
-                    {practice.length ? (
-                      <>
-                        <h4>Стоит повторить</h4>
-                        {practice.slice(0, 2).map((t) => (
-                          <button key={t.name} onClick={() => go('progress')}>
-                            <b>{t.name}</b>
-                            <span>
-                              {t.right} из {total(t)} верно
-                            </span>
-                          </button>
-                        ))}
-                      </>
-                    ) : (
-                      <p className="sc-muted">Повторяющихся затруднений пока нет.</p>
-                    )}
+                {!live && (
+                  <div className="sc-lower">
+                    <Jump go={() => go('contacts')}>Контакты</Jump>
+                    <Contacts student={student} compact />
                   </div>
                 )}
-                <div className="sc-lower">
-                  <Jump go={() => go('work')}>Домашние работы</Jump>
-                  {live ? (
-                    <RelatedHomework student={card} archived={archived} />
-                  ) : (
+              </section>
+              {live ? (
+                <>
+                  <StudentSummary
+                    studentId={card}
+                    onFilter={(filter) => {
+                      selectResult(filter)
+                      go('progress')
+                    }}
+                  />
+                  {(student.contacts || student.notes) && (
+                    <section className="sc-reference">
+                      <Jump go={() => go('contacts')}>Контакты и заметки</Jump>
+                      <Contacts student={student} compact />
+                    </section>
+                  )}
+                </>
+              ) : (
+                <section>
+                  <Jump go={() => go('progress')}>Успеваемость</Jump>
+                  <Accuracy topics={topics} />
+                  {!!total(sum) && (
+                    <div className="sc-practice">
+                      {practice.length ? (
+                        <>
+                          <h4>Стоит повторить</h4>
+                          {practice.slice(0, 2).map((t) => (
+                            <button key={t.name} onClick={() => go('progress')}>
+                              <b>{t.name}</b>
+                              <span>
+                                {t.right} из {total(t)} верно
+                              </span>
+                            </button>
+                          ))}
+                        </>
+                      ) : (
+                        <p className="sc-muted">Повторяющихся затруднений пока нет.</p>
+                      )}
+                    </div>
+                  )}
+                  <div className="sc-lower">
+                    <Jump go={() => go('work')}>Домашние работы</Jump>
                     <button className="sc-work-count" onClick={() => go('work')}>
                       <span>
                         <b>{works.length - active - pending}</b>Проверено
@@ -411,39 +429,30 @@ export const StudentOverview: StudentDetails = ({ student, rows, failed, retry, 
                         <b>{pending}</b>На проверке
                       </span>
                     </button>
-                  )}
-                </div>
-              </section>
+                  </div>
+                </section>
+              )}
             </div>
           )}
           {section === 'lessons' &&
             (lessonsState ?? (
               <LessonHistory rows={rows ?? []} filter={filter} choose={(by) => go('lessons', by)} />
             ))}
-          {section === 'work' && (
-            <>
-              {live ? (
-                <>
-                  <RelatedHomework student={card} archived={archived} />
-                  {connected && !archived && (
-                    <Link className="btn" to={'/tutor/bank?student=' + card}>
-                      Выдать тест
-                    </Link>
-                  )}
-                </>
-              ) : (
-                <StudentHomework current={current} history={history} recipient={recipient} />
-              )}
-              {live && (
-                <button className="sc-jump sc-lower" type="button" onClick={() => go('materials')}>
-                  Материалы ученика <ChevronRight size={17} />
-                </button>
-              )}
-            </>
+          {section === 'work' &&
+            (live ? (
+              <StudentAssignments student={card} archived={archived} connected={connected} />
+            ) : (
+              <StudentHomework current={current} history={history} recipient={recipient} />
+            ))}
+          {section === 'materials' && (
+            <AttachedMaterials student={card} archived={archived} connected={connected} />
           )}
-          {section === 'materials' && <AttachedMaterials student={card} archived={archived} />}
           {section === 'progress' &&
-            (live ? <StudentSummary studentId={card} /> : <StudentProgress works={works} />)}
+            (live ? (
+              <StudentSummary studentId={card} initial={resultFilter} />
+            ) : (
+              <StudentProgress works={works} />
+            ))}
           {section === 'contacts' && (
             <div className="sc-columns">
               <section>

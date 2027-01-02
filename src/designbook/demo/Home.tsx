@@ -260,10 +260,22 @@ function Week({ rows }: { rows: CalendarLesson[] }) {
   })
   const total = days.reduce((s, d) => s + d.count, 0),
     max = Math.max(1, ...days.map((d) => d.count))
+  const sameMonth = first.slice(0, 7) === end.slice(0, 7)
+  const interval = sameMonth
+    ? Number(first.slice(-2)) + '–' + pretty(end)
+    : pretty(first) + ' — ' + pretty(end)
+  const loading = otherWeek && week.isPending
+  const failed = otherWeek && week.isLoadingError
   return (
-    <section className="card v-week">
-      <div className="v-heading">
-        <h2>Неделя</h2>
+    <section className="card v-week" aria-label="Занятия по дням недели">
+      <div className="v-week-summary">
+        <div aria-live="polite">
+          <div className="v-week-title">
+            <h2>Неделя</h2>
+            {!loading && !failed && <span className="v-week-total">{lessonCount(total)}</span>}
+          </div>
+          <div className="v-interval">{interval}</div>
+        </div>
         <div className="v-pager">
           <button
             aria-label="Прошлая неделя"
@@ -281,43 +293,41 @@ function Week({ rows }: { rows: CalendarLesson[] }) {
           </button>
         </div>
       </div>
-      <div className="v-interval">
-        {first.slice(0, 7) === end.slice(0, 7) ? Number(first.slice(-2)) : pretty(first)}–
-        {pretty(end)}
-      </div>
-      {otherWeek && week.isPending ? (
+      {loading ? (
         <DataState kind="loading">Загружаем неделю…</DataState>
-      ) : otherWeek && week.isLoadingError ? (
+      ) : failed ? (
         <DataState kind="error" retry={() => void week.refetch()}>
           Не удалось загрузить неделю
         </DataState>
       ) : (
         <>
-          <div className="v-week-total">
-            <b>{total}</b> {lessonWord(total)}
-          </div>
-          <svg className="v-scribble" viewBox="0 0 220 145" aria-hidden="true">
-            <path
-              d="M-5 128 C24 105 53 130 81 76 S 35 26 41 73 S140 116 222 38"
-              stroke="currentColor"
-              strokeWidth="2"
-              fill="none"
-              strokeDasharray="5 6"
-              strokeLinecap="round"
-            />
-            <path
-              d="M112 20l-4 -14m-9 24L86 21m21 19-16 1"
-              stroke="currentColor"
-              fill="none"
-              strokeWidth="3.5"
-              strokeLinecap="round"
-            />
-          </svg>
-          <img src={profile.role === 'student' ? flight : reader} alt="" />
+          {profile.role === 'tutor' && (
+            <>
+              <svg className="v-scribble" viewBox="0 0 220 145" aria-hidden="true">
+                <path
+                  d="M-5 128 C24 105 53 130 81 76 S 35 26 41 73 S140 116 222 38"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  fill="none"
+                  strokeDasharray="5 6"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M112 20l-4 -14m-9 24L86 21m21 19-16 1"
+                  stroke="currentColor"
+                  fill="none"
+                  strokeWidth="3.5"
+                  strokeLinecap="round"
+                />
+              </svg>
+              <img src={reader} alt="" />
+            </>
+          )}
           <div className="v-graph">
             {days.map((d) => (
               <Link
                 aria-label={pretty(d.date) + ', ' + lessonCount(d.count)}
+                title={pretty(d.date) + ', ' + lessonCount(d.count)}
                 key={d.date}
                 to={activity(d.date, profile.role)}
                 aria-current={d.date === today ? 'date' : undefined}
@@ -329,6 +339,11 @@ function Week({ rows }: { rows: CalendarLesson[] }) {
             ))}
           </div>
         </>
+      )}
+      {offset !== 0 && (
+        <button className="link v-week-reset" onClick={() => move(0)}>
+          К текущей неделе
+        </button>
       )}
     </section>
   )
