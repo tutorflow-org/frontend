@@ -1,0 +1,176 @@
+.at-student-tests {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+.at-tests-head,
+.at-test-row {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 2fr) minmax(148px, 1fr) minmax(82px, 0.6fr) minmax(126px, 0.8fr)
+    134px;
+  align-items: center;
+  gap: clamp(14px, 2cqw, 28px);
+  padding-inline: var(--card-pad);
+}
+.at-tests-head {
+  padding-block: 16px;
+  background: color-mix(in srgb, var(--soft) 64%, transparent);
+  border-radius: var(--radius) var(--radius) 0 0;
+  color: var(--secondary);
+  font-size: 15px;
+  font-weight: 560;
+}
+.at-test-row {
+  width: 100%;
+  min-height: 100px;
+  padding-block: 20px;
+  text-align: left;
+  border-top: 1px solid var(--line);
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.at-test-row:last-child {
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+.at-test-row:focus-visible {
+  outline-offset: -3px;
+}
+.at-test-row > span {
+  min-width: 0;
+}
+.at-test-name strong {
+  display: block;
+  font-size: 18px;
+  line-height: 1.3;
+}
+.at-test-row small {
+  margin-top: 4px;
+}
+.at-test-due,
+.at-test-tries {
+  font-weight: 530;
+}
+.at-no-date {
+  font-weight: 450;
+  color: var(--muted);
+}
+.at-test-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--control);
+  background: var(--surface);
+  font-weight: 570;
+  text-align: center;
+}
+.at-test-action[data-primary='true'] {
+  background: var(--fl-blue);
+  color: var(--fl-on-blue);
+  border-color: transparent;
+}
+@media (hover: hover) {
+  .at-test-row:hover {
+    background: var(--hover);
+  }
+  .at-test-row:hover .at-test-action {
+    border-color: var(--fl-strong);
+    color: var(--fl-strong);
+  }
+  .at-test-row:hover .at-test-action[data-primary='true'] {
+    background: var(--fl-strong);
+    color: var(--fl-on-blue);
+  }
+}
+@container (min-width: 760px) {
+  .at-test-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@container (width < 760px) {
+  .at-tests-head {
+    display: none;
+  }
+  .at-student-tests .at-tests-list {
+    display: grid;
+    gap: 14px;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .at-tests-list .at-test-row {
+    grid-template-columns: minmax(0, 1fr) minmax(92px, 0.6fr) 134px;
+    grid-template-areas:
+      'name name state'
+      'due tries action';
+    gap: 16px 12px;
+    padding: 18px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+  .at-test-name {
+    grid-area: name;
+  }
+  .at-test-due {
+    grid-area: due;
+    align-self: start;
+  }
+  .at-test-tries {
+    grid-area: tries;
+    align-self: start;
+  }
+  .at-test-label {
+    display: block;
+    font-weight: 450;
+    font-size: 15px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .at-test-due small {
+    display: inline-block;
+    margin: 0 0 0 5px;
+    font: inherit;
+    color: inherit;
+  }
+  .at-test-state {
+    grid-area: state;
+    justify-self: end;
+    text-align: right;
+  }
+  .at-test-action {
+    grid-area: action;
+  }
+}
+@container (width < 505px) {
+  .at-tests-list .at-test-row {
+    grid-template-columns: minmax(0, 1fr) max-content;
+    grid-template-areas:
+      'name name'
+      'due tries'
+      'state action';
+    gap: 14px 10px;
+    padding: 16px;
+  }
+  .at-test-tries {
+    justify-self: end;
+    text-align: right;
+  }
+  .at-test-state {
+    justify-self: start;
+    text-align: left;
+  }
+  .at-test-action {
+    min-width: min(37cqw, 134px);
+  }
+}

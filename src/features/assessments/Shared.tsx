@@ -1,4 +1,6 @@
-import { useEffect, useRef } from 'react'
+import { ExamMaterial } from './ExamMaterial'
+import { ExamGraph } from './ExamGraph'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { Blocker } from 'react-router'
 import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react'
@@ -10,7 +12,7 @@ import { Action, Tag } from '../../ui/fenloop/Controls'
 import { OpenAttachment } from '../../ui/OpenAttachment'
 import { moment } from '../homework/summary'
 import { useBank } from './hooks'
-import { kinds, pageSize, type Answer } from './model'
+import { kinds, pageSize, pointsLabel, type Answer } from './model'
 
 export function PromptExit({ blocker }: { blocker: Blocker }) {
   return blocker.state === 'blocked' ? (
@@ -147,24 +149,47 @@ export function CardView({
   issue,
   showKey = false,
   options = true,
+  studentResult = false,
+  children,
+  tools,
 }: {
   card: Models['PublicCard']
   number: number
   issue?: string
   showKey?: boolean
   options?: boolean
+  studentResult?: boolean
+  children?: ReactNode
+  tools?: ReactNode
 }) {
   const origin = card.origin
   return (
     <div className="at-card-body">
-      <div className="at-between">
-        <h3>
-          № {origin?.position ?? number}
-          {card.title && !origin ? ' — ' + card.title : ''}
-        </h3>
-        <Tag>{kinds[card.kind]}</Tag>
-      </div>
-      {origin && (
+      {origin ? (
+        <div className="at-between ex-heading">
+          <div className="at-row">
+            <h3 className="fl-exam-marker">Задание № {origin.position ?? number}</h3>
+            <small>{pointsLabel(card.max_points)}</small>
+          </div>
+          {tools}
+        </div>
+      ) : (
+        <div className={studentResult ? 'at-result-title' : 'at-between'}>
+          <h3>
+            {studentResult ? 'Вопрос ' : '№ '}
+            {number}
+            {card.title ? ' — ' + card.title : ''}
+          </h3>
+          {studentResult ? (
+            <small>
+              {kinds[card.kind]}, максимум — {pointsLabel(card.max_points)}
+            </small>
+          ) : (
+            <Tag>{kinds[card.kind]}</Tag>
+          )}
+        </div>
+      )}
+      {origin && !children && (
         <div className="at-row">
           <small>
             {origin.source} № {origin.code}, редакция {origin.revision}
@@ -176,7 +201,6 @@ export function CardView({
           )}
         </div>
       )}
-      {origin?.passage && <blockquote>{origin.passage}</blockquote>}
       {card.blocks.map(({ kind, value }, i) =>
         kind === 'file' || kind === 'image' ? (
           <Attached
@@ -193,9 +217,9 @@ export function CardView({
             </a>
           ) : null
         ) : origin ? (
-          <p className="at-text" key={i}>
-            {value}
-          </p>
+          <ExamMaterial key={i} origin={origin} content={value}>
+            {i === 0 ? children : null}
+          </ExamMaterial>
         ) : (
           <RichText key={i} value={kind === 'formula' ? '$$\n' + value + '\n$$' : value} />
         ),
@@ -207,7 +231,10 @@ export function CardView({
           ))}
         </ol>
       )}
-      <small>Максимум баллов — {card.max_points}</small>
+      {!origin && children}
+      {!origin && !studentResult && (
+        <small>Максимум баллов — {card.max_points.toLocaleString('ru-RU')}</small>
+      )}
       {showKey && 'keys' in card && Array.isArray(card.keys) && card.keys.length > 0 && (
         <details>
           <summary>{issue ? 'Ключ проверки' : 'Ключ автора'}</summary>
@@ -217,10 +244,24 @@ export function CardView({
     </div>
   )
 }
-export function ReadAnswer({ issue, answer }: { issue: string; answer?: Answer }) {
+export function ReadAnswer({
+  issue,
+  answer,
+  origin,
+}: {
+  issue: string
+  answer?: Answer
+  origin?: Models['PublicCard']['origin']
+}) {
   if (!answer) return <p>Пропуск</p>
   return (
     <div className="at-text">
+      {answer.theme != null && origin?.themes?.[answer.theme] && (
+        <p>
+          <b>Тема {answer.theme + 1}.</b> {origin.themes[answer.theme]}
+        </p>
+      )}
+      {!!answer.paths?.length && <ExamGraph paths={answer.paths} />}
       {answer.text || answer.selected?.join(', ')}
       {answer.files?.map((id, i) => (
         <Attached issue={issue} key={id} id={id} label={'Файл ответа ' + (i + 1)} />

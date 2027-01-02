@@ -1,0 +1,245 @@
+/* The isolated paper contains only the questions and blank answer sheets. */
+@media screen {
+  .ep-paper {
+    position: fixed;
+    left: -300mm;
+    top: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+@page fenloop-exam {
+  size: A4 portrait;
+  margin: 14mm 17.5mm 18mm;
+  @bottom-left {
+    content: 'Fenloop  /  Тренировочный вариант';
+    font:
+      9pt Onest,
+      sans-serif;
+    color: #625b54;
+  }
+  @bottom-right {
+    content: counter(page) ' / ' counter(pages);
+    font:
+      10pt Onest,
+      sans-serif;
+    color: #27211f;
+  }
+}
+@media print {
+  html:has(.ep-guard),
+  body:has(.ep-guard) {
+    background: white;
+    padding: 0;
+    margin: 0;
+    overflow: visible;
+    height: auto;
+    min-height: 0;
+  }
+  body:has(.ep-guard) > :not(.ep-paper) {
+    display: none !important;
+  }
+  /* Exclude the cabinet's fixed background texture from each A4 page. */
+  body:has(.ep-guard)::before,
+  body:has(.ep-guard)::after {
+    content: none;
+    background: none;
+  }
+  body:has(.ep-guard):not(:has(.ep-paper))::after {
+    position: static;
+    opacity: 1;
+    content: 'Печать доступна из банка заданий для вариантов с разрешением на печать.';
+    color: #27211f;
+  }
+}
+.ep-paper {
+  --ink: #27211f;
+  --line: #ded8ce;
+  --soft: #f7f5ef;
+  page: fenloop-exam;
+  width: 175mm;
+  margin-inline: auto;
+  font:
+    11.6pt/1.42 Onest,
+    sans-serif;
+  letter-spacing: -0.012em;
+  color: #27211f;
+  overflow-wrap: anywhere;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+.ep-paper :is(p, ol) {
+  margin: 0;
+}
+.ep-heading,
+.ep-heading strong,
+.ep-identity,
+.ep-caption,
+.ep-answer {
+  display: flex;
+  align-items: center;
+  gap: 3mm;
+}
+.ep-heading {
+  justify-content: space-between;
+  padding-bottom: 4mm;
+  border-bottom: 0.36mm solid;
+  font-size: 10pt;
+  font-weight: 580;
+  break-after: avoid;
+}
+.ep-heading strong {
+  font-size: 16pt;
+  gap: 1.4mm;
+  letter-spacing: -0.045em;
+}
+.ep-heading img {
+  width: 7mm;
+}
+.ep-identity {
+  margin: 6mm 0 5mm;
+  color: #625b54;
+  font-size: 10pt;
+  break-after: avoid;
+}
+.ep-identity span,
+.ep-answer i {
+  height: 5mm;
+  border-bottom: 0.22mm solid #988f85;
+  flex: 1;
+}
+.ep-identity span:last-child {
+  flex: 0 0 32mm;
+}
+.ep-question {
+  position: relative;
+  display: flow-root;
+  padding: 4mm 0 4mm 20mm;
+  break-inside: avoid;
+}
+.ep-question + .ep-question {
+  border-top: 0.25mm solid #ded8ce;
+}
+.ep-paper .fl-exam-marker {
+  font:
+    650 11.9pt/1.35 Onest,
+    sans-serif;
+  padding: 0 1.3mm;
+  white-space: nowrap;
+}
+.ep-paper .fl-exam-marker::before {
+  background: linear-gradient(175deg, #ffdbb4 56%, #ffce9c 56%);
+}
+.ep-question > .fl-exam-marker {
+  position: absolute;
+  left: 1mm;
+}
+.ep-paper :is(.ex-layout, .ex-column, .ex-reading, .ex-prompt, .ex-table, .katex-display) {
+  display: block;
+  overflow: visible;
+  max-height: none;
+}
+.ep-paper .ex-column > img {
+  display: block;
+  max-width: 100%;
+  max-height: 110mm;
+  margin: 2mm auto;
+  object-fit: contain;
+}
+.ep-paper .ex-column > img[src^='data:image/svg'] {
+  width: 82mm;
+}
+.ep-paper .ex-column:not(:has(.ex-items, .ex-reading)) > img[src^='data:image/svg']:only-of-type {
+  float: right;
+  width: 70mm;
+  margin: 0 0 0 4mm;
+}
+.ep-paper .ex-reading {
+  font:
+    12.2pt/1.45 Georgia,
+    serif;
+  margin-bottom: 3mm;
+  padding: 3mm 4mm;
+  border-radius: 3mm;
+  background: #f8f6f0;
+}
+.ep-paper .ex-prompt,
+.ep-paper .ex-prompt > div,
+.ep-paper .at-text {
+  white-space: pre-line;
+  font: inherit;
+}
+.ep-paper .ex-items {
+  margin-top: 2mm;
+  padding: 0;
+  list-style: none;
+  background: none;
+}
+.ep-paper .ex-items:has(+ .ex-items),
+.ep-paper .ex-items + .ex-items {
+  display: inline-block;
+  width: 49%;
+  vertical-align: top;
+}
+.ep-paper .ex-items li {
+  display: flex;
+  gap: 2mm;
+  align-items: baseline;
+  border: none;
+  padding: 0.5mm 1mm 0.5mm 0;
+  line-height: 1.35;
+  font-size: 10.5pt;
+}
+.ep-paper .ex-items b {
+  color: #b3370c;
+}
+.ep-paper .ex-table table {
+  width: 100%;
+  margin-bottom: 3mm;
+  border-collapse: collapse;
+  font-size: 10pt;
+}
+.ep-paper .ex-table :is(td, th) {
+  border-bottom: 0.25mm solid #d6cdbf;
+  padding: 2mm;
+  white-space: normal;
+  text-align: left;
+}
+.ep-answer {
+  margin-top: 3mm;
+  font-size: 9pt;
+  color: #625b54;
+  break-before: avoid;
+}
+.ep-answer i {
+  max-width: 76mm;
+}
+.ep-answer span {
+  text-align: center;
+}
+.ep-answer span::after {
+  content: '';
+  display: block;
+  width: 9mm;
+  height: 8.5mm;
+  margin-top: 0.7mm;
+  border: 0.2mm solid #968e84;
+  border-radius: 1mm;
+}
+.ep-sheet {
+  break-before: page;
+  break-inside: avoid;
+}
+.ep-caption {
+  height: 20mm;
+}
+.ep-caption strong {
+  flex: 1;
+  font-size: 13.6pt;
+  letter-spacing: -0.025em;
+}
+.ep-sheet svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}

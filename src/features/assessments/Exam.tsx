@@ -7,6 +7,8 @@ import { useWorkspace } from '../../shared/workspace'
 import { materialUrl } from '../../ui/fenloop/RichText'
 import { useBank, useDeparture, useTestCommand } from './hooks'
 import { examProblems, pageSize, type ExamItem, type Card } from './model'
+import { ExamMaterial } from './ExamMaterial'
+import { Confirm } from '../../ui/primitives'
 import { Feedback, PageButtons, PromptExit, Waiting } from './Shared'
 
 export function ExamPicker({
@@ -23,8 +25,8 @@ export function ExamPicker({
   const { key, tests } = useBank()
   const query = { position, offset, limit: pageSize + 1 }
   const items = useQuery({
-    queryKey: [...key, 'exam', query],
-    queryFn: ({ signal }) => tests.questions(query, signal),
+    queryKey: [...key, 'exam', template.revision, query],
+    queryFn: ({ signal }) => tests.questions(template.revision, query, signal),
   })
   return (
     <div className="at-stack">
@@ -32,7 +34,7 @@ export function ExamPicker({
         <h3>Номер задания</h3>
         <span>Максимум баллов — {template.maxima[position - 1]}</span>
       </div>
-      <div className="at-numbers" role="group" aria-label="Номер задания ЕГЭ">
+      <div className="at-numbers" role="group" aria-label={'Номер задания ' + template.exam}>
         {template.maxima.map((_, i) => (
           <button
             type="button"
@@ -60,11 +62,14 @@ export function ExamPicker({
             return (
               <article className="at-frame" data-ui="exam-question" data-entity={q.id} key={q.id}>
                 <div className="at-between">
-                  <strong>ФИПИ № {q.code}</strong>
-                  <small>Проверено {q.checked_on}</small>
+                  <strong>
+                    {q.revision === 'demo' ? 'Пример' : 'ФИПИ'} № {q.code}
+                  </strong>
+                  <small>
+                    {q.revision === 'demo' ? 'Учебное задание' : 'Проверено ' + q.checked_on}
+                  </small>
                 </div>
-                {q.passage && <blockquote>{q.passage}</blockquote>}
-                <p className="at-text">{q.content}</p>
+                <ExamMaterial origin={q} content={q.content} />
                 <div className="at-between">
                   {materialUrl(q.source) && (
                     <a className="link" href={q.source} target="_blank" rel="noreferrer">
@@ -90,55 +95,113 @@ export function ExamPicker({
   )
 }
 
-export function AddOriginal({ add }: { add: (card: Card) => void }) {
+type Template = Models['TemplateView']
+
+function useTemplates() {
   const { key, tests } = useBank()
-  const template = useQuery({
-    queryKey: [...key, 'template'],
-    queryFn: ({ signal }) => tests.template(signal),
+  return useQuery({
+    queryKey: [...key, 'templates'],
+    queryFn: ({ signal }) => tests.templates(signal),
+    staleTime: 300000,
   })
-  if (!template.data) return <Waiting query={template} />
-  const spec = template.data
+}
+function TemplateOptions({
+  items,
+  spec,
+  pick,
+}: {
+  items: Template[]
+  spec: Template
+  pick: (value: Template) => void
+}) {
+  const exams = [...new Set(items.map((item) => item.exam))]
+  const choose = (test: (item: Template) => boolean) => {
+    const item = items.find(test)
+    if (item && item.revision !== spec.revision) pick(item)
+  }
   return (
-    <ExamPicker
-      template={spec}
-      selected={[]}
-      pick={(q) =>
-        add({
-          external_id: q.id,
-          blocks: [{ kind: 'text', value: q.content }],
-          options: [],
-          keys: [],
-          manual: true,
-          origin: {
-            source: 'ФИПИ',
-            url: q.source,
-            code: q.code,
-            revision: q.revision,
-            position: q.position,
-            passage: q.passage,
-            checked_on: q.checked_on,
-          },
-          max_points: spec.maxima[q.position - 1]!,
-          kind: q.position === 27 ? 'free' : 'short',
-        })
-      }
-    />
+    <div className="at-exam-select">
+      <Segments
+        label="Экзамен"
+        value={spec.exam}
+        options={exams.map((id) => ({ id, label: id }))}
+        choose={(name) => choose((item) => item.exam === name)}
+      />
+      <Segments
+        label="Предмет и уровень"
+        value={spec.revision}
+        options={items
+          .filter((item) => item.exam === spec.exam)
+          .map((item) => ({ id: item.revision, label: item.subject }))}
+        choose={(revision) => choose((item) => item.revision === revision)}
+      />
+    </div>
   )
 }
-
+export function AddOriginal({ add }: { add: (card: Card) => void }) {
+  const { key, tests } = useBank()
+  const all = useTemplates()
+  const [chosen, setChosen] = useState<Template>()
+  const original = useQuery({
+    queryKey: [...key, 'template'],
+    queryFn: ({ signal }) => tests.template(signal),
+    enabled: !chosen,
+    staleTime: 300000,
+  })
+  const spec = chosen ?? original.data
+  if (!spec) return <Waiting query={original} />
+  if (!all.data) return <Waiting query={all} />
+  return (
+    <div className="at-stack">
+      <TemplateOptions items={all.data} spec={spec} pick={setChosen} />
+      <ExamPicker
+        key={spec.revision}
+        template={spec}
+        selected={[]}
+        pick={({ content, id, source, ...origin }) =>
+          add({
+            external_id: id,
+            blocks: [{ kind: 'text', value: content }],
+            options: [],
+            keys: [],
+            manual: true,
+            origin: {
+              ...origin,
+              source: origin.revision === 'demo' ? 'Демо' : 'ФИПИ',
+              url: source,
+            },
+            max_points: spec.maxima[origin.position - 1]!,
+            kind: spec.written.includes(origin.position) ? 'free' : 'short',
+          })
+        }
+      />
+    </div>
+  )
+}
 export function Exam() {
-  const { go, tests, key } = useBank()
+  const all = useTemplates()
+  const [chosen, setChosen] = useState<Template>()
+  if (!all.data) return <Waiting query={all} />
+  const spec = chosen ?? all.data[0]
+  if (!spec) return <p>Шаблонов пока нет.</p>
+  return <BuildExam key={spec.revision} items={all.data} spec={spec} change={setChosen} />
+}
+function BuildExam({
+  items,
+  spec,
+  change,
+}: {
+  items: Template[]
+  spec: Template
+  change: (v: Template) => void
+}) {
+  const { go, tests } = useBank()
   const { notify } = useWorkspace()
   const [selected, select] = useState<ExamItem[]>([])
   const [full, setFull] = useState(false)
+  const [next, request] = useState<Template>()
   const guard = useDeparture(!!selected.length)
   const task = useTestCommand()
-  const template = useQuery({
-    queryKey: [...key, 'template'],
-    queryFn: ({ signal }) => tests.template(signal),
-  })
-  if (!template.data) return <Waiting query={template} />
-  const spec = template.data
   const { missing, incompatible } = examProblems(spec, selected, full)
   function pick(q: ExamItem) {
     const others = selected.filter((item) => item.position !== q.position)
@@ -150,7 +213,9 @@ export function Exam() {
   }
   async function assemble() {
     const body = { questions: selected.map((q) => q.id), full }
-    const result = await task.run(['assemble', body], (key) => tests.assemble(body, key))
+    const result = await task.run(['assemble', spec.revision, body], (key) =>
+      tests.assemble(spec.revision, body, key),
+    )
     if (result) {
       guard.allow()
       notify('Работа сохранена в банке')
@@ -160,14 +225,31 @@ export function Exam() {
   return (
     <div className="at-grid">
       <PromptExit blocker={guard.blocker} />
+      {next && (
+        <Confirm
+          title="Сменить шаблон?"
+          body="Выбранные задания останутся в каталоге, но текущая подборка будет очищена."
+          ok="Сменить"
+          onNo={() => request(undefined)}
+          onYes={() => change(next)}
+        />
+      )}
+      <TemplateOptions
+        items={items}
+        spec={spec}
+        pick={(v) => (selected.length ? request(v) : change(v))}
+      />
       <section className="card at-panel">
         <div className="at-between">
           <h2>
-            {spec.subject}, ЕГЭ {spec.year}
+            {spec.subject} · {spec.exam}
+            {spec.year ? ' ' + spec.year : ''}
           </h2>
           <Tag>{spec.maxima.length} заданий</Tag>
         </div>
-        <p>Оригиналы из проверенного каталога ФИПИ. Ответы проверяет репетитор.</p>
+        <p>
+          Выберите номер и добавьте задание из каталога. Развёрнутые ответы проверяет репетитор.
+        </p>
         {materialUrl(spec.specs_url) && (
           <a className="link" href={spec.specs_url} target="_blank" rel="noreferrer">
             Спецификация экзамена
@@ -191,9 +273,12 @@ export function Exam() {
         {full && <small>Время по шаблону — {spec.minutes} мин.</small>}
         {selected.map((q) => (
           <div key={q.id} className="at-between">
-            <span>
-              № {q.position}, код {q.code}
-            </span>
+            <details className="at-picked">
+              <summary>
+                № {q.position} · {q.code}
+              </summary>
+              <ExamMaterial origin={q} content={q.content} />
+            </details>
             <Action variant="plain" aria-label={'Убрать № ' + q.position} onClick={() => pick(q)}>
               <X />
             </Action>

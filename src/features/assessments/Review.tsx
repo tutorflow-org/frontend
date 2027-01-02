@@ -239,6 +239,8 @@ export function Review({
   }
   if (!card || !attempt.submitted_at) return null
   const allowed = !student && !issue.cancelled_at
+  const gradeDetails = grade && (!student || grade.comment || grade.history.length > 1)
+  if (student && !gradeDetails && !attempt.comment) return null
   async function save() {
     const body: Models['AttemptGrade'] =
       action === 'grade'
@@ -255,11 +257,17 @@ export function Review({
   }
   return (
     <div className="at-stack">
-      {grade && (
+      {grade && gradeDetails && (
         <div className="at-note">
-          <strong>
-            {grade.points == null ? 'На ручной проверке' : grade.points + ' из ' + card.max_points}
-          </strong>
+          {student ? (
+            grade.comment && <strong>Комментарий репетитора</strong>
+          ) : (
+            <strong>
+              {grade.points == null
+                ? 'На ручной проверке'
+                : grade.points + ' из ' + card.max_points}
+            </strong>
+          )}
           {grade.comment && <p className="at-text">{grade.comment}</p>}
           {grade.history.length > 1 && (
             <details>
@@ -270,7 +278,7 @@ export function Review({
                     <DateTime value={item.at} />, {item.manual ? 'вручную' : 'автоматически'}
                   </small>
                   <span>
-                    {item.points ?? 'Без оценки'} {item.comment}
+                    {item.points?.toLocaleString('ru-RU') ?? 'Без оценки'} {item.comment}
                   </span>
                 </div>
               ))}

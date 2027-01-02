@@ -141,11 +141,29 @@ export function assessmentsApi(owner: { 'X-Expected-Account': string }) {
             }),
           )
     },
+    templates: (signal: AbortSignal) =>
+      value(http.GET('/api/exams/templates', { params: { header: owner }, signal })),
     template: (signal: AbortSignal) =>
       value(http.GET('/api/exams/ru-2027', { params: { header: owner }, signal })),
-    questions: (query: ExamFilter, signal: AbortSignal) =>
-      value(http.GET('/api/exams/ru-2027/questions', { params: { header: owner, query }, signal })),
-    assemble: (body: Models['Selection'], key: string) =>
-      value(http.POST('/api/exams/ru-2027/assemble', { params: { header: write(key) }, body })),
+    questions: (template: string, query: ExamFilter, signal: AbortSignal) =>
+      template === 'ru-2027'
+        ? value(
+            http.GET('/api/exams/ru-2027/questions', { params: { header: owner, query }, signal }),
+          )
+        : value(
+            http.GET('/api/exams/{template}/questions', {
+              params: { header: owner, path: { template }, query },
+              signal,
+            }),
+          ),
+    assemble: (template: string, body: Models['Selection'], key: string) =>
+      template === 'ru-2027'
+        ? value(http.POST('/api/exams/ru-2027/assemble', { params: { header: write(key) }, body }))
+        : value(
+            http.POST('/api/exams/{template}/assemble', {
+              params: { header: write(key), path: { template } },
+              body,
+            }),
+          ),
   }
 }

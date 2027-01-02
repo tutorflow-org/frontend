@@ -4,14 +4,18 @@ import { ArrowUpRight, BookOpen, Plus, Send } from 'lucide-react'
 import { useWorkspace } from '../../shared/workspace'
 import { Heading, Confirm } from '../../ui/primitives'
 import { Action, Segments, Tag } from '../../ui/fenloop/Controls'
+import { Folio, Pile, Scholar, MailPlus } from '../../ui/fenloop/Marks'
+import { StudentPicker } from '../../ui/fenloop/Picker'
 import { useBank, useTestCommand } from './hooks'
-import { pageSize, issueStatus, type Entry } from './model'
-import { Back, CardView, DateTime, Feedback, PageButtons, Waiting } from './Shared'
+import { pageSize, type Entry } from './model'
+import { Back, CardView, Feedback, PageButtons, Waiting } from './Shared'
 import { Editor } from './Editor'
 import { Assign } from './Assign'
 import { Corrections } from './Review'
 import { Exam } from './Exam'
+import { ExamPrint } from './ExamPrint'
 import { TestDesk } from './TestDesk'
+import { IssuedTests } from './StudentTests'
 import './assessments.css'
 
 function Catalog({ kind }: { kind: 'card' | 'test' }) {
@@ -33,13 +37,7 @@ function Catalog({ kind }: { kind: 'card' | 'test' }) {
   const card = kind === 'card'
   return (
     <section className="card at-panel">
-      <div className="at-between">
-        <h2>{card ? 'Мои карточки' : 'Мои тесты'}</h2>
-        <Action onClick={() => go({ create: kind })}>
-          <Plus />
-          {card ? 'Новая карточка' : 'Собрать тест'}
-        </Action>
-      </div>
+      <h2>{card ? 'Мои карточки' : 'Мои тесты'}</h2>
       <div className="at-filters">
         {(['search', 'subject', 'tag'] as const).map((field) => (
           <label key={field}>
@@ -66,7 +64,7 @@ function Catalog({ kind }: { kind: 'card' | 'test' }) {
                 ? 'По этим условиям ничего не найдено.'
                 : card
                   ? 'Сохраните отдельный вопрос, чтобы использовать его в нескольких тестах.'
-                  : 'Соберите тест из своих вопросов или откройте вкладку ЕГЭ для работы с оригиналами.'}
+                  : 'Соберите тест из своих вопросов или откройте вкладку «ЕГЭ и ОГЭ» для работы с оригиналами.'}
             </p>
           )}
           <div>
@@ -102,7 +100,6 @@ function Catalog({ kind }: { kind: 'card' | 'test' }) {
 
 function Issued() {
   const { tests, key, student, params, go } = useBank()
-  const { students, now } = useWorkspace()
   const [offset, setOffset] = useState(0)
   const batch = params.get('batch') || undefined
   const filter = params.get('student') || undefined
@@ -112,90 +109,42 @@ function Issued() {
     queryFn: ({ signal }) => tests.issues(student, query, signal),
     refetchInterval: 30000,
   })
+  const pages = items.data && (
+    <PageButtons offset={offset} total={items.data.length} set={setOffset} />
+  )
   return (
-    <section className="card at-panel">
-      <div className="at-between">
-        <h2>{student ? 'Мои тесты' : batch ? 'Последняя выдача' : 'Выданные тесты'}</h2>
-        {!student && (
-          <label>
-            Ученик
-            <select
-              value={filter ?? ''}
-              onChange={(e) => go({ tab: 'issues', student: e.target.value, lesson: undefined })}
-            >
-              <option value="">Все ученики</option>
-              {students.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-      </div>
-      {batch && (
-        <button
-          type="button"
-          className="link"
-          onClick={() => go({ tab: 'issues', student: undefined, lesson: undefined })}
-        >
-          Показать все выдачи
-        </button>
+    <>
+      {!student && batch && (
+        <div className="at-between">
+          <h2>Последняя выдача</h2>
+          <button
+            type="button"
+            className="link"
+            onClick={() => go({ tab: 'issues', student: undefined, lesson: undefined })}
+          >
+            Показать все выдачи
+          </button>
+        </div>
       )}
       {!items.data ? (
         <Waiting query={items} />
+      ) : items.data.length ? (
+        <IssuedTests items={items.data.slice(0, pageSize)} open={(issue) => go({ issue, batch })} />
       ) : (
-        <>
-          {!items.data.length && (
-            <p>
-              {offset
-                ? 'На этой странице больше нет тестов.'
-                : student
-                  ? 'Здесь появятся тесты от репетитора.'
+        <section className="card at-panel">
+          <p>
+            {offset
+              ? 'На этой странице больше нет тестов.'
+              : student
+                ? 'Здесь появятся тесты от репетитора.'
+                : filter
+                  ? 'Этому ученику ещё не выдавали тесты.'
                   : 'Пока нет выданных тестов.'}
-            </p>
-          )}
-          <div>
-            {items.data.slice(0, pageSize).map((item) => (
-              <button
-                type="button"
-                className="at-list-row"
-                data-ui="issued-test"
-                data-entity={item.id}
-                key={item.id}
-                onClick={() => go({ issue: item.id, batch })}
-              >
-                <Send aria-hidden size={21} />
-                <span>
-                  <strong>{item.title || 'Тест без названия'}</strong>
-                  {!student && (
-                    <span>
-                      {students.find((s) => s.id === item.student_id)?.name ?? 'Ученик из архива'}
-                    </span>
-                  )}
-                  <small>
-                    {item.due_at ? (
-                      <>
-                        До <DateTime value={item.due_at} />
-                      </>
-                    ) : (
-                      'Без срока'
-                    )}
-                    . Попытки {item.attempt_count} из {item.limit}
-                    {item.best != null ? ', лучший результат — ' + item.best : ''}
-                  </small>
-                </span>
-                <Tag tone={item.needs_review ? 'peach' : item.best != null ? 'mint' : 'neutral'}>
-                  {issueStatus(item, now)}
-                </Tag>
-                <ArrowUpRight size={19} aria-hidden />
-              </button>
-            ))}
-          </div>
-          <PageButtons offset={offset} total={items.data.length} set={setOffset} />
-        </>
+          </p>
+        </section>
       )}
-    </section>
+      {pages}
+    </>
   )
 }
 
@@ -252,6 +201,7 @@ function Preview({ entry }: { entry: Entry }) {
               Выдать тест
             </Action>
           )}
+          <ExamPrint entry={entry} />
           {card && entry.ready && (
             <Action onClick={() => go({ entry: entry.id, mode: 'include' })}>
               <Plus />
@@ -327,11 +277,81 @@ function Main() {
     )
   if (entry) return <EntryScreen id={entry} />
   if (create === 'test' || create === 'card') return <Editor kind={create} />
-  const tab = params.get('tab') || 'tests'
+  const section = params.get('tab')
+  const tab = section === 'cards' || section === 'exam' || section === 'issues' ? section : 'tests'
   const recipient = students.find((s) => s.id === params.get('student'))
   return (
     <>
-      <Heading title="Банк заданий" />
+      <header className="at-bank-head">
+        <Heading
+          title="Банк заданий"
+          action={
+            tab === 'issues' ? (
+              <div className="at-issued-head">
+                <StudentPicker
+                  value={params.get('student') ?? ''}
+                  options={students.map(({ id, name }) => ({ id, name }))}
+                  onChange={(student) => go({ tab: 'issues', student, lesson: undefined })}
+                />
+              </div>
+            ) : (
+              (tab === 'tests' || tab === 'cards') && (
+                <button
+                  type="button"
+                  className="btn dark"
+                  onClick={() => go({ create: tab === 'cards' ? 'card' : 'test' })}
+                >
+                  <Plus size={19} aria-hidden />
+                  {tab === 'cards' ? 'Новая карточка' : 'Собрать тест'}
+                </button>
+              )
+            )
+          }
+        />
+        <Segments
+          label="Раздел банка"
+          value={tab}
+          choose={(tab) => go({ tab })}
+          options={[
+            {
+              id: 'tests',
+              label: (
+                <>
+                  <Folio size={21} />
+                  Тесты
+                </>
+              ),
+            },
+            {
+              id: 'cards',
+              label: (
+                <>
+                  <Pile size={21} />
+                  Карточки
+                </>
+              ),
+            },
+            {
+              id: 'exam',
+              label: (
+                <>
+                  <Scholar size={21} />
+                  ЕГЭ и ОГЭ
+                </>
+              ),
+            },
+            {
+              id: 'issues',
+              label: (
+                <>
+                  <MailPlus size={21} />
+                  Выданные
+                </>
+              ),
+            },
+          ]}
+        />
+      </header>
       {recipient && tab !== 'issues' && (
         <div className="at-between at-note">
           <p>Получатель — {recipient.name}. Откройте готовый тест для выдачи.</p>
@@ -343,17 +363,6 @@ function Main() {
           </button>
         </div>
       )}
-      <Segments
-        label="Раздел банка"
-        value={tab}
-        choose={(tab) => go({ tab })}
-        options={[
-          { id: 'tests', label: 'Тесты' },
-          { id: 'cards', label: 'Карточки' },
-          { id: 'exam', label: 'ЕГЭ' },
-          { id: 'issues', label: 'Выданные' },
-        ]}
-      />
       {tab === 'issues' ? (
         <Issued />
       ) : tab === 'exam' ? (

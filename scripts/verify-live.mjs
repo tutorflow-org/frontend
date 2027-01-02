@@ -115,16 +115,20 @@ async function scenario(role) {
     if (path === '/api/me/reminders') return reply({ day: true, hour: true, assignment_day: true })
     if (path === '/api/finances/paid' || path === '/api/finances/outstanding')
       return reply({ count: 0, total: 0, items: [] })
-    if (path === '/api/exams/ru-2027')
-      return reply({
-        year: 2027,
-        subject: 'Русский язык',
-        revision: 'demo',
-        minutes: 200,
-        maxima: [1, 1],
-        groups: [],
-        specs_url: '',
-      })
+    if (path === '/api/exams/templates')
+      return reply([
+        {
+          exam: 'ЕГЭ',
+          written: [27],
+          year: 2027,
+          subject: 'Русский язык',
+          revision: 'ru-2027',
+          minutes: 200,
+          maxima: [1, 1],
+          groups: [],
+          specs_url: '',
+        },
+      ])
     if (path === '/api/support/tickets' && url.searchParams.get('staff') === 'true')
       return route.fulfill({ status: 403, json: { detail: 'Только для сотрудников' } })
     if (
@@ -241,14 +245,44 @@ async function scenario(role) {
     }
     await page.getByRole('button', { name: 'Настройки', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Фото профиля' })).toBeVisible()
+    const settings = page.getByRole('dialog', { name: 'Настройки' })
+    const section = (name) => settings.getByRole('button', { name, exact: true })
+    await expect(section('Сохранить')).toBeDisabled()
+    const field = settings.getByLabel('Имя', { exact: true })
+    await field.fill('Другое имя')
+    await section('Уведомления').click()
+    await page.getByRole('button', { name: 'Остаться' }).click()
+    await expect(field).toHaveValue('Другое имя')
+    await field.fill(name)
+    await section('Часовой пояс').click()
+    await page
+      .getByRole('combobox', { name: 'Поиск города или часового пояса' })
+      .fill('Екатеринбург')
+    await page.keyboard.press('Enter')
+    await expect(section('Часовой пояс')).toHaveText('Екатеринбург')
+    await section('Уведомления').click()
+    await page.getByRole('button', { name: 'Перейти без сохранения' }).click()
     await expect(page.getByRole('heading', { name: 'Напоминания' })).toBeVisible()
     await expect(page.getByLabel('За сутки до занятия')).toBeChecked()
     await expect(page.getByLabel('За сутки до сдачи работы')).toHaveCount(tutor ? 0 : 1)
+    await section('Безопасность').click()
+    await section('Изменить пароль').click()
+    await expect(settings.getByLabel('Новый пароль', { exact: true })).toBeVisible()
+    await section('Отменить').click()
+    await section('История связей').click()
+    await expect(settings).toContainText('Закрытых связей пока нет')
+    await section('Основные').click()
+    await expect(field).toHaveValue(name)
+    await expect(section('Часовой пояс')).toHaveText('Москва')
     await page.keyboard.press('Escape')
     if (tutor) {
       await page.getByRole('link', { name: 'Ученики', exact: true }).click()
       await page.locator('[data-ui=student-row]').click()
-      await expect(page.locator('[data-ui=student-summary]')).toContainText('9')
+      await expect(page.locator('[data-ui=student-summary]')).toContainText('Выдано 7')
+      await page.getByRole('button', { name: 'Работы за 30 дней' }).click()
+      await expect(
+        page.locator('[data-ui=student-summary] [data-ui=progress-counts]'),
+      ).toContainText('9')
       await page.getByRole('link', { name: 'Прогресс и отчёты' }).click()
       await expect(page.locator('[data-ui=reports]')).toBeVisible()
       await expect(page).toHaveURL(start + 'progress?student=' + card)

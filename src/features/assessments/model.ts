@@ -7,6 +7,28 @@ export type Attempt = Models['AttemptView']
 export type ExamItem = Models['ExamItem']
 export type Answer = Models['AnswerInput']
 export const pageSize = 12
+const plural = new Intl.PluralRules('ru')
+export function quantity(n: number, one: string, few: string, many: string) {
+  const form = plural.select(n)
+  const word = form === 'one' ? one : form === 'few' || form === 'other' ? few : many
+  return n.toLocaleString('ru-RU') + ' ' + word
+}
+export const pointsLabel = (n: number) => quantity(n, 'балл', 'балла', 'баллов')
+
+export function questionState(
+  attempt: Pick<Attempt, 'answers' | 'submitted_at' | 'grades'> | undefined,
+  position: number,
+  maximum: number,
+) {
+  const answered = !!attempt?.answers[position]
+  if (!attempt?.submitted_at) return answered ? 'saved' : 'empty'
+  const points = attempt.grades[position]?.points
+  if (points == null) return 'pending'
+  if (!answered && points === 0) return 'skipped'
+  if (points === maximum) return 'full'
+  return points > 0 ? 'partial' : 'zero'
+}
+
 export const kinds: Record<Card['kind'], string> = {
   short: 'Краткий ответ',
   single: 'Один вариант',
@@ -81,14 +103,45 @@ export function canRecheck(card: Models['PublicCard']): card is Card {
     card.kind !== 'file'
   )
 }
-export function answerValid(kind: Card['kind'], answer: Answer) {
+export function answerValid(
+  kind: Card['kind'],
+  answer: Answer,
+  origin?: Models['PublicCard']['origin'],
+) {
   const count = answer.selected?.length ?? 0
   const files = answer.files?.length ?? 0
   const text = answer.text ?? ''
   if (kind === 'single' || kind === 'multiple')
     return count > 0 && (kind === 'multiple' || count === 1) && !files && !text
-  if (kind === 'short') return !!text.trim() && text.length <= 500 && !count && !files
-  return !count && files <= 5 && (kind === 'file' ? files > 0 && !text : files > 0 || !!text.trim())
+  if (kind === 'short') {
+    const value = text.trim()
+    if (!value || text.length > 500 || count || files) return false
+    const mode = origin?.mode
+    if (mode === 'number') return /^[+−-]?(?:[0-9]+(?:[.,][0-9]+)?|[.,][0-9]+)$/.test(value)
+    if (mode === 'digits' || mode === 'seq') return /^[0-9]+$/.test(value)
+    if (mode === 'single' || mode === 'multi' || mode === 'pairs') {
+      if (
+        !/^[1-9]+$/.test(value) ||
+        [...value].some((n) => Number(n) > (origin?.list?.length ?? 0))
+      )
+        return false
+      return mode === 'pairs'
+        ? value.length === origin?.pairs?.length
+        : new Set(value).size === value.length && (mode !== 'single' || value.length === 1)
+    }
+    return true
+  }
+  if (
+    answer.paths?.length &&
+    (origin?.template !== 'oge-math' || origin.position !== 22 || kind !== 'free')
+  )
+    return false
+  if (origin?.themes?.length && (answer.theme == null || !origin.themes[answer.theme])) return false
+  return (
+    !count &&
+    files <= 5 &&
+    (kind === 'file' ? files > 0 && !text : files > 0 || !!text.trim() || !!answer.paths?.length)
+  )
 }
 
 export function timeLeft(until: string, now: number) {
@@ -106,6 +159,16 @@ export function issueStatus(issue: Models['IssueSummary'], now: number) {
   if (issue.best != null) return 'Проверен'
   if (issue.due_at && Date.parse(issue.due_at) <= now) return 'Срок истёк'
   return 'Выдан'
+}
+
+export const studentStates = {
+  Выдан: { state: 'assigned', action: 'Начать' },
+  'В работе': { state: 'started', action: 'Продолжить' },
+  'На проверке': { state: 'submitted', action: 'Мои ответы' },
+  Проверен: { state: 'graded', action: 'Результат' },
+  'Срок истёк': { state: 'overdue', action: 'Подробнее' },
+  Отменён: { state: 'cancelled', action: 'Подробнее' },
+  'В архиве': { state: 'archived', action: 'Подробнее' },
 }
 export function statusOf(attempt: Attempt) {
   if (attempt.stopped_at) return 'Остановлена'

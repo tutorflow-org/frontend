@@ -150,9 +150,37 @@ form.at-grid {
   color: var(--on-action);
   background: var(--action);
 }
-.at-numbers button:not([aria-pressed='true']):has(svg) {
+.at-numbers button[data-answer-state] {
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: 12px;
+  gap: 6px;
+}
+.at-numbers button[data-answer-state='full'] {
   background: var(--fl-mint, var(--positive-soft));
   color: var(--fl-green, var(--positive));
+}
+.at-numbers button[data-answer-state='pending'] {
+  background: var(--fl-peach);
+  color: var(--fl-amber);
+}
+.at-numbers button[data-answer-state='zero'] {
+  background: var(--fl-rose);
+  color: var(--fl-red);
+}
+.at-numbers button[data-answer-state='partial'] {
+  background: var(--fl-lilac);
+  color: var(--fl-purple);
+}
+.at-numbers button:is([data-answer-state='saved'], [data-answer-state='skipped']) {
+  background: var(--soft);
+  color: var(--secondary);
+}
+.at-numbers button[data-answer-state]:hover {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.at-numbers button[data-answer-state][aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--ink);
 }
 .at-work .at-list-row {
   display: flex;
@@ -323,5 +351,110 @@ form.at-grid {
   }
   .at-list-row .fl-tag {
     justify-self: start;
+  }
+}
+
+.at-bank-head {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  container-type: inline-size;
+}
+.at-bank-head .page-heading {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.at-bank-head .page-heading .btn {
+  white-space: nowrap;
+}
+.at-work .at-bank-head .fl-segments {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-self: stretch;
+  width: 100%;
+  gap: clamp(16px, 3cqw, 38px);
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+  padding: 0;
+  background: transparent;
+}
+.at-bank-head .fl-segments button {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 50px;
+  border: 0;
+  padding: 8px 1px 14px;
+  border-radius: 0;
+  font-size: 17px;
+  font-weight: 550;
+  color: var(--secondary);
+  background: none;
+  box-shadow: none;
+}
+.at-bank-head .fl-segments button:is([aria-pressed='true'], :hover) {
+  color: var(--fl-strong);
+  background: none;
+  box-shadow: none;
+}
+.at-bank-head .fl-segments button[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--fl-strong);
+}
+.at-bank-head .fl-segments button:focus-visible {
+  outline-offset: -1px;
+  border-radius: 8px;
+}
+.at-issued-head {
+  width: min(100%, 300px);
+}
+.at-issued-head .fl-picker > label {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.at-issued-head .fl-choice input {
+  padding-inline: 41px;
+}
+.at-issued-head .fl-choice input:focus {
+  outline: 2px solid transparent;
+  border-color: var(--focus);
+  box-shadow: inset 0 0 0 1px var(--focus);
+}
+@container (width < 610px) {
+  .at-issued-head {
+    width: 100%;
+  }
+}
+@container (width < 490px) {
+  .at-work .at-bank-head .fl-segments {
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .at-work .at-bank-head .fl-segments button {
+    flex: none;
+    flex-direction: column;
+    font-size: 15px;
+    gap: 5px;
+    padding: 6px 0 12px;
+  }
+}
+@container (width < 285px) {
+  .at-work .at-bank-head .fl-segments {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .at-work .at-bank-head .fl-segments button {
+    flex-direction: row;
   }
 }

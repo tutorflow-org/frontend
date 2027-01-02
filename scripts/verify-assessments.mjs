@@ -51,6 +51,8 @@ const sample = {
 }
 const template = {
   revision: 'ru-2027',
+  exam: 'ЕГЭ',
+  written: [27],
   year: 2027,
   subject: 'Русский язык',
   minutes: 210,
@@ -127,6 +129,7 @@ async function open(role, width, path) {
       return reply([current, { ...current, id: uuid(), assignment_connection_id: uuid() }])
     }
     if (p === '/api/notifications') return reply({ unread: 0, items: [] })
+    if (p === '/api/exams/templates') return reply([template])
     if (p === '/api/exams/ru-2027') return reply(template)
     if (p === '/api/exams/ru-2027/questions')
       return reply(
@@ -400,7 +403,7 @@ try {
   await expect(owner.locator('input[name=due-time]')).toHaveCount(0)
   await button(owner, 'Выдать тест').click()
   await expect(owner.locator('[data-ui=issued-test]')).toContainText('Сложение')
-  await button(owner, 'ЕГЭ').click()
+  await button(owner, 'ЕГЭ и ОГЭ').click()
   await expect(owner.locator('[data-ui=assessments]')).toContainText('пока нет проверенных заданий')
   await noOverflow(owner)
   await button(owner, '2').click()

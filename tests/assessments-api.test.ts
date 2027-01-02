@@ -9,7 +9,7 @@ vi.mock('../src/api/transport', () => ({
     { get: (_, verb: string) => (path: string, options: unknown) => request(verb, path, options) },
   ),
 }))
-it('отправляет 25 операций банка и тестов с аккаунтом и ключами только для изменений', async () => {
+it('отправляет 28 операций банка и тестов с аккаунтом и ключами только для изменений', async () => {
   const api = assessmentsApi({ 'X-Expected-Account': 'account' })
   const signal = new AbortController().signal
   const key = 'command'
@@ -54,12 +54,15 @@ it('отправляет 25 операций банка и тестов с ак�
     api.grade('i', 'a', { revision: 2, points: 1, position: 1 }, key),
     api.file(true, 'i', 'file', signal),
     api.file(false, 'i', 'file', signal),
+    api.templates(signal),
     api.template(signal),
-    api.questions({ position: 1 }, signal),
-    api.assemble({ questions: ['q'], full: false }, key),
+    api.questions('math-profile', { position: 1 }, signal),
+    api.assemble('math-profile', { questions: ['m'], full: false }, key),
+    api.questions('ru-2027', { position: 1 }, signal),
+    api.assemble('ru-2027', { questions: ['q'], full: false }, key),
   ])
   const calls = request.mock.calls
-  expect(new Set(calls.map(([verb, path]) => verb + ' ' + path)).size).toBe(25)
+  expect(new Set(calls.map(([verb, path]) => verb + ' ' + path)).size).toBe(28)
   for (const [verb, path, opts] of calls) {
     expect(opts.params.header['X-Expected-Account']).toBe('account')
     if (verb === 'GET' || path.endsWith('/preview')) {
