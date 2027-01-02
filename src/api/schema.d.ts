@@ -1729,6 +1729,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/exams/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Exam Templates */
+        get: operations["listExamTemplates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exams/{template}/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Template Questions */
+        get: operations["listTemplateQuestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exams/{template}/assemble": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Assemble Template */
+        post: operations["assembleTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1771,6 +1822,10 @@ export interface components {
         };
         /** AnswerInput */
         AnswerInput: {
+            /** Paths */
+            paths?: components["schemas"]["Stroke"][];
+            /** Theme */
+            theme?: number | null;
             /** Text */
             text?: string | null;
             /** Selected */
@@ -2198,6 +2253,7 @@ export interface components {
             /** Messages */
             messages: components["schemas"]["MessageView"][];
         };
+        Coordinate: number;
         /** Correction */
         Correction: {
             /**
@@ -2275,6 +2331,20 @@ export interface components {
         };
         /** ExamItem */
         ExamItem: {
+            /** Print Allowed */
+            print_allowed?: boolean | null;
+            /** Template */
+            template?: string | null;
+            /** Mode */
+            mode?: ("free" | "number" | "word" | "seq" | "digits" | "pairs" | "single" | "multi") | null;
+            /** Themes */
+            themes?: string[];
+            /** Pairs */
+            pairs?: string[];
+            /** List */
+            list?: string[];
+            /** Media */
+            media?: components["schemas"]["ExamMedia"][];
             /**
              * Id
              * Format: uuid
@@ -2297,6 +2367,16 @@ export interface components {
              * Format: date
              */
             checked_on: string;
+        };
+        /** ExamMedia */
+        ExamMedia: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "image" | "formula" | "audio" | "table";
+            /** Value */
+            value: string;
         };
         /** ExternalRef */
         ExternalRef: {
@@ -2642,6 +2722,8 @@ export interface components {
             is_exception: boolean;
             /** Student Archived */
             student_archived: boolean;
+            /** Assignment Connection Id */
+            assignment_connection_id?: string | null;
             /** Version */
             version: string;
         };
@@ -2826,6 +2908,20 @@ export interface components {
         };
         /** Original */
         Original: {
+            /** Print Allowed */
+            print_allowed?: boolean | null;
+            /** Template */
+            template?: string | null;
+            /** Mode */
+            mode?: ("free" | "number" | "word" | "seq" | "digits" | "pairs" | "single" | "multi") | null;
+            /** Themes */
+            themes?: string[];
+            /** Pairs */
+            pairs?: string[];
+            /** List */
+            list?: string[];
+            /** Media */
+            media?: components["schemas"]["ExamMedia"][];
             /** Checked On */
             checked_on?: string | null;
             /** Position */
@@ -2880,6 +2976,7 @@ export interface components {
             /** Version */
             version: string | null;
         };
+        Point: components["schemas"]["Coordinate"][];
         Points: number;
         Position: number;
         /** ProfileView */
@@ -3306,6 +3403,7 @@ export interface components {
              */
             current_password: string;
         };
+        Stroke: components["schemas"]["Point"][];
         /** StudentCalendarView */
         StudentCalendarView: {
             /** Tutors */
@@ -3709,9 +3807,15 @@ export interface components {
             groups: number[][];
             /** Specs Url */
             specs_url: string;
+            /** Exam */
+            exam: string;
+            /** Written */
+            written: number[];
         };
         /** TestAnswer */
         TestAnswer: {
+            /** Revision */
+            revision: number;
             answer: components["schemas"]["AnswerInput"] | null;
         };
         /** TestAssignment */
@@ -3835,6 +3939,11 @@ export interface components {
         };
         /** TutorView */
         TutorView: {
+            /**
+             * Connection Id
+             * Format: uuid
+             */
+            connection_id: string;
             /**
              * Id
              * Format: uuid
@@ -10143,6 +10252,7 @@ export interface operations {
                 start?: string | null;
                 end?: string | null;
                 student_id?: string | null;
+                scope?: "all" | "overview" | "attention" | "assignable";
                 offset?: number;
                 limit?: number;
             };
@@ -23847,6 +23957,7 @@ export interface operations {
             query?: {
                 student_id?: string | null;
                 batch_id?: string | null;
+                attention_only?: boolean;
                 offset?: number;
                 limit?: number;
             };
@@ -24073,6 +24184,7 @@ export interface operations {
             query?: {
                 offset?: number;
                 limit?: number;
+                attention_only?: boolean;
             };
             header: {
                 "X-Expected-Account": string;
@@ -29260,6 +29372,683 @@ export interface operations {
                 "X-User-Activity"?: boolean;
             };
             path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Selection"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reference"];
+                };
+            };
+            /** @description Требуется вход */
+            401: {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Type */
+                        type: string;
+                        /** Title */
+                        title: string;
+                        /** Status */
+                        status: number;
+                        /** Code */
+                        code: string;
+                        /** Detail */
+                        detail: string;
+                        /** Request Id */
+                        request_id: string;
+                        /** Retry After */
+                        retry_after?: number | null;
+                        /** Fields */
+                        fields?: {
+                            [key: string]: string;
+                        } | null;
+                        /** Conflicts */
+                        conflicts?: {
+                            [key: string]: string;
+                        }[] | null;
+                    };
+                };
+            };
+            /** @description Источник запроса отклонён */
+            403: {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Type */
+                        type: string;
+                        /** Title */
+                        title: string;
+                        /** Status */
+                        status: number;
+                        /** Code */
+                        code: string;
+                        /** Detail */
+                        detail: string;
+                        /** Request Id */
+                        request_id: string;
+                        /** Retry After */
+                        retry_after?: number | null;
+                        /** Fields */
+                        fields?: {
+                            [key: string]: string;
+                        } | null;
+                        /** Conflicts */
+                        conflicts?: {
+                            [key: string]: string;
+                        }[] | null;
+                    };
+                };
+            };
+            /** @description Запись не найдена */
+            404: {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Type */
+                        type: string;
+                        /** Title */
+                        title: string;
+                        /** Status */
+                        status: number;
+                        /** Code */
+                        code: string;
+                        /** Detail */
+                        detail: string;
+                        /** Request Id */
+                        request_id: string;
+                        /** Retry After */
+                        retry_after?: number | null;
+                        /** Fields */
+                        fields?: {
+                            [key: string]: string;
+                        } | null;
+                        /** Conflicts */
+                        conflicts?: {
+                            [key: string]: string;
+                        }[] | null;
+                    };
+                };
+            };
+            /** @description Состояние изменилось */
+            409: {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Type */
+                        type: string;
+                        /** Title */
+                        title: string;
+                        /** Status */
+                        status: number;
+                        /** Code */
+                        code: string;
+                        /** Detail */
+                        detail: string;
+                        /** Request Id */
+                        request_id: string;
+                        /** Retry After */
+                        retry_after?: number | null;
+                        /** Fields */
+                        fields?: {
+                            [key: string]: string;
+                        } | null;
+                        /** Conflicts */
+                        conflicts?: {
+                            [key: string]: string;
+                        }[] | null;
+                    };
+                };
+            };
+            /** @description Ошибка ввода */
+            422: {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Type */
+                        type: string;
+                        /** Title */
+                        title: string;
+                        /** Status */
+                        status: number;
+                        /** Code */
+                        code: string;
+                        /** Detail */
+                        detail: string;
+                        /** Request Id */
+                        request_id: string;
+                        /** Retry After */
+                        retry_after?: number | null;
+                        /** Fields */
+                        fields?: {
+                            [key: string]: string;
+                        } | null;
+                        /** Conflicts */
+                        conflicts?: {
+                            [key: string]: string;
+                        }[] | null;
+                    };
+                };
+            };
+            /** @description Ошибка сервиса */
+            500: {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Type */
+                        type: string;
+                        /** Title */
+                        title: string;
+                        /** Status */
+                        status: number;
+                        /** Code */
+                        code: string;
+                        /** Detail */
+                        detail: string;
+                        /** Request Id */
+                        request_id: string;
+                        /** Retry After */
+                        retry_after?: number | null;
+                        /** Fields */
+                        fields?: {
+                            [key: string]: string;
+                        } | null;
+                        /** Conflicts */
+                        conflicts?: {
+                            [key: string]: string;
+                        }[] | null;
+                    };
+                };
+            };
+        };
+    };
+    listExamTemplates: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Expected-Account": string;
+                "X-User-Activity"?: boolean;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateView"][];
+                };
+            };
+            /** @description Требуется вход */
+            401: {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Type */
+                        type: string;
+                        /** Title */
+                        title: string;
+                        /** Status */
+                        status: number;
+                        /** Code */
+                        code: string;
+                        /** Detail */
+                        detail: string;
+                        /** Request Id */
+                        request_id: string;
+                        /** Retry After */
+                        retry_after?: number | null;
+                        /** Fields */
+                        fields?: {
+                            [key: string]: string;
+                        } | null;
+                        /** Conflicts */
+                        conflicts?: {
+                            [key: string]: string;
+                        }[] | null;
+                    };
+                };
+            };
+            /** @description Источник запроса отклонён */
+            403: {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Type */
+                        type: string;
+                        /** Title */
+                        title: string;
+                        /** Status */
+                        status: number;
+                        /** Code */
+                        code: string;
+                        /** Detail */
+                        detail: string;
+                        /** Request Id */
+                        request_id: string;
+                        /** Retry After */
+                        retry_after?: number | null;
+                        /** Fields */
+                        fields?: {
+                            [key: string]: string;
+                        } | null;
+                        /** Conflicts */
+                        conflicts?: {
+                            [key: string]: string;
+                        }[] | null;
+                    };
+                };
+            };
+            /** @description Запись не найдена */
+            404: {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Type */
+                        type: string;
+                        /** Title */
+                        title: string;
+                        /** Status */
+                        status: number;
+                        /** Code */
+                        code: string;
+                        /** Detail */
+                        detail: string;
+                        /** Request Id */
+                        request_id: string;
+                        /** Retry After */
+                        retry_after?: number | null;
+                        /** Fields */
+                        fields?: {
+                            [key: string]: string;
+                        } | null;
+                        /** Conflicts */
+                        conflicts?: {
+                            [key: string]: string;
+                        }[] | null;
+                    };
+                };
+            };
+            /** @description Состояние изменилось */
+            409: {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Type */
+                        type: string;
+                        /** Title */
+                        title: string;
+                        /** Status */
+                        status: number;
+                        /** Code */
+                        code: string;
+                        /** Detail */
+                        detail: string;
+                        /** Request Id */
+                        request_id: string;
+                        /** Retry After */
+                        retry_after?: number | null;
+                        /** Fields */
+                        fields?: {
+                            [key: string]: string;
+                        } | null;
+                        /** Conflicts */
+                        conflicts?: {
+                            [key: string]: string;
+                        }[] | null;
+                    };
+                };
+            };
+            /** @description Ошибка ввода */
+            422: {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Type */
+                        type: string;
+                        /** Title */
+                        title: string;
+                        /** Status */
+                        status: number;
+                        /** Code */
+                        code: string;
+                        /** Detail */
+                        detail: string;
+                        /** Request Id */
+                        request_id: string;
+                        /** Retry After */
+                        retry_after?: number | null;
+                        /** Fields */
+                        fields?: {
+                            [key: string]: string;
+                        } | null;
+                        /** Conflicts */
+                        conflicts?: {
+                            [key: string]: string;
+                        }[] | null;
+                    };
+                };
+            };
+            /** @description Ошибка сервиса */
+            500: {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Type */
+                        type: string;
+                        /** Title */
+                        title: string;
+                        /** Status */
+                        status: number;
+                        /** Code */
+                        code: string;
+                        /** Detail */
+                        detail: string;
+                        /** Request Id */
+                        request_id: string;
+                        /** Retry After */
+                        retry_after?: number | null;
+                        /** Fields */
+                        fields?: {
+                            [key: string]: string;
+                        } | null;
+                        /** Conflicts */
+                        conflicts?: {
+                            [key: string]: string;
+                        }[] | null;
+                    };
+                };
+            };
+        };
+    };
+    listTemplateQuestions: {
+        parameters: {
+            query?: {
+                position?: number | null;
+                offset?: number;
+                limit?: number;
+            };
+            header: {
+                "X-Expected-Account": string;
+                "X-User-Activity"?: boolean;
+            };
+            path: {
+                template: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamItem"][];
+                };
+            };
+            /** @description Требуется вход */
+            401: {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Type */
+                        type: string;
+                        /** Title */
+                        title: string;
+                        /** Status */
+                        status: number;
+                        /** Code */
+                        code: string;
+                        /** Detail */
+                        detail: string;
+                        /** Request Id */
+                        request_id: string;
+                        /** Retry After */
+                        retry_after?: number | null;
+                        /** Fields */
+                        fields?: {
+                            [key: string]: string;
+                        } | null;
+                        /** Conflicts */
+                        conflicts?: {
+                            [key: string]: string;
+                        }[] | null;
+                    };
+                };
+            };
+            /** @description Источник запроса отклонён */
+            403: {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Type */
+                        type: string;
+                        /** Title */
+                        title: string;
+                        /** Status */
+                        status: number;
+                        /** Code */
+                        code: string;
+                        /** Detail */
+                        detail: string;
+                        /** Request Id */
+                        request_id: string;
+                        /** Retry After */
+                        retry_after?: number | null;
+                        /** Fields */
+                        fields?: {
+                            [key: string]: string;
+                        } | null;
+                        /** Conflicts */
+                        conflicts?: {
+                            [key: string]: string;
+                        }[] | null;
+                    };
+                };
+            };
+            /** @description Запись не найдена */
+            404: {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Type */
+                        type: string;
+                        /** Title */
+                        title: string;
+                        /** Status */
+                        status: number;
+                        /** Code */
+                        code: string;
+                        /** Detail */
+                        detail: string;
+                        /** Request Id */
+                        request_id: string;
+                        /** Retry After */
+                        retry_after?: number | null;
+                        /** Fields */
+                        fields?: {
+                            [key: string]: string;
+                        } | null;
+                        /** Conflicts */
+                        conflicts?: {
+                            [key: string]: string;
+                        }[] | null;
+                    };
+                };
+            };
+            /** @description Состояние изменилось */
+            409: {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Type */
+                        type: string;
+                        /** Title */
+                        title: string;
+                        /** Status */
+                        status: number;
+                        /** Code */
+                        code: string;
+                        /** Detail */
+                        detail: string;
+                        /** Request Id */
+                        request_id: string;
+                        /** Retry After */
+                        retry_after?: number | null;
+                        /** Fields */
+                        fields?: {
+                            [key: string]: string;
+                        } | null;
+                        /** Conflicts */
+                        conflicts?: {
+                            [key: string]: string;
+                        }[] | null;
+                    };
+                };
+            };
+            /** @description Ошибка ввода */
+            422: {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Type */
+                        type: string;
+                        /** Title */
+                        title: string;
+                        /** Status */
+                        status: number;
+                        /** Code */
+                        code: string;
+                        /** Detail */
+                        detail: string;
+                        /** Request Id */
+                        request_id: string;
+                        /** Retry After */
+                        retry_after?: number | null;
+                        /** Fields */
+                        fields?: {
+                            [key: string]: string;
+                        } | null;
+                        /** Conflicts */
+                        conflicts?: {
+                            [key: string]: string;
+                        }[] | null;
+                    };
+                };
+            };
+            /** @description Ошибка сервиса */
+            500: {
+                headers: {
+                    "X-Request-ID"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Type */
+                        type: string;
+                        /** Title */
+                        title: string;
+                        /** Status */
+                        status: number;
+                        /** Code */
+                        code: string;
+                        /** Detail */
+                        detail: string;
+                        /** Request Id */
+                        request_id: string;
+                        /** Retry After */
+                        retry_after?: number | null;
+                        /** Fields */
+                        fields?: {
+                            [key: string]: string;
+                        } | null;
+                        /** Conflicts */
+                        conflicts?: {
+                            [key: string]: string;
+                        }[] | null;
+                    };
+                };
+            };
+        };
+    };
+    assembleTemplate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Новый UUIDv4 для каждого сохранения. Повторите тот же ключ при потере ответа. */
+                "Idempotency-Key": string;
+                "X-Expected-Account": string;
+                "X-User-Activity"?: boolean;
+            };
+            path: {
+                template: string;
+            };
             cookie?: never;
         };
         requestBody: {

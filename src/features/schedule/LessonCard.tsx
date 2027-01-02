@@ -1,9 +1,14 @@
+import { Link } from 'react-router'
+import { useLive } from '../../learning/context'
+import { lessonTopic } from '../../shared/calendar'
 import { useState } from 'react'
-import { Check, PenLine, Repeat2, CalendarClock, CircleCheck, Ellipsis, Trash2 } from 'lucide-react'
+import { ArrowUpRight, Check, PenLine, Repeat2, Ellipsis, Trash2 } from 'lucide-react'
 import * as Menu from '@radix-ui/react-dropdown-menu'
 import { useQuery } from '@tanstack/react-query'
 import { Failure, type Lesson, type PaymentAction } from '../../api/client'
 import { Avatar, Confirm, Notice, Sheet } from '../../ui/primitives'
+import { Tag } from '../../ui/fenloop/Controls'
+import { Almanac, Purse } from '../../ui/fenloop/Marks'
 import { cap, lessonTime, cost, dateOf, lessonState, minutes, pretty } from '../../shared/time'
 import { useSave } from '../../shared/useCommand'
 import { useWorkspace } from '../../shared/workspace'
@@ -15,6 +20,7 @@ import { ConflictNotice, confirmSlots } from './ConflictNotice'
 import { useLessonUndo } from './LessonUndo'
 import { dayNames, shortDate } from './weekly'
 import '../../styles/lessonActions.css'
+import './lessonCard.css'
 
 type Editor = 'one' | 'following' | 'delete' | 'finish'
 
@@ -54,6 +60,7 @@ export function LessonPanel({ id, overlay }: { id: string | null; overlay: boole
   )
 }
 function LessonCard({ row, edit }: { row: Lesson; edit: (editor: Editor) => void }) {
+  const live = useLive()
   const { api, zone, now, today, close, notify } = useWorkspace()
   const undo = useLessonUndo()
   const [confirm, ask] = useState<'cancel' | 'clear-payment'>()
@@ -61,11 +68,20 @@ function LessonCard({ row, edit }: { row: Lesson; edit: (editor: Editor) => void
   const payDate = payment?.date ?? ''
   const cmd = useSave()
   const planned = row.status === 'planned'
+  const date = dateOf(row.starts_at, zone)
+  const topic = lessonTopic(row)
+  const state = lessonState(row, now)
   const canEditSeries =
     !!row.series_id && !row.student_archived && planned && Date.parse(row.starts_at) >= now
   const quickUndo = undo.lessonId === row.id && row.status === 'cancelled'
   const busy = cmd.pending || undo.pending
   const conflicts = cmd.error?.conflicts ?? []
+  const paymentChanged =
+    !!payment &&
+    (payment.initial.payment_version !== row.payment_version ||
+      payment.initial.price !== row.price ||
+      payment.initial.paid_on !== row.paid_on)
+  const paymentBlocked = paymentChanged || cmd.error?.code === 'payment_changed'
   function restore() {
     if (row.status !== 'completed' && row.status !== 'cancelled') return
     void cmd.run(
@@ -81,14 +97,18 @@ function LessonCard({ row, edit }: { row: Lesson; edit: (editor: Editor) => void
     )
   }
   function act(action: PaymentAction) {
+    ask(undefined)
+    if (paymentBlocked && (action === 'payment' || action === 'clear-payment')) return
     const messages = {
       complete: 'Занятие проведено',
       cancel: 'Занятие отменено',
       'mark-paid': 'Оплата отмечена',
       'clear-payment': 'Отметка оплаты снята',
-      payment: 'Дата оплаты изменена',
+      payment:
+        action === 'payment' && payment?.initial.paid_on?.slice(0, 7) !== payDate.slice(0, 7)
+          ? 'Оплата учтена за ' + pretty(payDate, { month: 'long', year: 'numeric' })
+          : 'Дата оплаты изменена',
     }
-    ask(undefined)
     void cmd.run(api.act(payment?.initial ?? row, action, zone, payDate), (result) => {
       if (action === 'cancel' && 'version' in result && typeof result.version === 'string') {
         undo.offer({ id: result.id, version: result.version })
@@ -106,66 +126,87 @@ function LessonCard({ row, edit }: { row: Lesson; edit: (editor: Editor) => void
       close={close}
       dirty={!!payment && payDate !== payment.initial.paid_on}
     >
-      <div className="sheet-body">
-        <div className="identity">
-          <Avatar name={row.student_name} />
+      <div className="sheet-body lc-body">
+        <div className="identity lc-student">
+          <Avatar personId={row.student_id} name={row.student_name} />
           <div>
             <h2>{row.student_name}</h2>
-            <small>{lessonState(row, now)}</small>
+            {row.student_archived && <small>Ученик в архиве</small>}
           </div>
+          <Tag
+            tone={
+              row.status === 'completed'
+                ? 'mint'
+                : !planned
+                  ? 'neutral'
+                  : Date.parse(row.ends_at) <= now
+                    ? 'peach'
+                    : 'blue'
+            }
+          >
+            {state}
+          </Tag>
         </div>
-        <div className="date-box">
-          <CalendarClock size={23} />
-          <div>
+        {topic && <p className="lesson-topic">{topic}</p>}
+        <div className="lc-details">
+          <div className="lc-when">
+            <Almanac size={23} />
+            <div>
+              <time dateTime={row.starts_at}>
+                <strong>
+                  {cap(pretty(date, { weekday: 'short' }))}, {pretty(date)} {date.slice(0, 4)}
+                </strong>
+              </time>
+              <span>
+                {lessonTime(row, zone)}, {minutes(row)} мин
+              </span>
+            </div>
+          </div>
+          <div className="lc-price">
             <strong>
-              {cap(
-                pretty(dateOf(row.starts_at, zone), {
-                  weekday: 'long',
-                  day: 'numeric',
-                  month: 'long',
-                  year: 'numeric',
-                }),
-              )}
+              <span className="sr-only">Стоимость </span>
+              {cost(row.price)}
             </strong>
-            <small>
-              {lessonTime(row, zone)} · {minutes(row)} мин
-            </small>
+            {row.price > 0 &&
+              (row.paid_on ? (
+                <button
+                  className="link lc-paid"
+                  disabled={busy || !!payment}
+                  title="Изменить дату или снять оплату"
+                  onClick={() => {
+                    cmd.clear()
+                    changePayment({ initial: row, date: row.paid_on! })
+                  }}
+                >
+                  Оплачено {shortDate(row.paid_on)} <PenLine size={14} />
+                </button>
+              ) : (
+                <span>Не оплачено</span>
+              ))}
           </div>
-        </div>
-        {row.series_id && (
-          <span className="meta">
-            <Repeat2 size={16} />
-            Еженедельно · {dayNames(row.series_days ?? [])}
-            {row.series_until ? ' до ' + shortDate(row.series_until) : ' · без даты окончания'}
-            {row.series_timezone && row.series_timezone !== zone && ' · ' + row.series_timezone}
-          </span>
-        )}
-        {row.student_archived && <p className="meta">Ученик в архиве</p>}
-        <dl className="facts">
-          <dt>Стоимость</dt>
-          <dd>{cost(row.price)}</dd>
-          {row.price > 0 && (
-            <>
-              <dt>Оплата</dt>
-              <dd>
-                {row.paid_on ? (
-                  <button
-                    className="link"
-                    disabled={busy || !!payment}
-                    onClick={() => {
-                      cmd.clear()
-                      changePayment({ initial: row, date: row.paid_on! })
-                    }}
-                  >
-                    Оплачено {pretty(row.paid_on)} <PenLine size={14} />
-                  </button>
-                ) : (
-                  'Не оплачено'
-                )}
-              </dd>
-            </>
+          {row.series_id && (
+            <div className="lc-series">
+              <Repeat2 size={18} />
+              <span>
+                Еженедельно, {dayNames(row.series_days ?? [])}
+                {row.series_until ? ' до ' + shortDate(row.series_until) : ', без даты окончания'}
+                {row.series_timezone && row.series_timezone !== zone && ', ' + row.series_timezone}
+              </span>
+              {canEditSeries && !payment && (
+                <button
+                  className="link"
+                  disabled={busy}
+                  onClick={() => {
+                    cmd.clear()
+                    edit('following')
+                  }}
+                >
+                  Изменить повторы
+                </button>
+              )}
+            </div>
           )}
-        </dl>
+        </div>
         {payment && (
           <form
             className="stack"
@@ -177,7 +218,7 @@ function LessonCard({ row, edit }: { row: Lesson; edit: (editor: Editor) => void
             <label>
               Дата оплаты
               <input
-                disabled={busy}
+                disabled={busy || paymentBlocked}
                 type="date"
                 required
                 max={today}
@@ -185,9 +226,34 @@ function LessonCard({ row, edit }: { row: Lesson; edit: (editor: Editor) => void
                 onChange={(e) => changePayment({ ...payment, date: e.target.value })}
               />
             </label>
+            {!busy && paymentChanged && (
+              <div className="notice" role="alert">
+                {row.paid_on ? (
+                  <>
+                    Оплата изменилась. Проверьте сумму и дату в карточке. Ваши изменения не
+                    применены.
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => {
+                        cmd.clear()
+                        changePayment({
+                          initial: row,
+                          date: payDate === payment.initial.paid_on ? row.paid_on! : payDate,
+                        })
+                      }}
+                    >
+                      Продолжить с новыми данными
+                    </button>
+                  </>
+                ) : (
+                  'Отметку оплаты уже сняли. Введённая дата не сохранена.'
+                )}
+              </div>
+            )}
             <div className="actions">
               <button
-                disabled={busy}
+                disabled={busy || paymentBlocked}
                 type="button"
                 className="link danger"
                 onClick={() => ask('clear-payment')}
@@ -205,13 +271,19 @@ function LessonCard({ row, edit }: { row: Lesson; edit: (editor: Editor) => void
               >
                 Назад
               </button>
-              <button className="btn dark" disabled={busy}>
+              <button className="btn dark" disabled={busy || paymentBlocked}>
                 Сохранить
               </button>
             </div>
           </form>
         )}
-        {conflicts.length ? (
+        {paymentChanged ? null : cmd.error?.code === 'payment_changed' &&
+          !payment &&
+          row.paid_on ? (
+          <div className="notice" role="alert">
+            Оплата уже отмечена. Проверьте сумму и дату в карточке.
+          </div>
+        ) : conflicts.length ? (
           <ConflictNotice conflicts={conflicts} zone={zone} />
         ) : (
           <Notice error={cmd.error} retryOriginal={cmd.retryOriginal} />
@@ -219,7 +291,7 @@ function LessonCard({ row, edit }: { row: Lesson; edit: (editor: Editor) => void
         {quickUndo && undo.prompt}
         {!payment && (
           <>
-            <div className="action-stack">
+            <div className="lc-actions">
               {planned && (
                 <button
                   className="btn dark"
@@ -231,44 +303,66 @@ function LessonCard({ row, edit }: { row: Lesson; edit: (editor: Editor) => void
                   Отметить проведённым
                 </button>
               )}
+              {!planned && !quickUndo && (
+                <>
+                  {conflicts.length > 0 && (
+                    <button className="link" disabled={busy} onClick={cmd.clear}>
+                      Оставить как есть
+                    </button>
+                  )}
+                  <button
+                    className="btn"
+                    disabled={busy}
+                    data-ui="restore-lesson"
+                    onClick={restore}
+                  >
+                    {conflicts.length
+                      ? 'Вернуть с пересечением'
+                      : row.status === 'cancelled'
+                        ? 'Снять отмену'
+                        : 'Снять проведение'}
+                  </button>
+                </>
+              )}
               {row.price > 0 && !row.paid_on && (
                 <button
-                  className={'btn ' + (!planned ? 'dark' : '')}
+                  className={planned ? 'btn' : 'btn dark'}
                   disabled={busy}
                   data-ui="mark-paid"
                   onClick={() => act('mark-paid')}
                 >
-                  <CircleCheck />
+                  <Purse size={19} />
                   Отметить оплату
                 </button>
               )}
             </div>
-            {!planned && !quickUndo && (
-              <div className="actions lesson-restore">
-                {conflicts.length > 0 && (
-                  <button className="link" disabled={busy} onClick={cmd.clear}>
-                    Оставить как есть
-                  </button>
-                )}
-                <button className="btn" disabled={busy} data-ui="restore-lesson" onClick={restore}>
-                  {conflicts.length
-                    ? 'Вернуть с пересечением'
-                    : row.status === 'cancelled'
-                      ? 'Снять отмену'
-                      : 'Снять проведение'}
-                </button>
-              </div>
+            {live && (
+              <>
+                <div className="lc-section">
+                  <RelatedHomework
+                    lesson={row.id}
+                    student={row.student_id}
+                    archived={row.student_archived}
+                  />
+                  {!row.student_archived && row.assignment_connection_id && (
+                    <Link
+                      className="btn"
+                      to={'/tutor/bank?lesson=' + row.id + '&student=' + row.student_id}
+                    >
+                      Выдать тест<span className="sr-only"> к занятию</span>
+                      <ArrowUpRight aria-hidden />
+                    </Link>
+                  )}
+                </div>
+                <div className="lc-section">
+                  <AttachedMaterials
+                    lesson={row.id}
+                    student={row.student_id}
+                    archived={row.student_archived}
+                  />
+                </div>
+              </>
             )}
-            <RelatedHomework
-              lesson={row.id}
-              student={row.student_id}
-              archived={row.student_archived}
-            />
-            <AttachedMaterials
-              lesson={row.id}
-              student={row.student_id}
-              archived={row.student_archived}
-            />
             <div className="split lesson-links">
               <button
                 className="link"
@@ -313,19 +407,6 @@ function LessonCard({ row, edit }: { row: Lesson; edit: (editor: Editor) => void
                 </Menu.Root>
               )}
             </div>
-            {canEditSeries && (
-              <button
-                className="link series-edit"
-                disabled={busy}
-                onClick={() => {
-                  cmd.clear()
-                  edit('following')
-                }}
-              >
-                <Repeat2 />
-                Изменить повторы
-              </button>
-            )}
           </>
         )}
       </div>

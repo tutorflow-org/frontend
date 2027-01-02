@@ -70,9 +70,6 @@
 .tutor-list small {
   color: var(--muted);
 }
-.calendar-date {
-  max-width: 160px;
-}
 .student-home .overlap-label,
 .overlap-label {
   color: var(--warning);
@@ -86,9 +83,6 @@
 @media (max-width: 760px) {
   [data-account-role='student'] .sections {
     grid-template-columns: repeat(2, 1fr);
-  }
-  [data-account-role='student'] .calendar-date {
-    max-width: 138px;
   }
   .student-home {
     grid-template-columns: minmax(0, 1fr);

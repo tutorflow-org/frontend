@@ -92,7 +92,7 @@ export function StudentActions({
   return (
     <section className="stack" data-ui="student-change" aria-live="polite">
       <h3>
-        {labels[action]} · {student.name}
+        {labels[action]}, {student.name}
       </h3>
       {preview.isFetching ? (
         <p>Проверяем расписание…</p>
@@ -125,7 +125,7 @@ export function StudentActions({
                     : 'История и оплаты сохранятся. Будущих занятий нет.'}
               </p>
               {!!facts.weekdays.length && (
-                <strong>Повторы · {facts.weekdays.map((d) => days[d - 1]).join(', ')}</strong>
+                <strong>Повторы, {facts.weekdays.map((d) => days[d - 1]).join(', ')}</strong>
               )}
               {!!facts.upcoming.length && (
                 <div>
@@ -137,7 +137,7 @@ export function StudentActions({
               )}
               {!!facts.payments.length && (
                 <div>
-                  Предоплаты · {facts.payments.length} на{' '}
+                  Предоплаты, {facts.payments.length} на{' '}
                   {money(facts.payments.reduce((sum, n) => sum + n, 0))}
                 </div>
               )}

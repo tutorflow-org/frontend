@@ -2,7 +2,13 @@ import { expect, test, type Page } from '@playwright/test'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { button, registrationCode, submitAuth, withinRequestBudget } from './workspace'
+import {
+  button,
+  profileAction,
+  registrationCode,
+  submitAuth,
+  withinRequestBudget,
+} from './workspace'
 
 async function securityCode(email: string, opened: Set<string>) {
   const directory = process.env.DEV_MAILDIR
@@ -63,9 +69,9 @@ test(
     await expect(confirmation).toBeOK()
     const { account_id } = await confirmation.json()
 
-    await page.goto('/')
-    await page.getByRole('button', { name: /Меню профиля/ }).click()
-    await page.getByRole('menuitem', { name: 'Настройки' }).click()
+    await page.goto('/cabinet')
+    await profileAction(page, 'Настройки профиля')
+    await button(page, 'Безопасность').click()
     await button(page, 'Изменить пароль').click()
     await page.getByLabel('Текущий пароль', { exact: true }).fill(initial)
     await newPassword(page, password)
@@ -83,8 +89,7 @@ test(
     ).toBeVisible()
 
     await page.keyboard.press('Escape')
-    await page.getByRole('button', { name: /Меню профиля/ }).click()
-    await page.getByRole('menuitem', { name: 'Выйти' }).click()
+    await profileAction(page, 'Выйти')
     await page.setViewportSize({ width: 375, height: 760 })
     await page.getByLabel('Почта').fill(updated)
     await button(page, 'Забыли пароль?').click()

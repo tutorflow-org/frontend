@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
-import { button, submitAuth, openWorkspace, workspaceGet } from './workspace'
-import { startInvitation } from './invitations'
+import { button, openWorkspace, workspaceGet } from './workspace'
+import { connectStudent, openConnectedLesson } from './invitations'
 test(
   'Выдача комплекта материалов, прочтение и отзыв доступа для одного ученика',
   { tag: ['@BR-041', '@UC-037', '@UC-045', '@UC-046', '@UC-052'] },
@@ -12,12 +12,8 @@ test(
       timezoneId: 'Asia/Krasnoyarsk',
     })
     try {
-      await startInvitation(page, student)
-      await submitAuth(student, 'Подтвердить почту', 'registrations/confirm')
-      await expect(student.locator('[data-ui="student-home"]')).toBeVisible()
-      await page.reload()
-      await expect(page.locator('[data-ui="student-connection"]')).toContainText('Подключён')
-      await page.getByRole('dialog').locator('[data-ui="lesson-row"]').click()
+      await connectStudent(page, student)
+      await openConnectedLesson(page)
       await button(page, 'Прикрепить материалы').click()
       const png = await page.evaluate(
         () => document.createElement('canvas').toDataURL().split(',')[1]!,
@@ -38,12 +34,12 @@ test(
       await button(page, 'Прикрепить к занятию').click()
       const rows = '[data-ui="material-row"]'
       await expect(page.getByRole('dialog').locator(rows)).toHaveCount(2)
-      await student.goto('/notifications?unread=1')
+      await student.goto('/student/notifications?unread=1')
       const notices = student
         .locator('[data-ui="notice-row"]')
         .filter({ hasText: 'Новые материалы' })
       await expect(notices).toHaveCount(1)
-      await expect(notices).toContainText('Новые материалы · 2')
+      await expect(notices).toContainText('Новые материалы — 2')
       await notices.click()
       await expect(student.getByRole('dialog').locator(rows)).toHaveCount(2)
       await button(student, 'Получить ссылку').click()
@@ -59,7 +55,7 @@ test(
       await student.getByRole('link', { name: 'Все', exact: true }).click()
       await expect(notices).toHaveCount(1)
       await expect(notices.locator('[aria-label="Не прочитано"]')).toHaveCount(0)
-      await page.goto('/materials')
+      await page.goto('/tutor/materials')
       await button(page, 'Получить ссылку').click()
       await expect(page.getByRole('link', { name: 'Открыть example.org' })).toHaveAttribute(
         'href',
@@ -71,10 +67,11 @@ test(
       await button(page, 'Библиотека').click()
       await expect(file).toBeVisible()
       await file.getByRole('button', { name: 'Отправить ученику' }).click()
-      await page.getByRole('combobox', { name: 'Ученик' }).selectOption({ label: 'Анна Орлова' })
+      await page.getByRole('combobox', { name: 'Ученик' }).click()
+      await page.getByRole('option', { name: 'Анна Орлова' }).click()
       await button(page, 'Отправить').click()
       await expect(page.getByRole('dialog')).toHaveCount(0)
-      await student.goto('/notifications?unread=1')
+      await student.goto('/student/notifications?unread=1')
       await expect(notices).toHaveCount(1)
       await button(student, 'Прочитать все').click()
       await expect(notices).toHaveCount(0)
@@ -82,8 +79,8 @@ test(
       await expect(student.getByText('Непрочитанных уведомлений нет')).toBeVisible()
       await student.getByRole('link', { name: 'Все', exact: true }).click()
       await expect(notices).toHaveCount(2)
-      await notices.filter({ hasText: 'Новые материалы · 1' }).click()
-      await expect(student).toHaveURL(/\/materials\?batch=/)
+      await notices.filter({ hasText: 'Новые материалы — 1' }).click()
+      await expect(student).toHaveURL(/\/student\/materials\?batch=/)
       await expect(student.locator(rows)).toHaveCount(1)
       await student.getByRole('link', { name: 'Все материалы' }).click()
       await expect(student.locator(rows)).toHaveCount(2)
@@ -110,7 +107,8 @@ test(
   { tag: ['@UC-038', '@BR-035'] },
   async ({ page }) => {
     await openWorkspace(page)
-    await page.goto('/?panel=settings')
+    await page.goto('/tutor/home?panel=settings')
+    await button(page, 'Уведомления').click()
     const day = page.getByRole('checkbox', { name: 'За сутки до занятия' })
     await expect(day).toBeChecked()
     const response = page.waitForResponse(
@@ -120,10 +118,11 @@ test(
     expect((await response).ok()).toBe(true)
     await expect(day).not.toBeChecked()
     await page.reload()
+    await button(page, 'Уведомления').click()
     await expect(day).not.toBeChecked()
     await expect(page.getByRole('checkbox', { name: 'За час до занятия' })).toBeChecked()
     await page.keyboard.press('Escape')
-    await page.goto('/materials')
+    await page.goto('/tutor/materials')
     for (const [width, height] of [
       [390, 844],
       [1366, 768],
@@ -143,7 +142,7 @@ test(
   { tag: ['@UC-046', '@UC-053'] },
   async ({ page }) => {
     await openWorkspace(page)
-    await page.goto('/materials')
+    await page.goto('/tutor/materials')
     await button(page, 'В библиотеку').click()
     const url = page.getByLabel('Ссылка', { exact: true })
     await url.fill('https://example.org/reader')

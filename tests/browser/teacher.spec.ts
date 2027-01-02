@@ -2,7 +2,15 @@ import { test, expect } from '@playwright/test'
 import { Temporal } from '@js-temporal/polyfill'
 import type { Lesson } from '../../src/api/client'
 import { randomUUID, randomBytes } from 'node:crypto'
-import { button, openWorkspace, registrationCode, submitAuth, workspaceGet } from './workspace'
+import {
+  button,
+  openWorkspace,
+  planLesson,
+  profileAction,
+  registrationCode,
+  submitAuth,
+  workspaceGet,
+} from './workspace'
 
 test(
   'регистрация, новый ученик, проведение и оплата через API',
@@ -11,33 +19,49 @@ test(
     const address = 'ui-' + randomUUID() + '@example.com'
     const password = randomBytes(24).toString('hex')
     await page.goto('/')
-    await button(page, 'Зарегистрироваться').click()
+    await page.getByRole('link', { name: 'Начать бесплатно' }).click()
+    await expect(page).toHaveURL(/#fennec-signup$/)
+    await expect(page.locator('#signup .entry-about')).toContainText('Регистрация репетитора')
     await page.getByLabel('Почта').fill(address)
     await page.locator('[name="password"]').fill(password)
     await page.locator('[name="password_confirmation"]').fill(password)
     const registration = await submitAuth(page, 'Получить код', 'registrations')
     const id = (await registration.json()).registration_id
+    expect(registration.request().postDataJSON().invitation_token).toBeUndefined()
+    await expect(page.getByText(/Код действует ещё/)).toBeVisible()
+    await expect(page.getByRole('button', { name: /Новый код через/ })).toBeDisabled()
+    await expect(button(page, 'Изменить почту')).toBeVisible()
+    await expect(button(page, 'Войти в свой аккаунт')).toBeVisible()
     await page.getByLabel('Код подтверждения').fill(await registrationCode(id))
     await submitAuth(page, 'Подтвердить почту', 'registrations/confirm')
+    await expect(page.getByText(/Ученики увидят ваше имя/)).toBeVisible()
     await page.getByLabel('Имя').fill('Инна Комарова')
     await button(page, 'Открыть кабинет').click()
+    await expect(page).toHaveURL(/\/tutor\/home$/)
+    const profile = await (await page.request.get('/api/me/profile')).json()
+    expect(profile.role).toBe('tutor')
     await expect
       .poll(async () => (await (await page.request.get('/api/me/profile')).json()).timezone)
       .toBeNull()
-    await button(page, 'Ученик').click()
+    await page
+      .locator('[data-ui="agenda"]')
+      .getByRole('button', { name: 'Добавить ученика', exact: true })
+      .click()
     await page.getByLabel('Имя').fill('Юлия Демина')
     await button(page, '60').click()
     await page.getByLabel('Стоимость, ₽').fill('1450')
-    await button(page, 'Добавить ученика').click()
+    await page.locator('[data-ui="save-student"]').click()
     await expect(page.getByRole('dialog')).toHaveCount(0)
-    await button(page, 'Занятие').click()
-    await page.locator('select#student').selectOption({ label: 'Юлия Демина' })
+    await planLesson(page, 'Юлия Демина')
     const today = await page.evaluate(() => new Date().toLocaleDateString('sv-SE'))
     await page.locator('[name="date"]').fill(today)
     await page.locator('[name="start"]').fill('11:30')
     await expect(page.locator('[name="price"]')).toHaveValue('')
     await button(page, '60').click()
-    await page.locator('.chips').last().getByRole('button').first().click()
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /1\s450/ })
+      .click()
     await expect(page.locator('[name="price"]')).toHaveValue('1450')
     await button(page, 'Запланировать').click()
     await page.locator('[data-ui="lesson-row"]').click()
@@ -50,8 +74,7 @@ test(
     await expect(page.locator('.ledger-row')).toContainText('Юлия Демина')
     await page.reload()
     await expect(page.locator('.ledger-row')).toContainText(/1\s450/)
-    await page.getByRole('button', { name: /Меню профиля/ }).click()
-    await page.getByRole('menuitem', { name: 'Выйти' }).click()
+    await profileAction(page, 'Выйти')
     await page.getByLabel('Почта').fill(address)
     await page.locator('[name="password"]').fill(password)
     await button(page, 'Войти').click()
@@ -76,7 +99,7 @@ test(
     expect((await detail).status()).toBe(200)
     await expect(page.getByRole('dialog')).toBeVisible()
     await button(page, 'Закрыть').click()
-    await button(page, 'Занятие').click()
+    await button(page, 'Новое занятие').click()
     await page.locator('[name="price"]').fill('2000')
     await page.goBack()
     await button(page, 'Остаться').click()
@@ -95,9 +118,13 @@ test(
   async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await openWorkspace(page)
-    const nav = page.getByRole('navigation')
-    expect(await nav.evaluate((el) => el.getBoundingClientRect().bottom)).toBeCloseTo(844, 2)
+    await button(page, 'Открыть боковое меню').click()
+    const drawer = page.getByRole('dialog', { name: 'Меню кабинета' })
+    await expect(drawer).toHaveCSS('height', '844px')
+    const nav = drawer.getByRole('navigation', { name: 'Разделы' })
     await nav.getByRole('link', { name: 'Расписание' }).click()
+    await expect(drawer).toHaveCount(0)
+    await expect(page).toHaveURL(/\/tutor\/schedule$/)
     await expect(button(page, 'Список')).toHaveAttribute('aria-pressed', 'true')
     await page.locator('[data-ui="lesson-row"]').first().click()
     await expect(page.getByRole('dialog')).toHaveCSS('width', '390px')
@@ -112,8 +139,7 @@ test(
   { tag: ['@BR-015'] },
   async ({ page }) => {
     const today = await openWorkspace(page)
-    await button(page, 'Занятие').click()
-    await page.locator('#student').selectOption({ label: 'Анна Орлова' })
+    await planLesson(page, 'Анна Орлова')
     await page.locator('[name="date"]').fill(today)
     await page.locator('[name="start"]').fill('12:00')
     await button(page, '60').click()
@@ -121,7 +147,9 @@ test(
     await button(page, 'Запланировать').click()
     await expect(page.getByRole('alert')).toContainText('Пересечение в расписании')
     await expect(page.locator('[name="start"]')).toHaveValue('12:00')
-    await expect(page.locator('#student option:checked')).toHaveText('Анна Орлова')
+    await expect(page.getByRole('combobox', { name: 'Ученик', exact: true })).toHaveValue(
+      'Анна Орлова',
+    )
     await page.locator('[name="start"]').fill('05:30')
     await expect(page.getByRole('alert')).toHaveCount(0)
     await expect(button(page, 'Запланировать')).toBeVisible()
@@ -133,11 +161,11 @@ test(
   { tag: ['@BR-052'] },
   async ({ page }) => {
     await openWorkspace(page, { timezone: 'Europe/Berlin', start: '2027-10-31T02:30:00+01:00' })
-    await page.goto('/schedule?day=2027-10-31&view=list')
+    await page.goto('/tutor/schedule?day=2027-10-31&view=list')
     await page.locator('[data-ui="lesson-row"]').click()
     await button(page, 'Изменить').click()
     await expect(page.locator('[name="start"]')).toHaveValue('02:30')
-    await expect(page.getByText('Начало · UTC+1', { exact: true })).toBeVisible()
+    await expect(page.getByText('Начало, UTC+1', { exact: true })).toBeVisible()
     await page.locator('[name="price"]').fill('2100')
     const saved = page.waitForResponse(
       (r) => r.request().method() === 'PATCH' && r.url().includes('/api/lessons/'),
@@ -156,29 +184,38 @@ test(
 )
 
 test(
-  'разделы слева от рабочей области, все подписи видны',
+  'разделы слева от рабочей области или в боковом меню, все подписи видны',
   { tag: ['@UC-065'] },
   async ({ page }) => {
     await openWorkspace(page)
     const nav = page.getByRole('navigation', { name: 'Разделы' })
-    for (const width of [1920, 1366, 1024, 761]) {
+    for (const width of [1920, 1366, 1024, 981, 761]) {
       await page.setViewportSize({ width, height: 768 })
+      if (width <= 980) await button(page, 'Открыть боковое меню').click()
       await expect(nav.getByRole('link')).toHaveText([
         'Главная',
         'Расписание',
         'Ученики',
-        'Финансы',
         'Задания',
+        'Банк заданий',
+        'Финансы',
         'Материалы',
+        'Прогресс',
       ])
-      const main = await page.getByRole('main').boundingBox()
-      const sections = await nav.boundingBox()
-      expect(sections!.x + sections!.width).toBeLessThanOrEqual(main!.x)
+      await expect(nav).toBeVisible()
+      if (width > 980) {
+        const main = await page.getByRole('main').boundingBox()
+        const sections = await nav.boundingBox()
+        expect(sections!.x + sections!.width).toBeLessThanOrEqual(main!.x)
+      } else {
+        await expect(page.getByRole('dialog', { name: 'Меню кабинета' })).toBeVisible()
+        await button(page, 'Закрыть меню').click()
+      }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+      const days = page.locator('.v-graph a')
+      await expect(days).toHaveCount(7)
       expect(
-        await page
-          .locator('.day-picks button')
-          .evaluateAll((days) => days.every((day) => day.scrollWidth <= day.clientWidth)),
+        await days.evaluateAll((days) => days.every((day) => day.scrollWidth <= day.clientWidth)),
       ).toBe(true)
     }
   },
@@ -190,7 +227,7 @@ test(
   async ({ page }) => {
     await openWorkspace(page)
     await page.getByRole('navigation').getByRole('link', { name: 'Ученики' }).click()
-    await button(page, 'Ученик').click()
+    await button(page, 'Добавить ученика').click()
     const name = page.getByLabel('Имя')
     await name.fill('Лидия Лукина')
     const keys: string[] = []
@@ -202,7 +239,7 @@ test(
       if (keys.length === 2) await expect(await route.fetch()).toBeOK()
       await route.abort('failed')
     })
-    const add = button(page, 'Добавить ученика')
+    const add = page.locator('[data-ui="save-student"]')
     await add.click()
     await expect(page.getByText(/Проверьте соединение/)).toBeVisible()
     await expect(name).toHaveValue('Лидия Лукина')
@@ -226,6 +263,7 @@ test(
     await page.getByRole('navigation').getByRole('link', { name: 'Ученики' }).click()
     await page.locator('[data-ui="student-row"]').click()
     const card = page.getByRole('dialog')
+    await card.getByRole('tab', { name: /Занятия|Уроки/ }).click()
     await card.locator('[data-ui="lesson-row"]').click()
     await button(page, 'Отметить оплату').click()
     const payment = card.getByRole('button', { name: /^Оплачено/ })
@@ -254,8 +292,7 @@ test(
     const today = Temporal.PlainDate.from(await openWorkspace(page))
     const date = (weeks: number) => today.add({ weeks }).toString()
     const dates = [date(1), date(2), date(3)] as const
-    await button(page, 'Занятие').click()
-    await page.locator('#student').selectOption({ label: 'Анна Орлова' })
+    await planLesson(page, 'Анна Орлова')
     await page.locator('[name="date"]').fill(dates[0])
     await page.locator('[name="start"]').fill('17:00')
     await button(page, '60').click()
@@ -272,7 +309,7 @@ test(
     const created = await series()
     if (!created[1]) throw Error('Нет второго занятия серии')
     expect(created.map((row) => row.starts_at)).toEqual(dates.map((date) => date + 'T10:00:00Z'))
-    await page.goto('/schedule?view=list&day=' + dates[1])
+    await page.goto('/tutor/schedule?view=list&day=' + dates[1])
     await page.locator('[data-ui="lesson-row"][data-entity="' + created[1].id + '"]').click()
     await button(page, 'Изменить повторы').click()
     await page.locator('[name="price"]').fill('1900')
@@ -323,8 +360,7 @@ test(
     const lessons = async (): Promise<Lesson[]> => (await workspaceGet(page, '/api/lessons')).json()
     const before = await lessons()
     expect(before).toHaveLength(1)
-    await button(page, 'Занятие').click()
-    await page.locator('#student').selectOption({ label: 'Анна Орлова' })
+    await planLesson(page, 'Анна Орлова')
     await page.locator('[name="date"]').fill(today)
     await page.locator('[name="start"]').fill('12:45')
     await button(page, '60').click()

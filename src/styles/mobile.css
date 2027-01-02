@@ -324,9 +324,6 @@
   .ledger-row > strong {
     font-size: 14px;
   }
-  .ledger-row .row-label small {
-    white-space: normal;
-  }
   .cal-top {
     padding: 12px;
     justify-content: space-between;
@@ -457,5 +454,139 @@
     font-size: clamp(8px, 2.5vw, 11px);
     padding-inline: 1px;
     min-width: 0;
+  }
+}
+
+@container library (max-width: 720px) {
+  .mt-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mt-search {
+    width: 100%;
+  }
+  .mt-toolbar .fl-segments {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+  }
+  .fl-theme .mt-toolbar .fl-segments button {
+    padding-inline: 4px;
+    font-size: 15px;
+  }
+}
+@container material (max-width: 960px) {
+  .mt-catalog {
+    grid-template-columns: minmax(0, 1fr) minmax(235px, 30%) auto;
+    gap: 14px;
+  }
+  .mt-actions .mt-share {
+    padding-inline: 0;
+  }
+  .mt-share span {
+    display: none;
+  }
+  .mt-faces > :nth-child(3) {
+    display: none;
+  }
+  .mt-info {
+    font-size: 14px;
+  }
+}
+@container material (max-width: 785px) {
+  .mt-catalog {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .mt-catalog .mt-name {
+    grid-column: 1/-1;
+  }
+  .mt-catalog .mt-person,
+  .mt-catalog .mt-unused {
+    padding-left: 6px;
+  }
+}
+@container material (max-width:560px) {
+  .mt-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mt-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 13px;
+  }
+  .mt-name {
+    gap: 10px;
+  }
+  .mt-name strong {
+    font-size: 17px;
+  }
+  .mt-info {
+    gap: 3px 6px;
+  }
+  .mt-info > :first-child:not(:last-child) {
+    padding-right: 6px;
+  }
+  .mt-actions {
+    justify-content: stretch;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mt-actions .link {
+    width: 100%;
+    padding-inline: 6px;
+  }
+  .mt-actions .notice {
+    max-width: none;
+  }
+  .mt-toggle {
+    margin-inline: 0;
+    padding-inline: 3px;
+  }
+  .mt-catalog .mt-person,
+  .mt-catalog .mt-unused {
+    padding-left: 3px;
+  }
+  .mt-catalog + .material-uses {
+    padding-inline: 12px;
+  }
+}
+@container material (min-width:315px) and (max-width:560px) {
+  .mt-actions .mt-share {
+    padding-inline: 8px;
+  }
+  .mt-share span {
+    display: inline;
+  }
+}
+@container uses (max-width:680px) {
+  .material-uses li:has(.mt-person) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .material-uses .mt-person {
+    grid-row: span 2;
+  }
+  .material-uses li:has(.mt-person) .mt-source {
+    justify-self: end;
+  }
+}
+@container uses (max-width:450px) {
+  .material-uses li,
+  .material-uses li:has(.mt-person) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .material-uses .mt-person {
+    grid-row: auto;
+  }
+  .material-uses li:has(.mt-person) .mt-source,
+  .material-uses time {
+    justify-self: start;
+  }
+  .material-uses .mt-person ~ * {
+    margin-left: 46px;
+  }
+}
+@container uses (max-width:380px) {
+  .mt-access .material-uses .mt-revoke {
+    grid-area: auto / 1 / auto / -1;
+    justify-self: start;
+    margin: 6px 0 0 46px;
   }
 }

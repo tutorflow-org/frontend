@@ -11,8 +11,12 @@ import '../../styles/connections.css'
 
 export function Invitation({
   profile,
+  home = '/cabinet',
+  tutorId,
   reload,
 }: {
+  home?: string
+  tutorId?: string
   profile?: Profile
   reload: () => Promise<void>
 }) {
@@ -36,7 +40,7 @@ export function Invitation({
   })
   async function enter(id: string, connected = false) {
     await reload()
-    await navigate('/', { replace: true, state: connected ? { connected: id } : null })
+    await navigate(home, { replace: true, state: connected ? { connected: id } : null })
   }
   function accept(id: string, isNew: boolean) {
     if (!token) return
@@ -60,7 +64,7 @@ export function Invitation({
       },
     )
   }
-  if (invalidOwner) return <Navigate to="/" replace />
+  if (invalidOwner) return <Navigate to={home} replace />
   if (access && !profile)
     return (
       <Access
@@ -134,7 +138,7 @@ export function Invitation({
           <>
             <h1>{already ? 'Вы уже подключены' : 'Приглашение от репетитора'}</h1>
             <div className="identity">
-              <Avatar name={preview.data.tutor_name} />
+              <Avatar personId={tutorId} name={preview.data.tutor_name} />
               <strong>{preview.data.tutor_name}</strong>
             </div>
             {wrongRole ? (

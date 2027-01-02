@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { Temporal } from '@js-temporal/polyfill'
 import type { Lesson } from '../../src/api/client'
-import { button, openWorkspace, workspaceGet } from './workspace'
+import { button, openWorkspace, planLesson, workspaceGet } from './workspace'
 
 async function readLesson(page: Page, id: string): Promise<Lesson> {
   const response = await workspaceGet(page, '/api/lessons/' + id)
@@ -10,14 +10,13 @@ async function readLesson(page: Page, id: string): Promise<Lesson> {
 }
 
 async function openLesson(page: Page, id: string, date: string) {
-  await page.goto('/schedule?view=list&day=' + date)
+  await page.goto('/tutor/schedule?view=list&day=' + date)
   await page.locator('[data-ui="lesson-row"][data-entity="' + id + '"]').click()
   await expect(page.getByRole('dialog')).toBeVisible()
 }
 
 async function weeklyForm(page: Page, date: Temporal.PlainDate) {
-  await button(page, 'Занятие').click()
-  await page.locator('#student').selectOption({ label: 'Анна Орлова' })
+  await planLesson(page, 'Анна Орлова')
   await page.locator('[name="date"]').fill(date.toString())
   await page.locator('[name="start"]').fill('17:00')
   await button(page, '60').click()

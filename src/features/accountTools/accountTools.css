@@ -1,0 +1,223 @@
+.at-desk,
+.at-section,
+.sheet-body.at-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  min-width: 0;
+  gap: 16px;
+  overflow-wrap: anywhere;
+}
+.at-desk {
+  gap: 24px;
+}
+.at-desk .page-heading {
+  margin-bottom: 0;
+}
+.at-desk .card,
+.card.at-section {
+  padding: var(--card-pad);
+}
+.at-section :is(p, h2, h3, ul),
+.sheet-body.at-form :is(h3, p) {
+  margin: 0;
+}
+.at-section > .link,
+.at-form > .link,
+.at-staff-link {
+  justify-self: start;
+}
+.at-staff-link,
+.at-load,
+.at-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.at-row > label {
+  flex: 1 1 300px;
+  min-width: 0;
+}
+form.at-row {
+  align-items: end;
+}
+.at-load {
+  color: var(--danger);
+}
+.at-photo {
+  display: block;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.at-preview {
+  width: 78px;
+  height: 78px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--muted);
+}
+.at-preview .at-photo,
+.v-panel .person .at-photo {
+  width: 78px;
+  height: 78px;
+}
+.at-history summary {
+  cursor: pointer;
+}
+.at-history {
+  background: var(--soft);
+  border-radius: var(--control);
+  padding: 14px;
+}
+.at-history > summary {
+  font-weight: 600;
+}
+.at-history .at-section {
+  margin-top: 14px;
+}
+.at-history ul {
+  padding-inline-start: 22px;
+}
+.at-history li {
+  margin-top: 8px;
+}
+.at-muted,
+.at-desk time,
+.at-messages time,
+.at-facts dt {
+  color: var(--muted);
+  font-weight: 450;
+  font-size: 15px;
+}
+.at-empty {
+  padding-block: 28px;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  color: var(--muted);
+  text-align: center;
+}
+.at-empty svg {
+  color: var(--coral, var(--focus));
+}
+.at-ticket {
+  background: transparent;
+  color: var(--ink);
+  text-align: start;
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  border: 0;
+  border-top: 1px solid var(--line);
+  padding: 16px 6px;
+  width: 100%;
+  gap: 16px;
+  cursor: pointer;
+}
+.at-ticket:hover {
+  background: var(--hover);
+}
+.at-ticket > span:first-child {
+  display: grid;
+  gap: 5px;
+}
+.at-ticket + .at-ticket {
+  margin-top: -16px;
+}
+.at-status {
+  border-radius: 20px;
+  padding: 5px 12px;
+  background: var(--soft);
+  color: var(--secondary);
+  font-weight: 560;
+  font-size: 15px;
+}
+.at-status[data-status='answered'] {
+  background: var(--positive-soft);
+  color: var(--positive);
+}
+.at-status[data-status='open'] {
+  background: var(--wash, var(--soft));
+  color: var(--hot, var(--focus));
+}
+.at-messages {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.at-messages li {
+  border-radius: 18px 18px 18px 5px;
+  justify-self: start;
+  width: fit-content;
+  max-width: 92%;
+  padding: 14px 18px;
+  background: var(--soft);
+}
+.at-messages li[data-own='true'] {
+  justify-self: end;
+  border-radius: 18px 18px 5px;
+  background: var(--wash, var(--subtle));
+}
+.at-messages li > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-bottom: 8px;
+}
+.at-messages p {
+  white-space: pre-wrap;
+}
+.at-record {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.at-facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 16px;
+  align-items: baseline;
+  margin: 10px 0 0;
+}
+.at-facts dd {
+  margin: 0;
+}
+@media (max-width: 760px) {
+  .at-ticket {
+    gap: 12px;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .at-ticket > svg {
+    grid-area: 1/2/3/3;
+  }
+  .at-ticket .at-status {
+    grid-column: 1;
+    justify-self: start;
+  }
+  .at-facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .at-facts dd {
+    margin-bottom: 8px;
+  }
+  .at-desk .page-heading {
+    flex-wrap: wrap;
+  }
+  .at-desk .page-heading h1 {
+    font-size: clamp(24px, 6.6vw, 32px);
+  }
+  .at-messages li {
+    padding: 12px;
+    max-width: 100%;
+  }
+}

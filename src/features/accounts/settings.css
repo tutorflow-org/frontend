@@ -1,0 +1,307 @@
+.sheet[data-ui='settings'] {
+  --settings-rail: color-mix(in srgb, var(--soft) 64%, var(--surface));
+  --settings-pad: clamp(24px, 3vw, 36px);
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  inset: 0;
+  margin: auto;
+  transform: none;
+  width: min(840px, 100vw - 40px);
+  height: min(554px, 100dvh - 48px);
+  max-height: none;
+  background: linear-gradient(
+    to right,
+    var(--settings-rail) 229px,
+    var(--line) 229px 230px,
+    var(--surface) 230px
+  );
+  overflow: hidden;
+  animation: fade var(--motion) ease-out;
+}
+.sheet[data-ui='settings'] .sheet-header {
+  position: static;
+  background: transparent;
+  border: none;
+  padding: 28px 26px 22px;
+}
+.sheet[data-ui='settings'] .sheet-header .icon-btn {
+  position: absolute;
+  top: 21px;
+  right: 20px;
+}
+.settings-nav {
+  padding: 2px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-height: 0;
+  overflow-y: auto;
+}
+.settings-nav button,
+.settings-logout {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  min-height: 48px;
+  border-radius: var(--control);
+  font-size: 16px;
+  font-weight: 530;
+  text-align: left;
+  color: var(--secondary);
+}
+.settings-nav button:hover,
+.settings-logout:hover {
+  background: var(--surface);
+}
+.settings-nav button[aria-current] {
+  background: var(--wash);
+  color: var(--hot);
+  font-weight: 630;
+}
+.settings-logout {
+  margin: 12px 14px 18px;
+}
+.settings-content {
+  grid-area: 1 / 2 / -1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  min-width: 0;
+  padding: 28px var(--settings-pad);
+  overflow-wrap: anywhere;
+}
+.settings-content > .stack {
+  min-height: 100%;
+  gap: 21px;
+}
+.settings-content h3 {
+  font-size: 23px;
+  font-weight: 640;
+  letter-spacing: -0.035em;
+  padding-right: 36px;
+}
+.settings-intro p {
+  margin: 6px 0 0;
+  font-size: 15px;
+  color: var(--muted);
+}
+.settings-photo {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+}
+.settings-photo .at-preview {
+  background: var(--wash);
+  color: var(--hot);
+}
+.settings-photo .avatar {
+  font-size: 25px;
+  background: transparent;
+  color: inherit;
+}
+.settings-photo .btn {
+  min-height: 40px;
+  font-size: 15px;
+  white-space: normal;
+  padding: 7px 14px;
+}
+.settings-photo small,
+.settings-photo p {
+  margin-top: 6px;
+}
+.settings-photo p,
+.settings-content .notice {
+  color: var(--danger);
+}
+.settings-content .notice {
+  background: var(--fl-rose);
+}
+.settings-profile input[name='name'] {
+  min-height: 47px;
+  padding-inline: 14px;
+}
+.settings-content input:not([type='checkbox']):focus {
+  outline: none;
+  border-color: var(--focus);
+}
+.settings-content .settings-profile .actions {
+  margin-top: auto;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.settings-content .settings-profile .actions .btn {
+  flex: none;
+  min-width: 156px;
+}
+.settings-options {
+  border-block: 1px solid var(--line);
+}
+.settings-options > button,
+.settings-options > label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  width: 100%;
+  gap: 14px;
+  padding-block: 16px;
+  min-height: 62px;
+  font-weight: 520;
+  cursor: pointer;
+}
+.settings-options > :not(:first-child) {
+  border-top: 1px solid var(--line);
+}
+.settings-options > button svg:last-child,
+.settings-options input[type='checkbox'] {
+  margin-left: auto;
+}
+.settings-options > button:hover,
+.settings-options > label:hover {
+  color: var(--hot);
+}
+.settings-options input[type='checkbox'] {
+  flex: none;
+  width: 44px;
+  height: 26px;
+  appearance: none;
+  border: 0;
+  border-radius: 20px;
+  padding: 3px;
+  cursor: pointer;
+  background: color-mix(in srgb, var(--muted) 55%, var(--surface));
+}
+.settings-options input[type='checkbox']::after {
+  content: '';
+  display: block;
+  width: 20px;
+  height: 20px;
+  background: white;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px #24130e36;
+  transition: transform var(--motion);
+}
+.settings-options input:checked {
+  background: var(--fl-accent);
+}
+.settings-options input:checked::after {
+  transform: translateX(18px);
+}
+.settings-options input:focus-visible {
+  outline: 2px solid var(--focus);
+}
+.settings-success {
+  color: var(--positive);
+  background: var(--positive-soft);
+  border-radius: var(--control);
+  padding: 12px 16px;
+}
+.settings-security > .link.danger {
+  margin-top: auto;
+  gap: 10px;
+  align-self: flex-start;
+  min-height: 44px;
+}
+.settings-security .password {
+  margin-top: 7px;
+}
+.settings-security .password + small {
+  margin-top: 4px;
+}
+.settings-security .stack > .link {
+  align-self: center;
+}
+@media (max-width: 760px) {
+  .sheet[data-ui='settings'] {
+    width: 100%;
+    height: 100dvh;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    border-radius: 0;
+    background: var(--surface);
+  }
+  .sheet[data-ui='settings'] .sheet-header {
+    padding: calc(12px + env(safe-area-inset-top)) 12px 10px 18px;
+  }
+  .sheet[data-ui='settings'] .sheet-header .icon-btn {
+    position: static;
+  }
+  .settings-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    padding: 0 14px 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .settings-nav button {
+    justify-content: flex-start;
+    font-size: 15px;
+    gap: 8px;
+    padding: 8px 10px;
+    min-height: 44px;
+    background: var(--soft);
+  }
+  .settings-nav button svg {
+    width: 18px;
+  }
+  .settings-content {
+    grid-area: auto;
+    padding: 20px 18px;
+  }
+  .settings-content > .stack {
+    min-height: auto;
+    gap: 18px;
+  }
+  .settings-content h3 {
+    font-size: 21px;
+    padding-right: 0;
+  }
+  .settings-photo {
+    gap: 12px;
+  }
+  .settings-photo .at-row {
+    gap: 6px;
+  }
+  .settings-photo .at-preview,
+  .settings-photo .at-photo {
+    width: 66px;
+    height: 66px;
+  }
+  .settings-content .settings-profile .actions {
+    border: 0;
+    padding: 0;
+  }
+  .settings-logout {
+    justify-self: center;
+    margin: 0 0 env(safe-area-inset-bottom);
+    font-size: 15px;
+    min-height: 44px;
+  }
+}
+@media (max-width: 374px) {
+  .settings-nav button {
+    justify-content: center;
+  }
+  .settings-nav button svg {
+    display: none;
+  }
+}
+@media (max-height: 510px) {
+  .sheet[data-ui='settings'] {
+    overflow-y: auto;
+    grid-template-rows: auto 1fr auto;
+  }
+  .settings-content,
+  .settings-nav {
+    overflow: visible;
+  }
+}
+@media (forced-colors: active) {
+  .settings-options input[type='checkbox'] {
+    appearance: auto;
+  }
+  .settings-options input::after {
+    display: none;
+  }
+}

@@ -1,0 +1,343 @@
+.fn-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(345px, 1fr);
+  gap: clamp(16px, 1.6vw, 24px);
+  margin-bottom: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.fn-summary > .card {
+  min-width: 0;
+  padding: clamp(20px, 1.85vw, 30px);
+  display: flex;
+  flex-direction: column;
+}
+.fn-error {
+  grid-column: 1 / -1;
+  color: var(--danger);
+}
+.fn-heading,
+.fn-figure,
+.fn-delta,
+.fn-open,
+.fn-forecast dl > div,
+.fn-forecast dt,
+.fn-explain button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fn-heading,
+.fn-forecast dl > div {
+  justify-content: space-between;
+}
+.fn-heading > span {
+  font-size: 15px;
+  color: var(--secondary);
+}
+.fn-figure {
+  margin: 12px 0 3px;
+  flex-wrap: wrap;
+}
+.fn-figure strong {
+  font-size: clamp(30px, 2.52vw, 40px);
+  font-weight: 640;
+  letter-spacing: -0.05em;
+  line-height: 1.16;
+}
+.fn-delta {
+  font-weight: 600;
+  gap: 3px;
+  padding: 4px 8px;
+  border-radius: 10px;
+  background: var(--soft);
+  font-size: 15px;
+}
+.fn-delta[data-change='1'] {
+  background: var(--positive-soft);
+  color: var(--positive);
+}
+.fn-delta[data-change='-1'] {
+  background: var(--wash);
+  color: var(--hot);
+}
+.fn-plot {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  position: relative;
+  min-height: 145px;
+  flex: 1;
+  margin-top: 14px;
+  isolation: isolate;
+}
+.fn-plot:before {
+  content: '';
+  position: absolute;
+  inset: 0 0 27px;
+  background: repeating-linear-gradient(
+    to top,
+    var(--line),
+    var(--line) 1px,
+    transparent 1px,
+    transparent 31%
+  );
+  z-index: -1;
+  opacity: 0.62;
+}
+.fn-plot button {
+  display: grid;
+  grid-template-rows: 1fr 22px;
+  gap: 5px;
+  color: var(--muted);
+  justify-items: center;
+  min-width: 0;
+  font-size: 14px;
+}
+.fn-track {
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+}
+.fn-track b,
+.fn-track em {
+  font-size: 14px;
+  font-weight: 550;
+  letter-spacing: -0.035em;
+  color: var(--secondary);
+  background: var(--surface);
+  padding: 0 3px;
+  font-style: normal;
+  line-height: 1.15;
+}
+.fn-track em {
+  display: none;
+}
+.fn-track i {
+  display: block;
+  width: 52%;
+  max-width: 60px;
+  border-radius: 9px 9px 3px 3px;
+  background: color-mix(in srgb, var(--secondary) 20%, var(--soft));
+  transition:
+    height 0.25s ease,
+    background 0.2s ease;
+}
+.fn-plot button:hover i {
+  background: var(--fl-honey);
+}
+.fn-plot button[aria-pressed='true'] i {
+  background: linear-gradient(180deg, #ff8948, var(--fl-accent));
+}
+.fn-plot button[aria-pressed='true'],
+.fn-plot button[aria-pressed='true'] b,
+.fn-plot button[aria-pressed='true'] em {
+  color: var(--hot);
+  font-weight: 650;
+}
+.fn-forecast {
+  --earned: var(--fl-accent);
+  --waiting: var(--fl-honey);
+  --future: color-mix(in srgb, var(--secondary) 26%, var(--soft));
+}
+.fn-forecast small b {
+  color: var(--ink);
+  white-space: nowrap;
+}
+.fn-stack {
+  display: flex;
+  gap: 3px;
+  height: 12px;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 22px 0 16px;
+}
+.fn-stack:empty {
+  background: var(--soft);
+}
+.fn-stack i {
+  border-radius: 3px;
+  min-width: 3px;
+}
+.fn-stack i:first-child,
+.fn-forecast dl > div:first-child dt:before {
+  background: var(--earned);
+}
+.fn-stack i:nth-child(2),
+.fn-forecast dl > div:nth-child(2) dt:before {
+  background: #eeb143;
+}
+.fn-stack i:nth-child(3),
+.fn-forecast dl > div:nth-child(3) dt:before {
+  background: var(--future);
+}
+.fn-forecast dl {
+  display: grid;
+  gap: 10px;
+  color: var(--secondary);
+  font-size: 15px;
+  margin-bottom: 17px;
+}
+.fn-forecast dt:before {
+  content: '';
+  height: 11px;
+  width: 11px;
+  border-radius: 4px;
+}
+.fn-forecast dd {
+  font-weight: 590;
+  color: var(--ink);
+}
+.fn-open {
+  margin-top: auto;
+  align-self: flex-start;
+  gap: 5px;
+  color: var(--muted);
+  font-weight: 520;
+  font-size: 14px;
+}
+.fn-open[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.fn-open:hover {
+  color: var(--hot);
+}
+.fn-summary > .fn-explain {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px 32px;
+}
+.fn-explain h3,
+.fn-explain p {
+  grid-column: 1/-1;
+}
+.fn-explain button {
+  width: 100%;
+  text-align: left;
+  padding-block: 12px;
+  border-top: 1px solid var(--line);
+  margin-top: 7px;
+  overflow-wrap: anywhere;
+}
+.fn-explain button:hover {
+  color: var(--hot);
+}
+.fn-explain button b {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.fn-totals {
+  gap: 0;
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0 0 14px;
+  gap: 12px;
+}
+.fn-totals button.card {
+  padding: 11px 16px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  border-radius: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.fn-totals button.card[aria-pressed='true'] {
+  color: var(--hot);
+  background: color-mix(in srgb, var(--wash) 58%, var(--surface));
+  border-color: color-mix(in srgb, var(--hot) 42%, var(--line));
+  box-shadow: none;
+}
+.fn-totals button.card:hover {
+  border-color: var(--hot);
+}
+.fn-totals button.card strong {
+  font-size: 17px;
+  letter-spacing: -0.02em;
+}
+.fn-totals button.card span {
+  font-size: 15px;
+}
+@media (min-width: 761px) and (max-width: 1130px) {
+  .fn-summary {
+    grid-template-columns: minmax(0, 1.34fr) minmax(275px, 1fr);
+  }
+  .fn-heading {
+    flex-wrap: wrap;
+  }
+  .fn-summary > .card {
+    padding: 18px;
+  }
+  .fn-totals small {
+    display: none;
+  }
+}
+@media (min-width: 761px) and (max-width: 970px), (max-width: 760px) {
+  .fn-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fn-summary > .fn-explain {
+    grid-template-columns: 1fr;
+  }
+  .fn-totals {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .fn-totals button.card {
+    flex-direction: column;
+    align-items: start;
+    gap: 3px;
+    padding: 13px 10px;
+  }
+  .fn-totals button.card strong {
+    font-size: 21px;
+  }
+}
+@media (max-width: 570px), (min-width: 971px) and (max-width: 1090px) {
+  .fn-heading {
+    flex-wrap: wrap;
+  }
+  .fn-summary > .card {
+    padding: 17px;
+  }
+  .fn-track em {
+    display: block;
+  }
+  .fn-track b {
+    display: none;
+  }
+  .fn-heading > span,
+  .fn-heading .link,
+  .fn-totals button.card span,
+  .fn-totals button.card small {
+    font-size: 14px;
+  }
+  .fn-track i {
+    width: 60%;
+  }
+  .fn-plot {
+    min-height: 134px;
+  }
+  .fn-totals button.card small {
+    line-height: 1.25;
+  }
+  .fn-summary .fn-figure strong {
+    font-size: 29px;
+  }
+}
+
+.fn-stack:not(:has(i:not([hidden]))) {
+  background: var(--soft);
+}
+.fn-unit {
+  display: none;
+}
+@media (max-width: 570px), (min-width: 971px) and (max-width: 1090px) {
+  .fn-unit {
+    display: block;
+    margin-top: 8px;
+  }
+}

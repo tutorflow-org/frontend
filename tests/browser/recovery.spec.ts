@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { button, openWorkspace, seedWorkspace, workspaceGet } from './workspace'
+import { button, openWorkspace, profileAction, seedWorkspace, workspaceGet } from './workspace'
 import type { Lesson, Student } from '../../src/api/client'
 
 test(
@@ -8,7 +8,7 @@ test(
   async ({ page, context }) => {
     await openWorkspace(page)
     const other = await context.newPage()
-    await other.goto('/')
+    await other.goto('/cabinet')
     for (const tab of [page, other]) {
       await tab.locator('[data-ui="lesson-row"]').first().click()
       await button(tab, 'Изменить').click()
@@ -42,8 +42,8 @@ test(
   { tag: ['@BR-056'] },
   async ({ page }) => {
     await openWorkspace(page)
-    await page.goto('/students')
-    await button(page, 'Ученик').click()
+    await page.goto('/tutor/people')
+    await button(page, 'Добавить ученика').click()
     const name = page.locator('[name=name]')
     const first = 'Первая версия',
       second = 'Уточнённая версия'
@@ -56,10 +56,10 @@ test(
       await route.abort('failed')
     })
     await page.route('**/api/actions/*', (route) => route.abort('failed'), { times: 1 })
-    await button(page, 'Добавить ученика').click()
+    await page.locator('[data-ui="save-student"]').click()
     await page.getByRole('alert').waitFor()
     await name.fill(second)
-    await button(page, 'Добавить ученика').click()
+    await page.locator('[data-ui="save-student"]').click()
     await expect(page.getByRole('alert')).toContainText('Первая карточка уже создана')
     await expect(name).toHaveValue(second)
     await expect(button(page, 'Добавить отдельно')).toBeVisible()
@@ -76,12 +76,11 @@ test(
   async ({ page, context }) => {
     await openWorkspace(page)
     const other = await context.newPage()
-    await other.goto('/')
-    await page.goto('/students')
-    await button(page, 'Ученик').click()
+    await other.goto('/cabinet')
+    await page.goto('/tutor/people')
+    await button(page, 'Добавить ученика').click()
     await page.locator('[name=name]').fill('Черновик первого репетитора')
-    await other.getByRole('button', { name: /Меню профиля/ }).click()
-    await other.getByRole('menuitem', { name: 'Выйти' }).click()
+    await profileAction(other, 'Выйти')
     await expect(page.locator('.renew [name=email]')).toBeVisible()
     await openWorkspace(other)
     await page.bringToFront()
@@ -108,7 +107,7 @@ test(
         json: { code: 'retry_later', detail: 'Подождите' },
       })
     })
-    await page.goto('/')
+    await page.goto('/login')
     await page.locator('[name=email]').fill('retry@example.com')
     await page.locator('[name=password]').fill('local-preview')
     await button(page, 'Войти').click()
@@ -126,12 +125,12 @@ test(
   async ({ page }) => {
     await openWorkspace(page)
     const profile = await (await page.request.get('/api/me/profile')).json()
-    await page.goto('/students')
-    await button(page, 'Ученик').click()
+    await page.goto('/tutor/people')
+    await button(page, 'Добавить ученика').click()
     const name = page.locator('[name=name]')
     await name.fill('Несохранённая карточка')
     await page.route(
-      '**/api/students?*',
+      /\/api\/students\?(?!.*archived=true)/,
       (route) =>
         route.fulfill({
           status: 401,
@@ -161,8 +160,8 @@ test(
   { tag: ['@BR-059'] },
   async ({ page }) => {
     await openWorkspace(page)
-    await page.goto('/students')
-    await button(page, 'Ученик').click()
+    await page.goto('/tutor/people')
+    await button(page, 'Добавить ученика').click()
     await page.locator('[name=name]').fill('Сохранённая карточка')
     let resume = () => {}
     const resumed = new Promise<void>((resolve) => {
@@ -180,13 +179,13 @@ test(
     const request = page.waitForRequest(
       (r) => r.method() === 'POST' && r.url().endsWith('/api/students'),
     )
-    await button(page, 'Добавить ученика').click()
+    await page.locator('[data-ui="save-student"]').click()
     await request
     await expect(page.locator('[name=name]')).toBeDisabled()
     await page.keyboard.press('Escape')
     await button(page, 'Выйти').click()
     await page.getByRole('navigation').getByText('Главная').click()
-    await button(page, 'Занятие').click()
+    await button(page, 'Новое занятие').click()
     const price = page.locator('[name=price]')
     await price.fill('2400')
     const refresh = page.waitForResponse((r) => r.url().includes('/api/students?'))
@@ -200,9 +199,9 @@ test(
 
 test('При обрыве загрузки кабинета доступны безопасное сообщение и повтор', async ({ page }) => {
   await seedWorkspace(page)
-  const chunk = /\/(src\/Cabinet\.tsx|assets\/Cabinet-[^/?]+\.js)(\?.*)?$/
+  const chunk = /\/(src\/learning\/Workspace\.tsx|assets\/Workspace-[^/?]+\.js)(\?.*)?$/
   await page.route(chunk, (route) => route.abort())
-  await page.goto('/')
+  await page.goto('/cabinet')
   await expect(page.getByRole('alert')).toContainText('Не удалось открыть кабинет')
   await expect(page.locator('body')).not.toContainText('TypeError')
   await page.unroute(chunk)

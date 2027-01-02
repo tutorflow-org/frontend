@@ -1,0 +1,224 @@
+@media (min-width: 761px) {
+  .sheet[data-ui='lesson-card'] {
+    inset: 0;
+    margin: auto;
+    width: min(600px, 100vw - 48px);
+    height: fit-content;
+    max-height: calc(100dvh - 48px);
+    animation: fade var(--motion) ease-out;
+  }
+}
+.sheet[data-ui='lesson-card'] .sheet-header {
+  padding-block: calc(13px + env(safe-area-inset-top)) 13px;
+  padding-right: 16px;
+}
+.sheet[data-ui='lesson-card'] .icon-btn {
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  background: var(--soft);
+}
+.sheet[data-ui='lesson-card'] .icon-btn:hover {
+  background: var(--wash);
+  color: var(--hot);
+}
+.lc-body {
+  container: lesson / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  overflow-wrap: anywhere;
+}
+.identity.lc-student {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px 14px;
+}
+.lc-student :is(.avatar, .fl-face) {
+  width: 52px;
+  height: 52px;
+  font-size: 18px;
+  color: var(--hot);
+  background-color: var(--wash);
+}
+.lc-student .fl-tag {
+  padding: 6px 12px;
+  font-size: 15px;
+  font-weight: 550;
+}
+.lc-body .lesson-topic {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 560;
+  color: var(--ink);
+}
+.lc-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  border-radius: 16px;
+  padding: 17px 18px;
+  gap: 14px;
+  background: color-mix(in srgb, var(--soft) 72%, var(--surface));
+  font-variant-numeric: tabular-nums;
+  font-size: 15px;
+  color: var(--secondary);
+}
+.lc-when,
+.lc-series,
+.lc-price {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.lc-when svg {
+  --fl-nib: var(--coral);
+  color: var(--ink);
+}
+.lc-when strong,
+.lc-price strong {
+  display: block;
+  color: var(--ink);
+  font-size: 18px;
+  letter-spacing: -0.025em;
+}
+.lc-when time {
+  display: block;
+  margin-bottom: 4px;
+}
+.lc-price {
+  border-left: 1px solid var(--line);
+  padding-left: 18px;
+  min-width: 122px;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 4px;
+}
+.sheet .lc-paid {
+  color: var(--positive);
+  min-height: 36px;
+  margin-block: -7px;
+  text-align: right;
+}
+.lc-series {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--line);
+  padding-top: 13px;
+}
+.lc-series .link {
+  flex: none;
+  min-height: 40px;
+  margin: -9px 0 -9px auto;
+}
+.lc-actions,
+.lc-section,
+.lc-body .lesson-links {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.lc-actions:empty,
+.lc-section .chips:empty {
+  display: none;
+}
+.lc-actions .btn {
+  flex: 1 1 auto;
+}
+.lc-section,
+.lc-body .lesson-links {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.lc-section .attachments {
+  display: contents;
+}
+.lc-section h3 {
+  margin-right: auto;
+}
+.lc-section .attachments:has(> .btn:last-child) > p:not([role]) {
+  display: none;
+}
+.lc-section :is(.hw-list, .material-row, .chips) {
+  flex: 1 0 100%;
+  min-width: 0;
+}
+.lc-section .hw-list {
+  padding-block: 6px;
+}
+.lc-section .btn {
+  padding-inline: 14px;
+  font-size: 15px;
+  font-weight: 550;
+  color: var(--ink);
+  background: var(--soft);
+  border-color: transparent;
+  box-shadow: none;
+}
+.lc-section .btn:not(.dark):hover {
+  color: var(--hot);
+  background: var(--wash);
+  border-color: transparent;
+}
+.lc-body .lesson-links .link {
+  min-height: 40px;
+}
+.lc-body .lesson-links .link:first-child {
+  color: var(--ink);
+  margin-right: auto;
+}
+@container lesson (max-width: 487px) {
+  .lc-details {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 15px;
+  }
+  .lc-price {
+    padding: 12px 0 0;
+    border: 0;
+    border-top: 1px solid var(--line);
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+  .lc-series {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 5px 10px;
+  }
+  .lc-series .link {
+    grid-column: 2;
+    justify-self: start;
+    margin: 0 0 -8px;
+  }
+  .lc-section:has(> a) h3 {
+    flex-basis: 100%;
+  }
+  .lc-section:has(> a) .btn {
+    flex: 1 1 auto;
+  }
+}
+@container lesson (max-width: 397px) {
+  .identity.lc-student {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .lc-student :is(.avatar, .fl-face) {
+    grid-row: span 2;
+  }
+  .lc-student .fl-tag {
+    grid-column: 2;
+    justify-self: start;
+  }
+  .lc-body .lesson-links {
+    gap: 4px 8px;
+  }
+  .lc-section .btn {
+    padding-inline: 9px;
+  }
+}
+@container lesson (max-width: 322px) {
+  .lc-body .lesson-links .link:first-child svg {
+    display: none;
+  }
+}

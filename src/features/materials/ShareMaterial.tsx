@@ -4,12 +4,13 @@ import { useSearchParams } from 'react-router'
 import type { Models } from '../../api/client'
 import { useWorkspace } from '../../shared/workspace'
 import { useSave } from '../../shared/useCommand'
+import { RecipientPicker } from '../../ui/RecipientPicker'
 import { Sheet, Notice, useEditorExit } from '../../ui/primitives'
 
 import { AttachmentInputs, useFileQueue } from './AttachmentInputs'
 type Connection = Models['ConnectionView']
 export function ShareMaterial({ library, id }: { library: boolean; id: string | null }) {
-  const { api, profile, close, students } = useWorkspace()
+  const { api, profile, close } = useWorkspace()
   const [params] = useSearchParams()
   const selected = library ? null : params.get('student')
   const lesson = library ? null : params.get('lesson')
@@ -55,19 +56,9 @@ export function ShareMaterial({ library, id }: { library: boolean; id: string | 
       dirty={dirty}
       isLeaving={exit.isLeaving}
     >
-      <div className="sheet-body">
+      <div className="sheet-body stack mt-compose">
         {!library && !selected && (
-          <label>
-            Ученик
-            <select value={student} disabled={dirty} onChange={(e) => choose(e.target.value)}>
-              <option value="">Выберите ученика</option>
-              {students.map((row) => (
-                <option key={row.id} value={row.id}>
-                  {row.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <RecipientPicker value={student} disabled={dirty} onChange={choose} />
         )}
         {selected && recipient.data && <h3>{recipient.data.name}</h3>}
         {library ? (
@@ -164,7 +155,7 @@ function Composer({
       {target && (
         <p>
           {recipient
-            ? 'Получатель · ' + target.connection.student_name
+            ? 'Получатель — ' + target.connection.student_name
             : 'Привязки пока нет. Если ученик подключится до окончания занятия, он получит доступ к материалам.'}
         </p>
       )}
@@ -176,7 +167,7 @@ function Composer({
         <AttachmentInputs queue={queue} />
         <Notice error={save.error} retryOriginal={save.retryOriginal} />
         <button
-          className="btn dark"
+          className="btn dark mt-publish"
           disabled={!!blocked || !items.length || !!url.trim() || recipient !== current}
           onClick={() => void publish()}
         >

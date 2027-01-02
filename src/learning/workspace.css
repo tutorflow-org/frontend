@@ -1,0 +1,58 @@
+.fl-theme .main .fl-records {
+  padding: var(--card-pad, 22px);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.fl-records > .chips:empty {
+  display: none;
+}
+.fl-records > .fl-empty {
+  padding-block: clamp(28px, 6vh, 68px);
+}
+.fl-records > .fl-empty strong {
+  font-size: clamp(20px, 1.5vw, 25px);
+}
+.fl-records > .fl-empty span {
+  color: var(--secondary);
+  line-height: 1.55;
+  font-size: 16px;
+}
+.fl-records .message-row small {
+  font-size: 15px;
+  line-height: 1.5;
+}
+.fl-theme .fl-work-filter {
+  width: min(100%, 282px);
+}
+.main[data-ui='homework'] .material-toolbar {
+  justify-content: space-between;
+  align-items: end;
+  row-gap: 14px;
+}
+.main[data-ui='homework'] .material-toolbar a {
+  min-height: 44px;
+}
+.fl-records .material-row:last-of-type {
+  padding-bottom: 0;
+}
+.fl-theme .main .v-task span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  .fl-theme .main:is([data-ui='homework'], [data-ui='materials']) .page-heading {
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+  .fl-theme .main[data-ui='materials'] .v-actions {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .fl-theme .main[data-ui='materials'] .v-actions .btn {
+    font-size: 15px;
+    min-width: 0;
+  }
+  .fl-theme .fl-work-filter {
+    width: 100%;
+  }
+}

@@ -1,0 +1,96 @@
+.v-profile-shade {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: #2119080d;
+}
+.v-profile-menu {
+  position: fixed;
+  z-index: 91;
+  width: min(348px, 100vw - 20px);
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 10px;
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 12px 45px #39261424;
+  overflow-wrap: anywhere;
+  animation: fade var(--motion) ease-out;
+}
+.v-profile-menu:focus {
+  outline: none;
+}
+.v-profile-intro {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 0 14px 10px;
+}
+.v-profile-intro :is(.fl-face, .avatar, .at-photo) {
+  width: 52px;
+  height: 52px;
+  background-color: var(--wash);
+  color: var(--hot);
+  font-size: 18px;
+}
+.v-profile-intro small {
+  margin-top: 3px;
+  font-size: 15px;
+}
+.v-profile-intro .v-icon svg {
+  width: 19px;
+  height: 19px;
+}
+.v-profile-zone {
+  padding: 10px 12px;
+  border-radius: var(--control);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 9px;
+  color: var(--secondary);
+  background: var(--soft);
+  font-size: 15px;
+  margin-bottom: 9px;
+}
+.v-profile-zone time {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  font-weight: 550;
+}
+.v-profile-item {
+  display: flex;
+  padding: 12px;
+  gap: 12px;
+  text-align: left;
+  min-height: 48px;
+  align-items: center;
+  width: 100%;
+  border-radius: var(--control);
+  font-weight: 530;
+}
+.v-profile-item svg {
+  width: 21px;
+  height: 21px;
+  color: var(--secondary);
+}
+.v-profile-item svg + svg {
+  width: 17px;
+  height: 17px;
+  margin-left: auto;
+  color: var(--muted);
+}
+.v-profile-item:is(:hover, :focus-visible) {
+  background: var(--hover);
+  color: var(--hot);
+}
+.v-profile-exit {
+  border-top: 1px solid var(--line);
+  margin-top: 5px;
+  padding-top: 5px;
+  color: var(--secondary);
+}

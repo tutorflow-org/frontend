@@ -1,0 +1,39 @@
+.fl-theme fieldset.fl-deadline {
+  display: grid;
+  min-inline-size: 0;
+  gap: 10px;
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+.fl-deadline > legend {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 8px;
+  padding: 0;
+}
+.fl-theme .fl-deadline label.fl-deadline-none {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 480;
+}
+.fl-theme .fl-deadline input[type='checkbox'] {
+  width: 19px;
+  height: 19px;
+  min-height: 0;
+  accent-color: var(--hot);
+  margin: 0;
+}
+.fl-deadline-pair {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+  align-items: end;
+}
+.fl-deadline-pair label {
+  overflow-wrap: anywhere;
+}

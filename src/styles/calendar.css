@@ -1,6 +1,48 @@
 .schedule {
   overflow: hidden;
 }
+.calendar-date {
+  width: 164px;
+}
+.calendar-date .date-entry input {
+  height: 46px;
+  border-color: var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.calendar-date .date-entry .date-trigger {
+  font-weight: 550;
+  gap: 8px;
+}
+.cal-jump {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 42px;
+  padding: 5px 8px;
+  gap: 8px;
+  border-radius: var(--control);
+}
+.cal-jump:is(:hover, [aria-expanded='true']) {
+  color: var(--focus);
+  background: var(--soft);
+}
+.cal-jump svg,
+.calendar-date .date-trigger svg {
+  color: var(--focus);
+  --fl-nib: var(--coral, var(--focus));
+}
+@media (max-width: 480px) {
+  .calendar-date {
+    width: 142px;
+  }
+}
+@media (max-width: 370px) {
+  .calendar-date {
+    width: 100%;
+  }
+}
 .cal-top {
   display: flex;
   align-items: center;
@@ -44,6 +86,20 @@
 }
 .list-days .lesson-row {
   min-height: 65px;
+}
+.plan-on-date {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  border-radius: 8px;
+}
+.plan-on-date svg {
+  color: var(--action);
+}
+.plan-on-date:hover {
+  background: var(--hover);
 }
 .week-heading,
 .week-body,

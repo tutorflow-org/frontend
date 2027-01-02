@@ -9,6 +9,7 @@ type StudentFields = {
   duration: string
   price: string
   contacts: string
+  guardian: string
   notes: string
 }
 export function NewStudent({
@@ -20,7 +21,7 @@ export function NewStudent({
   onAdded?: (id: string) => void
   onBack?: () => void
 }) {
-  const { close, api, notify } = useWorkspace()
+  const { close, api, notify, guardian, profile } = useWorkspace()
   const {
     register,
     handleSubmit,
@@ -33,6 +34,7 @@ export function NewStudent({
       duration: student?.duration?.toString() ?? '',
       price: student?.price?.toString() ?? '',
       contacts: student?.contacts ?? '',
+      guardian: student && guardian ? guardian.read(profile.id, student.id) : '',
       notes: student?.notes ?? '',
     },
   })
@@ -61,14 +63,20 @@ export function NewStudent({
           const changes = Object.fromEntries(
             Object.entries(fields).filter(([key]) => dirtyFields[key as keyof StudentFields]),
           )
-          if (student && !Object.keys(changes).length) return exit.saved()
+          function finishCard(result: { id: string }) {
+            if (dirtyFields.guardian) guardian?.save(profile.id, result.id, values.guardian.trim())
+            notify(student ? 'Изменения сохранены' : 'Ученик добавлен')
+            if (onAdded) onAdded(result.id)
+            else exit.saved()
+          }
+          if (student && !Object.keys(changes).length) {
+            if (dirtyFields.guardian) finishCard(student)
+            else exit.saved()
+            return
+          }
           void cmd.run(
             student ? api.updateStudent(student.id, changes) : api.addStudent(fields),
-            (result) => {
-              notify(student ? 'Изменения сохранены' : 'Ученик добавлен')
-              if (onAdded) onAdded(result.id)
-              else exit.saved()
-            },
+            finishCard,
           )
         })}
       >
@@ -129,13 +137,19 @@ export function NewStudent({
             </div>
           </div>
           <label>
-            Контакты
+            Контакты ученика
             <input
               maxLength={2000}
               placeholder="Телефон, почта или мессенджер"
               {...register('contacts')}
             />
           </label>
+          {guardian && (
+            <label>
+              Контакты родителя
+              <input maxLength={2000} placeholder="Имя и способ связи" {...register('guardian')} />
+            </label>
+          )}
           <label>
             Личные заметки
             <textarea

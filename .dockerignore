@@ -1,5 +1,9 @@
 **
 !index.html
+!demo.html
+!public/
+!public/fenloop/
+!public/fenloop/**
 !package.json
 !package-lock.json
 !tsconfig.json
@@ -10,6 +14,10 @@
 !.prettierrc
 !src/
 !src/**
+!scripts/
+!scripts/mock-preview/
+!scripts/mock-preview/**
+!scripts/verify-api-coverage.mjs
 !tests/
 !tests/**
 !Caddyfile

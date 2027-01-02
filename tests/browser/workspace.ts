@@ -18,6 +18,24 @@ async function localCode(id: string) {
 }
 
 export const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+
+export async function profileAction(page: Page, action: 'Выйти' | 'Настройки профиля') {
+  await page.getByRole('button', { name: /Меню профиля/ }).click()
+  await page
+    .getByRole('dialog', { name: 'Профиль', exact: true })
+    .getByRole('button', { name: action, exact: true })
+    .click()
+}
+
+export async function planLesson(page: Page, name: string) {
+  await button(page, 'Новое занятие').click()
+  const form = page.locator('[data-ui="lesson-editor"]')
+  const student = form.getByRole('combobox', { name: 'Ученик', exact: true })
+  await student.click()
+  await form.getByRole('option', { name }).click()
+  await expect(student).toHaveValue(name)
+}
+
 export async function registrationCode(id: string) {
   let code: string | undefined
   await expect
@@ -106,7 +124,7 @@ export async function seedWorkspace(page: Page, slot?: LessonSlot) {
 
 export async function openWorkspace(page: Page, slot?: LessonSlot) {
   const today = await seedWorkspace(page, slot)
-  await page.goto('/')
+  await page.goto('/cabinet')
   await expect(page.locator('[data-ui="agenda"]')).toBeVisible()
   return today
 }
