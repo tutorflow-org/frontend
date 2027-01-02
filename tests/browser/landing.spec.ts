@@ -60,7 +60,11 @@ test(
     const demo = page.frameLocator('#workspace-view iframe')
     await expect(demo.getByText('Ближайшие занятия').first()).toBeVisible()
     await button(page, 'Ученик').click()
-    await expect(demo.getByText('Следующее занятие').first()).toBeVisible()
+    await expect(
+      demo.locator('[data-ui=student-home]').getByRole('button', {
+        name: /Следующее занятие|Идёт занятие/,
+      }),
+    ).toBeVisible()
     await button(page, 'Закрыть демо').click()
     await expect(page).toHaveURL(/\/$/)
     await expect(register).toBeInViewport()
@@ -89,7 +93,7 @@ for (const [width, height] of [
   [1366, 768],
   [390, 844],
 ] as const) {
-  test(`Прокрутка ведёт к тарифам без смены вкладки при ширине ${width} px`, async ({ page }) => {
+  test(`Прокрутка ведёт к витрине без смены вкладки при ширине ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await page.goto('/#fennec-schedule')
@@ -105,7 +109,7 @@ for (const [width, height] of [
     expect(await page.evaluate(() => window.scrollY)).toBe(before)
     await page.mouse.move(width / 2, height / 2)
     await page.mouse.wheel(0, height)
-    await expect(page.locator('#pricing-title')).toBeInViewport()
+    await expect(page.locator('#shop-title')).toBeInViewport()
     await expect(page.locator('.flow-choices')).not.toBeInViewport()
     await expect(page.locator('[data-feature=students]')).toHaveAttribute(
       'aria-current',

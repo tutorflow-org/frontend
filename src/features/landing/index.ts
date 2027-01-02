@@ -1,6 +1,7 @@
 import '../../styles/landing.css'
 import '../../styles/showcase.css'
 import './mount'
+import './ShopShelf'
 import './app.js'
 import './features.js'
 import './pricing.js'

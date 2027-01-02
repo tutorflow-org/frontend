@@ -751,6 +751,8 @@ h2 {
     transform: none;
   }
   nav.open {
+    max-height: calc(100dvh - 100px);
+    overflow-y: auto;
     display: grid;
     gap: 0;
     animation: sheet 0.33s var(--speed);
@@ -2390,9 +2392,10 @@ main > section:not(.about, .features)::after,
 
 @media (min-width: 861px) and (min-aspect-ratio: 9/10), (min-width: 1141px) {
   header #links {
-    left: 50%;
-    gap: clamp(20px, 3vw, 60px);
-    font-size: clamp(1rem, 1.18vw, 1.5rem);
+    position: static;
+    transform: none;
+    gap: clamp(12px, 1.5vw, 36px);
+    font-size: clamp(14px, 1.16vw, 23px);
   }
 }
 /* Each plan opens its own ticket, with the active billing period. */
@@ -3072,12 +3075,6 @@ main > section:not(.about, .features)::after,
 .sign-in:hover {
   color: var(--accent);
 }
-@media (min-width: 1141px) and (max-width: 1410px) {
-  header #links {
-    gap: 2vw;
-    left: 48%;
-  }
-}
 nav a,
 .start {
   white-space: nowrap;
@@ -3088,11 +3085,6 @@ nav a,
     box-shadow 0.25s;
 }
 @media (min-width: 861px) and (max-width: 1180px) and (min-aspect-ratio: 9/10) {
-  header #links {
-    left: 47%;
-    gap: 1.3vw;
-    font-size: clamp(0.85rem, 1.45vw, 1rem);
-  }
   .top-actions {
     gap: 1.25vw;
   }

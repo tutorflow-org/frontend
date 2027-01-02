@@ -8,6 +8,8 @@ if (url.pathname === '/' && url.searchParams.has('panel')) {
 if (url.pathname === '/' || url.pathname === '/index.html') {
   // Демо не запрашивает профиль и не зависит от готовности API.
   void import('./features/landing')
+} else if (/^\/shop(?:\/|$)/.test(url.pathname) || /^\/checkout\/?$/.test(url.pathname)) {
+  void import('./features/shop/mount')
 } else {
   void import('./main')
 }

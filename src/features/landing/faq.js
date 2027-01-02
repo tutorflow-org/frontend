@@ -22,7 +22,7 @@ for (const a of routes) a.href = hashFor(a.dataset.go)
 function direct() {
   const anchor = location.hash.replace(/^#(?:fennec-)?/, '')
   const id = anchor === 'start' ? 'signup' : anchor
-  if (['about', 'signup', 'faq'].includes(id)) jump(document.getElementById(id), false)
+  if (['about', 'shop', 'signup', 'faq'].includes(id)) jump(document.getElementById(id), false)
   if (id === 'fennec') window.scrollTo({ top: 0, behavior: 'instant' })
 }
 onSectionChange(direct)
