@@ -1,5 +1,7 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useId } from 'react'
+import { ChevronDown, Link2, Paperclip, Plus } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
+import { Pocket } from '../../ui/fenloop/Marks'
 import { Failure } from '../../api/client'
 import { useWorkspace } from '../../shared/workspace'
 
@@ -17,51 +19,55 @@ function LibraryPicker({ items, add }: { items: Upload[]; add: (item: Upload) =>
     queryFn: ({ signal }) => api.materials(query, signal),
   })
   return (
-    <details onToggle={(event) => expand(event.currentTarget.open)}>
-      <summary>Выбрать из библиотеки</summary>
-      <label>
-        Поиск в библиотеке
-        <input
-          type="search"
-          value={search}
-          maxLength={240}
-          onChange={(event) => {
-            find(event.target.value)
-            setOffset(0)
-          }}
-        />
-      </label>
-      {library.isError ? (
-        <button type="button" className="link" onClick={() => void library.refetch()}>
-          Повторить запрос
-        </button>
-      ) : !library.data ? (
-        <p>Загружаем…</p>
-      ) : library.data.length ? (
-        library.data.slice(0, 20).map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className="btn wide"
-            disabled={items.some((row) => row.id === item.id)}
-            onClick={() => add({ key: crypto.randomUUID(), id: item.id, title: item.title })}
-          >
-            {item.title}
+    <details className="mt-chooser" onToggle={(event) => expand(event.currentTarget.open)}>
+      <summary>
+        <Pocket size={20} /> Выбрать из библиотеки <ChevronDown size={18} aria-hidden />
+      </summary>
+      <div className="mt-choices">
+        <label>
+          Поиск в библиотеке
+          <input
+            type="search"
+            value={search}
+            maxLength={240}
+            onChange={(event) => {
+              find(event.target.value)
+              setOffset(0)
+            }}
+          />
+        </label>
+        {library.isError ? (
+          <button type="button" className="link" onClick={() => void library.refetch()}>
+            Повторить запрос
           </button>
-        ))
-      ) : (
-        <small>Материалов нет</small>
-      )}
-      {offset > 0 && (
-        <button type="button" className="link" onClick={() => setOffset(offset - 20)}>
-          Назад
-        </button>
-      )}
-      {library.data && library.data.length > 20 && (
-        <button type="button" className="link" onClick={() => setOffset(offset + 20)}>
-          Дальше
-        </button>
-      )}
+        ) : !library.data ? (
+          <p>Загружаем…</p>
+        ) : library.data.length ? (
+          library.data.slice(0, 20).map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className="btn wide"
+              disabled={items.some((row) => row.id === item.id)}
+              onClick={() => add({ key: crypto.randomUUID(), id: item.id, title: item.title })}
+            >
+              {item.title}
+            </button>
+          ))
+        ) : (
+          <small>Материалов нет</small>
+        )}
+        {offset > 0 && (
+          <button type="button" className="link" onClick={() => setOffset(offset - 20)}>
+            Назад
+          </button>
+        )}
+        {library.data && library.data.length > 20 && (
+          <button type="button" className="link" onClick={() => setOffset(offset + 20)}>
+            Дальше
+          </button>
+        )}
+      </div>
     </details>
   )
 }
@@ -129,6 +135,8 @@ export function AttachmentInputs({ queue }: { queue: ReturnType<typeof useFileQu
   const { profile } = useWorkspace()
   const { items, setItems, url, setUrl, limit, markChanges } = queue
   const [message, setMessage] = useState('')
+  const fileHelp = useId()
+  const linkId = useId()
   function update(next: Upload[], link = url) {
     setItems(next)
     markChanges(next, link)
@@ -155,10 +163,13 @@ export function AttachmentInputs({ queue }: { queue: ReturnType<typeof useFileQu
   return (
     <>
       {items.map((row) => (
-        <div key={row.key} className="material-row" data-ui="prepared-file">
-          <strong>{row.title}</strong>
-          {row.error && <p role="alert">{row.error}</p>}
-          {row.id && <small>Готово к отправке</small>}
+        <div key={row.key} className="mt-prepared" data-ui="prepared-file">
+          {row.url ? <Link2 size={20} aria-hidden /> : <Paperclip size={20} aria-hidden />}
+          <div>
+            <strong>{row.title}</strong>
+            {row.error && <p role="alert">{row.error}</p>}
+            {row.id && <small>Готово к отправке</small>}
+          </div>
           <button
             type="button"
             className="link"
@@ -170,41 +181,57 @@ export function AttachmentInputs({ queue }: { queue: ReturnType<typeof useFileQu
       ))}
       {items.length < limit && (
         <>
-          <label>
-            Загрузить с устройства
-            <input
-              type="file"
-              disabled={!!url.trim()}
-              accept=".jpeg,.jpg,.png,.pdf"
-              multiple={limit > 1}
-              onChange={(e) => {
-                files(e.target.files)
-                e.target.value = ''
-              }}
-            />
-          </label>
-          <small>
-            PDF, JPEG и PNG до {profile.role === 'student' ? 5 : 25} МБ
-            {limit > 1 ? ' — до пяти вложений' : ''}
-          </small>
+          <div className="file-choice">
+            <label>
+              <span>
+                <Paperclip size={18} aria-hidden />
+                Загрузить с устройства
+              </span>
+              <input
+                type="file"
+                aria-describedby={fileHelp}
+                disabled={!!url.trim()}
+                accept=".jpeg,.jpg,.png,.pdf"
+                multiple={limit > 1}
+                onChange={(e) => {
+                  files(e.target.files)
+                  e.target.value = ''
+                }}
+              />
+            </label>
+            <small id={fileHelp}>
+              PDF, JPEG и PNG до {profile.role === 'student' ? 5 : 25} МБ
+              {limit > 1 ? ', до пяти файлов' : ''}
+            </small>
+          </div>
           {profile.role === 'tutor' && (
             <>
-              {' '}
-              <label>
-                Ссылка
-                <input
-                  type="url"
-                  maxLength={2083}
-                  value={url}
-                  onChange={(e) => {
-                    setUrl(e.target.value)
-                    markChanges(items, e.target.value)
-                  }}
-                />
-              </label>
-              <button type="button" className="btn" disabled={!url.trim()} onClick={addLink}>
-                Добавить ссылку
-              </button>
+              <div className="mt-link-field">
+                <label htmlFor={linkId}>Ссылка</label>
+                <div className="mt-link-row">
+                  <input
+                    id={linkId}
+                    type="url"
+                    placeholder="https://"
+                    maxLength={2083}
+                    value={url}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                        e.preventDefault()
+                        addLink()
+                      }
+                    }}
+                    onChange={(e) => {
+                      setUrl(e.target.value)
+                      markChanges(items, e.target.value)
+                    }}
+                  />
+                  <button type="button" className="btn" disabled={!url.trim()} onClick={addLink}>
+                    <Plus size={18} aria-hidden /> Добавить ссылку
+                  </button>
+                </div>
+                {url.trim() && <small>Добавьте ссылку или очистите поле.</small>}
+              </div>
               {limit > 1 && !url.trim() && (
                 <LibraryPicker items={items} add={(row) => update([...items, row])} />
               )}
@@ -213,8 +240,6 @@ export function AttachmentInputs({ queue }: { queue: ReturnType<typeof useFileQu
         </>
       )}
       {message && <p role="alert">{message}</p>}
-
-      {url.trim() && <small>Добавьте ссылку или очистите поле.</small>}
     </>
   )
 }

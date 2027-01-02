@@ -2,6 +2,11 @@ import { test, expect, type Page } from '@playwright/test'
 import { openWorkspace, button } from './workspace'
 import { connectStudent, openConnectedLesson } from './invitations'
 
+async function choose(page: Page, field: RegExp, option: RegExp) {
+  await page.getByRole('button', { name: field }).click()
+  await page.getByRole('menuitemradio', { name: option }).click()
+}
+
 test(
   'Без подключения можно исправить условие и срок, отмена сохраняет историю',
   { tag: ['@BR-021', '@BR-026'] },
@@ -9,10 +14,11 @@ test(
     await openWorkspace(page)
     await page.goto('/tutor/work')
     await button(page, 'Новое задание').click()
-    await page.getByRole('combobox', { name: 'Ученик' }).selectOption({ label: 'Анна Орлова' })
+    await page.getByRole('combobox', { name: 'Ученик' }).click()
+    await page.getByRole('option', { name: 'Анна Орлова' }).click()
     await page.getByLabel('Название задания').fill('Чтение')
     await page.getByLabel('Условие', { exact: true }).fill('Прочитайте § 10')
-    await page.getByRole('combobox', { name: 'Как сдать' }).selectOption('check')
+    await choose(page, /^Как сдать/, /^Достаточно отметки/)
     await expect(page.getByRole('dialog')).toContainText('Ученик пока не подключён')
     await page.getByLabel('Ссылка', { exact: true }).fill('https://example.org/reading')
     await button(page, 'Добавить ссылку').click()
@@ -73,7 +79,12 @@ test(
       await page.getByLabel('Условие', { exact: true }).fill('Запишите ответ')
       await page.getByLabel('Ссылка', { exact: true }).fill('https://example.org/grammar')
       await button(page, 'Добавить ссылку').click()
-      await page.getByRole('combobox', { name: 'Проверка', exact: true }).selectOption('points')
+      const grading = page.getByRole('button', { name: /^Проверка / })
+      await choose(page, /^Как сдать/, /^Достаточно отметки/)
+      await expect(grading).toBeHidden()
+      await choose(page, /^Как сдать/, /^Прислать решение/)
+      await expect(grading).toBeVisible()
+      await choose(page, /^Проверка /, /^Баллы/)
       await page.getByLabel('Максимум баллов').fill('4')
       const issued = page.waitForRequest(
         (r) => r.url().endsWith('/api/homework') && r.method() === 'POST',
@@ -184,10 +195,11 @@ test(
       await connectStudent(page, student)
       await page.goto('/tutor/work')
       await button(page, 'Новое задание').click()
-      await page.getByRole('combobox', { name: 'Ученик' }).selectOption({ label: 'Анна Орлова' })
+      await page.getByRole('combobox', { name: 'Ученик' }).click()
+      await page.getByRole('option', { name: 'Анна Орлова' }).click()
       await page.getByLabel('Название задания').fill('Чтение')
       await page.getByLabel('Условие', { exact: true }).fill('Прочитайте § 10')
-      await page.getByRole('combobox', { name: 'Как сдать' }).selectOption('check')
+      await choose(page, /^Как сдать/, /^Достаточно отметки/)
       await button(page, 'Выдать задание').click()
       const row = page.locator('[data-ui="homework-row"]')
       await expect(row).toHaveCount(1)

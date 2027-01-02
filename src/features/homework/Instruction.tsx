@@ -1,9 +1,11 @@
+import { RecipientPicker } from '../../ui/RecipientPicker'
 import { DeadlineField } from '../../ui/DeadlineField'
 import { useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router'
 import type { Models } from '../../api/client'
+import { ChoiceMenu } from '../../designbook/demo/ChoiceMenu'
 import { useWorkspace } from '../../shared/workspace'
 import { useSave } from '../../shared/useCommand'
 import { Sheet, Notice, useEditorExit } from '../../ui/primitives'
@@ -100,17 +102,18 @@ export function Instruction({ work }: { work?: Work }) {
               {selected ? (
                 <strong>{students.find((s) => s.id === selected)?.name}</strong>
               ) : (
-                <label>
-                  Ученик
-                  <select {...register('student')} required disabled={filesDirty && !!student}>
-                    <option value="">Выберите ученика</option>
-                    {students.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <Controller
+                  control={control}
+                  name="student"
+                  rules={{ required: true }}
+                  render={({ field }) => (
+                    <RecipientPicker
+                      value={field.value}
+                      onChange={field.onChange}
+                      disabled={filesDirty && !!student}
+                    />
+                  )}
+                />
               )}
               {student &&
                 (connection.isError ? (
@@ -144,24 +147,60 @@ export function Instruction({ work }: { work?: Work }) {
           <AttachmentInputs queue={queue} />
           {!work && (
             <>
-              <label>
-                Как сдать
-                <select {...register('completion')}>
-                  <option value="solution">Прислать решение</option>
-                  <option value="check">Достаточно отметки</option>
-                </select>
-              </label>
+              <Controller
+                name="completion"
+                control={control}
+                render={({ field }) => (
+                  <ChoiceMenu
+                    label="Как сдать"
+                    value={field.value}
+                    onChange={field.onChange}
+                    options={[
+                      {
+                        id: 'solution',
+                        label: 'Прислать решение',
+                        detail: 'Ответ текстом или файлом',
+                      },
+                      {
+                        id: 'check',
+                        label: 'Достаточно отметки',
+                        detail: 'Ученик нажмёт «Выполнено» и получит зачёт',
+                      },
+                    ]}
+                  />
+                )}
+              />
               {completion === 'solution' && (
                 <>
-                  <label>
-                    Проверка
-                    <select {...register('grading')}>
-                      <option value="pass">Зачёт</option>
-                      <option value="points">Баллы</option>
-                      <option value="mark">Оценка от 1 до 5</option>
-                      <option value="auto">Автоматический зачёт</option>
-                    </select>
-                  </label>
+                  <Controller
+                    name="grading"
+                    control={control}
+                    render={({ field }) => (
+                      <ChoiceMenu
+                        label="Проверка"
+                        value={field.value}
+                        onChange={field.onChange}
+                        options={[
+                          { id: 'pass', label: 'Зачёт', detail: 'Вы решаете, зачесть ли работу' },
+                          {
+                            id: 'points',
+                            label: 'Баллы',
+                            detail: 'Вы задаёте максимум, шаг — 0,5 балла',
+                          },
+                          {
+                            id: 'mark',
+                            label: 'Оценка от 1 до 5',
+                            detail: 'Вы ставите оценку за решение',
+                          },
+                          {
+                            id: 'auto',
+                            label: 'Автоматический зачёт',
+                            detail: 'Сразу после отправки решения',
+                          },
+                        ]}
+                      />
+                    )}
+                  />
                   {grading === 'points' && (
                     <label>
                       Максимум баллов

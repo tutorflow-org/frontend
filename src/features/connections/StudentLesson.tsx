@@ -1,7 +1,8 @@
 import { useLive } from '../../learning/context'
 import { lessonTopic } from '../../shared/calendar'
 import { useQuery } from '@tanstack/react-query'
-import { CalendarClock } from 'lucide-react'
+import { Almanac, Timepiece } from '../../ui/fenloop/Marks'
+import { Tag } from '../../ui/fenloop/Controls'
 import { useSearchParams } from 'react-router'
 import { RelatedHomework } from '../homework/Homework'
 import { AttachedMaterials } from '../materials/Materials'
@@ -9,6 +10,7 @@ import { Avatar, Sheet } from '../../ui/primitives'
 import { useWorkspace } from '../../shared/workspace'
 import { cap, dateOf, lessonState, lessonTime, minutes, pretty, shift } from '../../shared/time'
 import { calendarPeriod, studentReadOptions, validDate } from './studentCalendar'
+import './studentLesson.css'
 
 export function StudentLessonPanel({ id }: { id: string | null }) {
   const live = useLive()
@@ -23,6 +25,7 @@ export function StudentLessonPanel({ id }: { id: string | null }) {
     ...studentReadOptions,
   })
   const row = detail.data?.lessons.find((item) => item.id === id)
+  const start = row && dateOf(row.starts_at, zone)
   return (
     <Sheet title="Занятие" id="student-lesson" close={close}>
       <div className="sheet-body">
@@ -35,43 +38,54 @@ export function StudentLessonPanel({ id }: { id: string | null }) {
           </div>
         ) : id && detail.isPending ? (
           <p role="status">Загружаем занятие…</p>
-        ) : !row ? (
+        ) : !row || !start ? (
           <p role="alert">Занятие недоступно</p>
         ) : (
           <>
-            <div className="identity">
+            <div className="sl-tutor">
               <Avatar personId={row.tutor_id} name={row.tutor_name} />
               <div>
-                <h2>{row.tutor_name}</h2>
-                {lessonTopic(row) && <p className="lesson-topic">{lessonTopic(row)}</p>}
-                <small>{lessonState(row, now)}</small>
+                <small>Репетитор</small>
+                <h3>{row.tutor_name}</h3>
               </div>
+              <Tag
+                tone={
+                  row.status === 'completed'
+                    ? 'mint'
+                    : row.status === 'cancelled'
+                      ? 'neutral'
+                      : 'blue'
+                }
+              >
+                {lessonState(row, now)}
+              </Tag>
             </div>
-            <div className="date-box">
-              <CalendarClock size={23} />
+            {lessonTopic(row) && <p className="lesson-topic">{lessonTopic(row)}</p>}
+            <div className="sl-time">
               <div>
-                <strong>
-                  {cap(
-                    pretty(dateOf(row.starts_at, zone), {
-                      weekday: 'long',
-                      day: 'numeric',
-                      month: 'long',
-                      year: 'numeric',
-                    }),
-                  )}
-                </strong>
-                <small>
-                  {lessonTime(row, zone)}, {minutes(row)} мин
-                </small>
+                <Almanac />
+                <time dateTime={start}>
+                  <b>
+                    {pretty(start)} {start.slice(0, 4)}
+                  </b>
+                  <small>{cap(pretty(start, { weekday: 'long' }))}</small>
+                </time>
+              </div>
+              <div>
+                <Timepiece />
+                <div>
+                  <b>{lessonTime(row, zone)}</b>
+                  <small>{minutes(row)} мин</small>
+                </div>
               </div>
             </div>
+            {row.overlaps && <p className="meta overlap-label">Пересечение с другим занятием</p>}
             {live && (
               <>
                 <RelatedHomework lesson={row.id} />
                 <AttachedMaterials lesson={row.id} />
               </>
             )}
-            {row.overlaps && <p className="meta overlap-label">Пересечение с другим занятием</p>}
           </>
         )}
       </div>

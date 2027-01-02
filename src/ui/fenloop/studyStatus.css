@@ -1,0 +1,11 @@
+.fl-study-status {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+}
+.fl-study-status .fl-tag {
+  font-weight: 560;
+  font-size: 15px;
+  white-space: normal;
+  padding: 5px 12px;
+}

@@ -70,6 +70,18 @@
   cursor: pointer;
   font: inherit;
 }
+.date-pop {
+  --surface: var(--fl-panel, Canvas);
+  --ink: var(--fl-ink, CanvasText);
+  --line: var(--fl-line, #e6e1d8);
+  --muted: var(--fl-muted, #716861);
+  --hover: var(--fl-tint, #f4f1e9);
+  --focus: var(--fl-strong, #a93308);
+  font-family: var(--fl-font, var(--font));
+  box-shadow:
+    0 16px 54px #21170f2b,
+    0 3px 8px #21170f0d;
+}
 .date-head,
 .date-foot {
   display: flex;
@@ -78,25 +90,30 @@
 }
 .date-head h2 {
   margin: 0;
-  font: 650 18px/1.4 var(--font);
+  font: 650 18px/1.4 var(--fl-font, var(--font));
   letter-spacing: -0.03em;
 }
 .date-head button {
-  width: 37px;
-  height: 37px;
+  width: 38px;
+  height: 38px;
+  background: var(--hover);
+  border-radius: 50%;
 }
 .date-days {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   gap: 3px;
-  margin: 9px 0 12px;
+  margin: 12px 0;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
 .date-days span {
   font-size: 14px;
-  color: var(--secondary);
-  padding-block: 3px 6px;
+  color: var(--muted);
+  padding-block: 4px 8px;
+}
+.date-days span:nth-child(n + 6) {
+  color: var(--focus);
 }
 .date-days button {
   height: clamp(34px, 5dvh, 40px);
@@ -104,9 +121,15 @@
 }
 .date-days [data-other='true'] {
   color: var(--muted);
+  font-weight: 400;
 }
 .picker-pop button:hover:not(:disabled) {
   background: var(--hover);
+}
+.date-head button:hover:not(:disabled),
+.date-days button:hover:not(:disabled) {
+  background: var(--fl-sky, var(--hover));
+  color: var(--focus);
 }
 .date-days button[aria-current='date'] {
   font-weight: 750;
@@ -114,8 +137,9 @@
   box-shadow: inset 0 0 0 1.5px currentColor;
 }
 .date-days button[aria-pressed='true']:not(:disabled) {
-  color: var(--on-action, #fff);
-  background: var(--action, #29211c);
+  color: var(--fl-on-blue, #fff);
+  background: var(--fl-blue, var(--action));
+  font-weight: 650;
   box-shadow: none;
 }
 .picker-pop button:focus-visible {
@@ -136,6 +160,7 @@
 }
 .date-foot button:first-child {
   color: var(--focus);
+  background: var(--fl-sky, var(--hover));
   font-weight: 650;
 }
 .price-entry input[type='number'] {

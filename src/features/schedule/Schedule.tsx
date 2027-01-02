@@ -16,6 +16,8 @@ import {
   intervalZone,
 } from '../../shared/time'
 import { Empty, Heading } from '../../ui/primitives'
+import { DateField, DatePicker } from '../../ui/DateField'
+import { Almanac } from '../../ui/fenloop/Marks'
 import { groupLessons, lessonName, lessonTopic, hasOverlap } from '../../shared/calendar'
 import { calendarPeriod, studentReadOptions, validDate } from '../connections/studentCalendar'
 import type { CalendarLesson } from '../../api/client'
@@ -98,15 +100,18 @@ export function Schedule({
         sub={'Местное время, ' + zoneText}
         action={
           readOnly ? (
-            <input
-              className="calendar-date"
-              type="date"
-              aria-label="Дата календаря"
-              value={date}
-              onChange={(e) => {
-                if (e.target.value) go(e.target.value)
-              }}
-            />
+            <div className="calendar-date">
+              <DateField
+                label="Дата календаря"
+                hideLabel
+                align="end"
+                value={date}
+                today={today}
+                onChange={(value) => {
+                  if (value) go(value)
+                }}
+              />
+            </div>
           ) : (
             <>
               {filter}
@@ -130,7 +135,20 @@ export function Schedule({
             <button className="icon-btn" aria-label="Вперёд по календарю" onClick={() => move(1)}>
               <ChevronRight />
             </button>
-            <strong>{range.replace(' г.', '')}</strong>
+            {readOnly ? (
+              <strong>{range.replace(' г.', '')}</strong>
+            ) : (
+              <DatePicker
+                label={'Перейти к дате, ' + range}
+                className="cal-jump"
+                value={date}
+                today={today}
+                onChange={go}
+              >
+                <Almanac size={19} />
+                <strong>{range.replace(' г.', '')}</strong>
+              </DatePicker>
+            )}
           </div>
           <button className="btn today" onClick={() => go(today)}>
             Сегодня

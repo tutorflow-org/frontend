@@ -1,20 +1,6 @@
 .lesson-menu {
   z-index: 20;
 }
-.lesson-links {
-  flex-wrap: wrap;
-  margin-top: 16px;
-}
-.series-edit {
-  margin: 8px 3px 0;
-}
-.lesson-restore {
-  justify-content: stretch;
-  margin-top: 10px;
-}
-.lesson-restore .btn {
-  flex-grow: 1;
-}
 .lesson-undo > [role='status'] {
   display: flex;
   align-items: center;

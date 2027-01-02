@@ -1,0 +1,65 @@
+.settings-zone.choice-field {
+  font-size: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.settings-zone label {
+  display: block;
+  font: inherit;
+}
+.settings-zone .choice-trigger {
+  height: 47px;
+}
+.settings-zone > small {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.picker-pop.settings-zone-menu {
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  border-radius: 17px;
+  min-width: min(295px, 100vw - 20px);
+  max-width: calc(100vw - 20px);
+  max-height: min(360px, 100dvh - 20px);
+  overflow: hidden;
+}
+.settings-zone-search {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 0 8px 4px;
+}
+.settings-zone-search input {
+  width: 100%;
+  min-width: 0;
+  font-size: 16px;
+  border-radius: 11px;
+}
+.settings-zone-search input:focus {
+  outline: none;
+  border-color: var(--focus);
+}
+.settings-zone-search button {
+  color: var(--secondary);
+  flex: 0 0 40px;
+  height: 44px;
+}
+.settings-zone-options {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.settings-zone-options .choice-item:hover {
+  background: var(--hover);
+}
+.settings-zone-options [aria-selected='true'] {
+  background: var(--soft);
+}
+.settings-zone-options .choice-item[data-highlighted] {
+  box-shadow: inset 0 0 0 1px var(--focus);
+}
+.settings-zone-menu p {
+  padding: 8px 12px 14px;
+  font-size: 15px;
+}

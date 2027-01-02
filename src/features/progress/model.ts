@@ -9,6 +9,22 @@ export function lastDays(today: string, count: number): Period {
   return { start: shift(today, 1 - count), end: today }
 }
 
+export function periodFromSearch(params: URLSearchParams, today: string): Period {
+  const parsed = (value: string | null) => {
+    if (!value) return ''
+    try {
+      return /^\d{4}-\d{2}-\d{2}$/.test(value) && day(value).year > 0 ? value : ''
+    } catch {
+      return ''
+    }
+  }
+  if (params.has('from') && params.has('to')) {
+    return { start: parsed(params.get('from')), end: parsed(params.get('to')) }
+  }
+  const days = Number(params.get('days'))
+  return lastDays(today, days === 7 || days === 90 ? days : 30)
+}
+
 export function periodError({ start, end }: Period) {
   if (!start || !end) return 'Укажите начало и конец периода.'
   try {
@@ -73,3 +89,23 @@ export function groupResults(rows: Result[]) {
   }
   return [...groups]
 }
+
+// Одна выдача может содержать несколько попыток. В счётчике она занимает одну строку.
+export function workGroups(data: Summary) {
+  const all = groupResults(data.results)
+  const matches = (ids: string[]) => {
+    const set = new Set(ids)
+    return all.filter(([, rows]) => rows.some((row) => set.has(row.id)))
+  }
+  return {
+    all,
+    check: matches(data.check),
+    revise: matches(data.revise),
+    overdue: matches(data.overdue),
+    review: all.filter(([, rows]) =>
+      rows.some((row) => row.review_positions.length || row.skipped_positions.length),
+    ),
+  }
+}
+
+export type ResultFilter = keyof ReturnType<typeof workGroups>

@@ -1,14 +1,17 @@
 import { useId, useState, useRef, type ReactNode } from 'react'
-import { Loupe as Search } from './Marks'
+import { Loupe as Search, Pair } from './Marks'
 import { Check, ChevronDown, X } from 'lucide-react'
 import { Face } from './Controls'
 import './learning.css'
+
+const allStudents = { id: '', name: 'Все ученики' }
 
 export function StudentPicker({
   options,
   value,
   onChange,
   required = false,
+  disabled = false,
   inspect,
   initial = false,
   label = 'Ученик',
@@ -18,6 +21,7 @@ export function StudentPicker({
   value: string
   onChange: (id: string) => void
   required?: boolean
+  disabled?: boolean
   inspect?: (id: string) => void
   initial?: boolean
   label?: string
@@ -30,7 +34,11 @@ export function StudentPicker({
   const input = useRef<HTMLInputElement>(null)
   const selected = options.find((s) => s.id === value)
   const pattern = query.trim().toLowerCase().replaceAll('ё', 'е')
-  const found = options.filter((s) => s.name.toLowerCase().replaceAll('ё', 'е').includes(pattern))
+  const found: typeof options = pattern
+    ? options.filter((s) => s.name.toLowerCase().replaceAll('ё', 'е').includes(pattern))
+    : required
+      ? options
+      : [allStudents, ...options]
   function close() {
     expand(false)
     update('')
@@ -77,13 +85,15 @@ export function StudentPicker({
           role="combobox"
           data-initial-focus={initial || undefined}
           required={required}
+          disabled={disabled}
           ref={input}
           autoComplete="off"
+          title={open ? undefined : selected?.name}
           aria-controls={key + '-rows'}
           aria-expanded={open}
           aria-autocomplete="list"
           aria-activedescendant={open && found[index] ? key + '-' + index : undefined}
-          placeholder={open ? 'Поиск по имени' : required ? 'Выберите ученика' : 'Все ученики'}
+          placeholder={open ? 'Поиск по имени' : required ? 'Выберите ученика' : allStudents.name}
           value={open ? query : (selected?.name ?? '')}
           onClick={showOptions}
           onFocus={(e) => {
@@ -112,13 +122,14 @@ export function StudentPicker({
             } else if (e.key === 'Tab') close()
           }}
         />
-        {value && !open ? (
-          <button aria-label="Очистить выбор" type="button" onClick={() => pick('')}>
-            <X size={17} />
-          </button>
-        ) : (
-          <ChevronDown size={16} />
-        )}
+        {!disabled &&
+          (value && !open ? (
+            <button aria-label="Очистить выбор" type="button" onClick={() => pick('')}>
+              <X size={17} />
+            </button>
+          ) : (
+            <ChevronDown size={18} aria-hidden />
+          ))}
       </div>
       {open && (
         <div role="listbox" aria-label="Список учеников" id={key + '-rows'} className="fl-choices">
@@ -127,21 +138,32 @@ export function StudentPicker({
               id={key + '-' + i}
               key={s.id}
               role="option"
+              className={s === allStudents ? 'fl-all-students' : undefined}
               aria-selected={value === s.id}
               data-active={index === i}
               onMouseDown={(e) => e.preventDefault()}
               onMouseMove={() => focus(i)}
               onClick={() => pick(s.id)}
             >
-              <Face name={s.name} portrait={s.portrait} />
+              {s === allStudents ? (
+                <span className="fl-group-icon">
+                  <Pair size={21} />
+                </span>
+              ) : (
+                <Face name={s.name} portrait={s.portrait} />
+              )}
               <span>
                 {s.name}
                 {s.hint && <small>{s.hint}</small>}
               </span>
-              {value === s.id && <Check size={18} />}
+              {value === s.id && <Check className="fl-choice-check" size={18} aria-hidden />}
             </div>
           ))}
-          {!found.length && <p role="status">Такого ученика нет. Проверьте имя.</p>}
+          {!found.length && (
+            <p role="status">
+              {options.length ? 'Такого ученика нет. Проверьте имя.' : 'Список учеников пока пуст.'}
+            </p>
+          )}
         </div>
       )}
       {inspect && selected && (

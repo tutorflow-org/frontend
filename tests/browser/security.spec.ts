@@ -71,6 +71,7 @@ test(
 
     await page.goto('/cabinet')
     await profileAction(page, 'Настройки профиля')
+    await button(page, 'Безопасность').click()
     await button(page, 'Изменить пароль').click()
     await page.getByLabel('Текущий пароль', { exact: true }).fill(initial)
     await newPassword(page, password)

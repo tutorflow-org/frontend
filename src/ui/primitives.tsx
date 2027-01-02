@@ -113,6 +113,7 @@ export function useEditorExit(close: () => void) {
 }
 
 export function Sheet({
+  focusTitle = false,
   isLeaving,
   title,
   headerActions,
@@ -123,6 +124,7 @@ export function Sheet({
   id,
 }: {
   title: ReactNode
+  focusTitle?: boolean
   headerActions?: ReactNode
   children: ReactNode
   isLeaving?: () => boolean
@@ -168,9 +170,10 @@ export function Sheet({
           onOpenAutoFocus={(event) => {
             previous.current = document.activeElement as HTMLElement
             const root = event.currentTarget as HTMLElement
-            const field = matchMedia('(min-width:761px)').matches
-              ? root.querySelector<HTMLElement>('input, textarea, select')
-              : null
+            const field =
+              !focusTitle && matchMedia('(min-width:761px)').matches
+                ? root.querySelector<HTMLElement>('input, textarea, select')
+                : null
             const target = field || root.querySelector<HTMLElement>('h2')
             if (target) {
               event.preventDefault()

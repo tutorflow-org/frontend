@@ -61,6 +61,10 @@ test(
         case '/api/homework':
         case '/api/materials':
           return reply([])
+        case '/api/lessons':
+          expect(Date.parse(url.searchParams.get('start')!)).toBe(Date.parse('2026-12-23T21:00Z'))
+          expect(Date.parse(url.searchParams.get('end')!)).toBe(Date.parse('2026-12-31T21:00Z'))
+          return reply([])
         case '/api/finances/paid':
         case '/api/finances/outstanding': {
           const income = url.pathname.endsWith('/paid')
@@ -108,7 +112,9 @@ test(
     await expect(graph.getByRole('button')).toHaveCount(6)
     await expect(graph.getByRole('button', { name: /Июль 2026, 0 ₽/ })).toBeVisible()
     await expect(graph.getByRole('button', { name: /Декабрь 2026, 1\s800 ₽/ })).toBeVisible()
-    await expect(page.getByText(/Прогноз на/)).toHaveCount(0)
+    const forecast = page.locator('.fn-forecast')
+    await expect(forecast.getByRole('heading')).toHaveText('Прогноз на декабрь')
+    await expect(forecast.locator('strong')).toHaveText(/1\s800 ₽/)
     const selected = page.locator('.fn-plot [aria-pressed=true]')
     await page.locator('.ledger-row').click()
     const card = page.getByRole('dialog')
@@ -126,6 +132,7 @@ test(
       /Ноябрь 2026, 1\s800 ₽/,
     )
     await expect(selected).toHaveAttribute('aria-label', /Декабрь 2026, 0 ₽/)
+    await expect(forecast.locator('strong')).toHaveText('0 ₽')
     await expect(card).toContainText('Оплачено 18 ноя')
     expect(months.sort()).toEqual(['2026-11', '2026-12'])
     expect(outstandingRequests).toBe(dueBefore)
@@ -157,6 +164,8 @@ test(
     await expect(page.locator('.ledger-row')).toHaveCount(0)
     await expect(selected).toHaveAttribute('aria-label', /Декабрь 2026, 0 ₽/)
     await expect(page.locator('.fn-totals button').last()).toContainText(/2\s100/)
+    await expect(forecast.locator('strong')).toHaveText(/2\s100 ₽/)
+    await expect(forecast.getByText('За проведённые').locator('..')).toContainText(/2\s100 ₽/)
     expect(months).toEqual(['2026-12'])
     expect(writes).toHaveLength(3)
     expect(writes[2]).toEqual({ paid_on: draft, version: changed, price: 2100 })

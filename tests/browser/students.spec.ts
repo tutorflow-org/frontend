@@ -95,7 +95,15 @@ test(
       ['', /^12:00\s*13:00$/],
     ] as const) {
       await profileAction(page, 'Настройки профиля')
-      await page.getByLabel('Часовой пояс').selectOption(zone)
+      await button(page, 'Часовой пояс').click()
+      if (zone) {
+        const search = page.getByRole('combobox', { name: 'Поиск города или часового пояса' })
+        await search.fill('москва')
+        await expect(page.getByRole('option', { name: /Москва/ })).toContainText(zone)
+        await search.press('Enter')
+      } else {
+        await page.getByRole('option', { name: 'Автоматически', exact: true }).click()
+      }
       await button(page, 'Сохранить').click()
       await expect(page.getByRole('dialog')).toHaveCount(0)
       await page.reload()

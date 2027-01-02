@@ -17,8 +17,7 @@
   line-height: 1.55;
   font-size: 16px;
 }
-.fl-records .message-row small,
-.fl-records .material-row small {
+.fl-records .message-row small {
   font-size: 15px;
   line-height: 1.5;
 }
@@ -33,73 +32,17 @@
 .main[data-ui='homework'] .material-toolbar a {
   min-height: 44px;
 }
-.fl-work-name,
-.fl-material-name {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  overflow-wrap: anywhere;
-}
-.fl-material-name {
-  flex-wrap: wrap;
-}
-.fl-work-name > svg,
-.fl-material-name > svg {
-  color: var(--hot);
-  flex: none;
-}
-.fl-work-name strong,
-.fl-material-name strong {
-  font-size: 17px;
-}
-.fl-work-open {
-  position: absolute;
-  right: 0;
-  top: calc(50% - 9px);
-  color: var(--muted);
-}
-.main[data-ui='homework'] .fl-records .message-row {
-  position: relative;
-  padding-right: 24px;
-}
-.main[data-ui='homework'] .fl-records .message-row > span:not(.fl-work-name),
-.main[data-ui='homework'] .fl-records .message-row > small {
-  padding-inline-start: 32px;
-}
-.main[data-ui='homework'] .message-row:last-child,
 .fl-records .material-row:last-of-type {
   padding-bottom: 0;
-}
-.fl-theme .main .material-toolbar .btn:is([aria-current='page'], [aria-pressed='true']) {
-  background: var(--soft);
-  border-color: var(--hot);
-  color: var(--hot);
-}
-.fl-theme .main[data-ui='materials'] .material-toolbar input {
-  margin-inline-start: auto;
 }
 .fl-theme .main .v-task span {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-@media (min-width: 1040px) {
-  .main[data-ui='homework'] .fl-records .message-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr);
-    align-items: center;
-  }
-  .main[data-ui='homework'] .fl-records .message-row > span:not(.fl-work-name),
-  .main[data-ui='homework'] .fl-records .message-row > small {
-    padding-inline-start: 0;
-  }
-}
 @media (max-width: 760px) {
   .fl-theme .main:is([data-ui='homework'], [data-ui='materials']) .page-heading {
     flex-wrap: wrap;
     gap: 14px;
-  }
-  .fl-theme .main[data-ui='materials'] .material-toolbar input {
-    max-width: none;
   }
   .fl-theme .main[data-ui='materials'] .v-actions {
     display: flex;

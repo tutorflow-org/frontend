@@ -1,5 +1,4 @@
 .at-desk,
-.at-settings,
 .at-section,
 .sheet-body.at-form {
   display: grid;
@@ -18,10 +17,6 @@
 .at-desk .card,
 .card.at-section {
   padding: var(--card-pad);
-}
-.at-settings > * {
-  padding-block: 20px;
-  border-top: 1px solid var(--line);
 }
 .at-section :is(p, h2, h3, ul),
 .sheet-body.at-form :is(h3, p) {
@@ -73,12 +68,7 @@ form.at-row {
   width: 78px;
   height: 78px;
 }
-.at-preview + .at-section {
-  flex: 1;
-  gap: 6px;
-  justify-items: start;
-}
-.at-settings summary {
+.at-history summary {
   cursor: pointer;
 }
 .at-history {

@@ -1,85 +1,25 @@
 import { DeadlineField } from '../../ui/DeadlineField'
 import { useState } from 'react'
+import { Check, PenLine, Undo2 } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { useWorkspace } from '../../shared/workspace'
 import { useSave } from '../../shared/useCommand'
-import { Confirm, Notice, Sheet, useEditorExit } from '../../ui/primitives'
-import { OpenAttachment } from '../../ui/OpenAttachment'
+import { Avatar, Confirm, Notice, Sheet, useEditorExit } from '../../ui/primitives'
 import { studentReadOptions } from '../connections/studentCalendar'
 import { AttachmentInputs, useFileQueue } from '../materials/AttachmentInputs'
 import { Instruction } from './Instruction'
+import { Files, WorkSummary, WorkText } from './WorkSummary'
 import {
   answerUnavailable,
   canReview,
   deadline,
   draftChanged,
   dueInput,
-  gradeLabel,
-  moment,
   returnDeadline,
-  statusLabels,
+  studentState,
   type Details,
   type Work,
 } from './summary'
-
-function Files({ id, files, answer = false }: { id: string; files: string[]; answer?: boolean }) {
-  const { api, profile } = useWorkspace()
-  return files.map((file, index) => {
-    const name = 'Вложение ' + (index + 1)
-    return (
-      <OpenAttachment
-        key={file}
-        title={name}
-        label={name}
-        read={(signal) =>
-          answer && profile.role === 'student'
-            ? api.homework.ownAnswer(file, signal)
-            : api.homework.file(profile.role === 'student', id, file, signal)
-        }
-      />
-    )
-  })
-}
-
-const events: Record<string, string> = {
-  assigned: 'Выдано',
-  connected: 'Подключение',
-  edited: 'Условие изменено',
-  deadline: 'Срок изменён',
-  submitted: 'Ответ',
-  graded: 'Результат',
-  returned: 'Возвращено на доработку',
-  cancelled: 'Отменено',
-}
-function Summary({ data }: { data: Details }) {
-  const { zone } = useWorkspace()
-  const { work } = data
-  return (
-    <>
-      <h3>{work.title}</h3>
-      <p>
-        {statusLabels[work.status]}
-        {work.grade !== null && ', ' + gradeLabel(work, work.grade)}
-      </p>
-      <small>{work.due_at ? 'Срок сдачи ' + moment(work.due_at, zone) : 'Без срока'}</small>
-      <p className="work-text">{work.instruction}</p>
-      {work.status !== 'cancelled' && <Files id={work.id} files={work.files} />}
-      {data.events
-        .filter((e) => e.kind !== 'assigned')
-        .map((event) => (
-          <section className="stack" key={event.id} data-ui="homework-event" data-entity={event.id}>
-            <strong>
-              {events[event.kind] ?? 'Изменение'}, {moment(event.occurred_at, zone)}
-            </strong>
-            {event.answer && <p className="work-text">{event.answer}</p>}
-            {event.kind === 'submitted' && <Files id={work.id} files={event.files} answer />}
-            {event.grade !== null && <p>{gradeLabel(work, event.grade)}</p>}
-            {event.comment && <p className="work-text">{event.comment}</p>}
-          </section>
-        ))}
-    </>
-  )
-}
 
 type Mode = 'answer' | 'grade' | 'return' | 'deadline' | 'edit'
 const labels = {
@@ -166,7 +106,15 @@ function Action({
     const version = work.version
     const comment = text.trim() || null
     function done() {
-      notify(draft ? 'Черновик сохранён' : 'Задание обновлено')
+      notify(
+        draft
+          ? 'Черновик сохранён'
+          : answer
+            ? work.grading === 'auto'
+              ? 'Зачтено'
+              : 'Ответ отправлен на проверку'
+            : 'Задание обновлено',
+      )
       exit.saved()
     }
     if (answer) {
@@ -216,13 +164,13 @@ function Action({
       dirty={dirty}
     >
       <form
-        className="stack sheet-body"
+        className="stack sheet-body hw-body"
         onSubmit={(e) => {
           e.preventDefault()
           void submit(false)
         }}
       >
-        <Summary data={changed ? latest : data} />
+        <WorkSummary data={changed ? latest : data} />
         {!busy && blocked && (
           <div className="notice stack" role="alert">
             {!changed ? (
@@ -247,7 +195,7 @@ function Action({
                   {otherDraft && 'draft' in latest && latest.draft && (
                     <section className="stack">
                       <strong>Новый черновик</strong>
-                      <p className="work-text">{latest.draft.text}</p>
+                      <WorkText value={latest.draft.text} label="Текст черновика" />
                       <Files id={work.id} files={latest.draft.files} answer />
                       <small>При сохранении или сдаче ваш ответ заменит этот черновик.</small>
                     </section>
@@ -278,6 +226,7 @@ function Action({
                 <textarea
                   rows={5}
                   value={text}
+                  placeholder="Напишите решение или прикрепите файл"
                   onChange={(e) => change(e.target.value)}
                   maxLength={50000}
                 />
@@ -338,31 +287,33 @@ function Action({
           )}
           {message && <p role="alert">{message}</p>}
           {!blocked && <Notice error={save.error} retryOriginal={save.retryOriginal} />}
-          {answer && !check && (
+          <div className="hw-submit">
+            {answer && !check && (
+              <button
+                type="button"
+                className="btn"
+                disabled={!!blocked}
+                onClick={() => void submit(true)}
+              >
+                Сохранить черновик
+              </button>
+            )}
             <button
-              type="button"
-              className="btn"
-              disabled={!!blocked}
-              onClick={() => void submit(true)}
+              type="submit"
+              className="btn dark"
+              disabled={!!blocked || (answer && !check && !text.trim() && !queue.items.length)}
             >
-              Сохранить черновик
+              {answer
+                ? check
+                  ? 'Подтвердить выполнение'
+                  : 'Сдать задание'
+                : mode === 'grade'
+                  ? 'Сохранить результат'
+                  : mode === 'return'
+                    ? 'Вернуть ученику'
+                    : 'Сохранить срок'}
             </button>
-          )}
-          <button
-            type="submit"
-            className="btn dark"
-            disabled={!!blocked || (answer && !check && !text.trim() && !queue.items.length)}
-          >
-            {answer
-              ? check
-                ? 'Подтвердить выполнение'
-                : 'Сдать задание'
-              : mode === 'grade'
-                ? 'Сохранить результат'
-                : mode === 'return'
-                  ? 'Вернуть ученику'
-                  : 'Сохранить срок'}
-          </button>
+          </div>
         </fieldset>
       </form>
     </Sheet>
@@ -375,49 +326,80 @@ function Options({ work, choose }: { work: Work; choose: (mode: Mode) => void })
   const [confirm, ask] = useState<string>()
   if (work.status === 'cancelled') return null
   if (work.archived || ('disconnected' in work && work.disconnected))
-    return <p>Доступна только история.</p>
+    return (
+      <p className="hw-hint">
+        {work.archived ? 'Занятия приостановлены. ' : ''}Доступна только история.
+      </p>
+    )
   const graded = work.status === 'graded'
   const submitted = work.status === 'submitted'
   if (!('student_id' in work)) {
     if (graded) return null
-    if (work.due_at && Date.parse(work.due_at) <= now) return <p>Срок сдачи истёк</p>
+    if (studentState(work, now).expired)
+      return (
+        <p className="hw-hint">
+          {submitted
+            ? 'Срок замены истёк. Последний ответ на проверке.'
+            : 'Чтобы сдать работу, попросите репетитора продлить срок.'}
+        </p>
+      )
     return (
-      <button className="btn dark" onClick={() => choose('answer')}>
-        {submitted
-          ? 'Заменить ответ'
-          : work.completion === 'check'
-            ? 'Отметить выполнение'
-            : 'Написать ответ'}
-      </button>
+      <div className="hw-reply">
+        {submitted && (
+          <p className="hw-hint">
+            {work.due_at
+              ? 'Заменить ответ можно до проверки и только в срок.'
+              : 'До проверки можно заменить ответ.'}
+          </p>
+        )}
+        <button className="btn dark" onClick={() => choose('answer')}>
+          {work.completion === 'check' ? <Check aria-hidden /> : <PenLine aria-hidden />}
+          {submitted
+            ? 'Заменить ответ'
+            : work.completion === 'check'
+              ? 'Отметить выполнение'
+              : 'Написать ответ'}
+        </button>
+      </div>
     )
   }
   return (
     <>
-      {canReview(work, 'grade') && (
-        <button className="btn dark" onClick={() => choose('grade')}>
-          {graded ? 'Исправить результат' : 'Проверить'}
-        </button>
-      )}
-      {canReview(work, 'return') && (
-        <button className="btn" onClick={() => choose('return')}>
-          Вернуть на доработку
-        </button>
-      )}
-      {work.status === 'assigned' && (
-        <button className="btn" onClick={() => choose('edit')}>
-          Изменить условие
-        </button>
-      )}
-      {!graded && (
-        <>
-          <button className="btn" onClick={() => choose('deadline')}>
-            Изменить срок
-          </button>
-          <button className="link danger" disabled={save.pending} onClick={() => ask(work.version)}>
-            Отменить задание
-          </button>
-        </>
-      )}
+      <div className="hw-options">
+        {canReview(work, 'grade') && (
+          <div className="hw-review-options">
+            <button className="btn dark" onClick={() => choose('grade')}>
+              {graded ? <PenLine aria-hidden /> : <Check aria-hidden />}
+              {graded ? 'Исправить результат' : 'Проверить'}
+            </button>
+            {canReview(work, 'return') && (
+              <button className="btn" onClick={() => choose('return')}>
+                <Undo2 aria-hidden />
+                Вернуть на доработку
+              </button>
+            )}
+          </div>
+        )}
+        {!graded && (
+          <div className="hw-manage-options">
+            {work.status === 'assigned' && (
+              <button className="link" onClick={() => choose('edit')}>
+                Изменить условие
+              </button>
+            )}
+            <button className="link" onClick={() => choose('deadline')}>
+              Изменить срок
+            </button>
+            <button
+              className="link danger"
+              disabled={save.pending}
+              onClick={() => ask(work.version)}
+            >
+              Отменить задание
+            </button>
+          </div>
+        )}
+      </div>
       {confirm && (
         <Confirm
           title="Отменить задание?"
@@ -443,7 +425,7 @@ function Options({ work, choose }: { work: Work; choose: (mode: Mode) => void })
 }
 
 export function HomeworkCard({ id }: { id: string }) {
-  const { profile, api, close } = useWorkspace()
+  const { profile, api, close, students } = useWorkspace()
   const [editing, edit] = useState<{ data: Details; mode: Mode }>()
   const detail = useQuery<Details>({
     queryKey: ['workspace', 'homework', profile.id, 'details', id],
@@ -463,9 +445,23 @@ export function HomeworkCard({ id }: { id: string }) {
       />
     )
   const data = detail.data
+  const work = !detail.isError && data?.work
+  const student = work && 'student_id' in work && students.find((s) => s.id === work.student_id)
   return (
-    <Sheet title="Задание" close={close} id="homework-card">
-      <div className="stack sheet-body">
+    <Sheet
+      title="Задание"
+      close={close}
+      id="homework-card"
+      headerActions={
+        student && (
+          <span className="hw-recipient" title={student.name}>
+            <Avatar name={student.name} personId={student.id} />
+            <span>{student.name}</span>
+          </span>
+        )
+      }
+    >
+      <div className="stack sheet-body hw-body">
         {detail.isError ? (
           <div role="alert">
             Задание недоступно.{' '}
@@ -477,11 +473,15 @@ export function HomeworkCard({ id }: { id: string }) {
           <p role="status">Загружаем задание…</p>
         ) : (
           <>
-            <Summary data={data} />
+            <WorkSummary data={data} />
             {'draft' in data && data.draft && (
-              <section className="stack" data-ui="homework-draft">
-                <p>Сохранён черновик</p>
-                {data.draft.text && <p className="work-text">{data.draft.text}</p>}
+              <section className="hw-note" data-ui="homework-draft">
+                <strong>Сохранён черновик</strong>
+                <p className="hw-hint">
+                  Его видите только вы.
+                  {data.work.status === 'submitted' && ' На проверке предыдущий ответ.'}
+                </p>
+                <WorkText value={data.draft.text} label="Текст черновика" />
                 <Files id={data.work.id} files={data.draft.files} answer />
               </section>
             )}

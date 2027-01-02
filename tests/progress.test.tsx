@@ -8,6 +8,8 @@ import { http } from '../src/api/transport'
 import { Progress, StudentSummary } from '../src/features/progress/Progress'
 import {
   groupResults,
+  workGroups,
+  periodFromSearch,
   lastDays,
   periodError,
   reportLines,
@@ -55,6 +57,32 @@ const summary: Summary = {
 }
 
 describe('BR-032. Прогресс', () => {
+  it('восстанавливает период из ссылки и не передаёт ошибочную дату в календарь', () => {
+    const read = (params: string) => periodFromSearch(new URLSearchParams(params), '2027-01-01')
+    expect(read('days=7')).toEqual({ start: '2026-12-26', end: '2027-01-01' })
+    expect(read('days=90&from=2026-12-12&to=2026-12-19')).toEqual({
+      start: '2026-12-12',
+      end: '2026-12-19',
+    })
+    expect(read('from=2026-02-29&to=abc')).toEqual({ start: '', end: '' })
+  })
+
+  it('считает выдачу один раз и показывает попытки с ошибкой или пропуском', () => {
+    const onlySkip = { ...row, id: 'attempt-3', issue_id: 'issue-2', review_positions: [] }
+    const passed = {
+      ...row,
+      id: 'attempt-4',
+      issue_id: 'issue-3',
+      review_positions: [],
+      skipped_positions: [],
+    }
+    const groups = workGroups({ ...summary, results: [...summary.results, onlySkip, passed] })
+    expect(groups.all).toHaveLength(3)
+    expect(groups.review.map(([key]) => key)).toEqual(['issue-1', 'issue-2'])
+    expect(groups.check).toEqual([['issue-1', summary.results]])
+    expect(groups.revise).toEqual([])
+  })
+
   it('учитывает оба дня, в том числе в високосном году', () => {
     expect(lastDays('2028-03-01', 2)).toEqual({ start: '2028-02-29', end: '2028-03-01' })
     expect(periodError({ start: '2028-01-01', end: '2028-12-31' })).toBe('')
@@ -211,4 +239,16 @@ it('показывает все попытки обеим ролям, отчёт
   expect(pupil).not.toContain('Создать отчёт')
   expect(pupil).toContain('/student/tests?issue=issue-1')
   expect(render('tutor', true)).toContain('/tutor/progress?student=card-1')
+})
+
+it('в обеих ролях показывает даты и выбранный период в одном фильтре', () => {
+  for (const role of ['student', 'tutor'] as const) {
+    const filter = render(role).split('data-ui="progress-filters"')[1]?.split('</section>')[0]
+    expect(filter).toContain(role === 'student' ? 'Репетитор' : 'Ученик')
+    expect(filter).toContain('Открыть календарь, С')
+    expect(filter).toContain('Открыть календарь, По')
+    expect(filter).toContain('aria-pressed="false">7 дней')
+    expect(filter).toContain('aria-pressed="true">30 дней')
+    expect(filter).toContain('aria-pressed="false">90 дней')
+  }
 })

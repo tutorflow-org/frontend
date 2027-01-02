@@ -5,7 +5,8 @@ import { pages } from '../api/client'
 import { useWorkspace } from '../shared/workspace'
 import { useLive } from './context'
 import { Folio, Leaves } from '../ui/fenloop/Marks'
-import { canReview, moment } from '../features/homework/summary'
+import { homeworkInbox } from '../features/homework/inbox'
+import { canReview, moment, studentState } from '../features/homework/summary'
 import { DataState } from '../ui/fenloop/DataState'
 
 export function useActions() {
@@ -20,15 +21,7 @@ export function useActions() {
   }
   const work = useQuery({
     ...options,
-    queryKey: ['workspace', 'homework', profile.id, 'inbox'],
-    queryFn: ({ signal }) =>
-      pages((offset) =>
-        api.homework.list(
-          student,
-          { limit: 100, offset, active_only: true, ...(student ? {} : { status: 'submitted' }) },
-          signal,
-        ),
-      ),
+    ...homeworkInbox({ api, profile }),
   })
   const tests = useQuery({
     ...options,
@@ -42,8 +35,7 @@ export function useActions() {
     ...(work.data ?? [])
       .filter((row) =>
         student
-          ? (row.status === 'assigned' || row.status === 'revision') &&
-            (!row.due_at || Date.parse(row.due_at) > now)
+          ? studentState(row, now).needed
           : row.status === 'submitted' && canReview(row, 'grade'),
       )
       .map((row) => ({
@@ -51,6 +43,7 @@ export function useActions() {
         title: row.title,
         due: row.due_at,
         test: false,
+        action: student ? studentState(row, now).action : null,
         person: 'student_id' in row ? row.student_id : null,
       })),
     ...(tests.data ?? [])
@@ -68,6 +61,7 @@ export function useActions() {
         title: row.title,
         due: row.due_at,
         test: true,
+        action: null,
         person: row.student_id,
       })),
   ].sort((a, b) => (a.due ? Date.parse(a.due) : Infinity) - (b.due ? Date.parse(b.due) : Infinity))
@@ -104,7 +98,7 @@ export function WorkAction({ row, more = 0 }: { row: Tasks['items'][number]; mor
         : 'Проверить работу'
   const desc = child
     ? [
-        row.test ? 'Тест' : 'Домашняя работа',
+        row.action || (row.test ? 'Тест' : 'Домашняя работа'),
         row.due ? 'до ' + moment(row.due, zone) : 'без срока',
       ].join(', ')
     : [students.find((s) => s.id === row.person)?.name, row.title].filter(Boolean).join(' — ')

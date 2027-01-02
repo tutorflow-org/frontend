@@ -1,7 +1,9 @@
 import { useCallback, useRef } from 'react'
 
-export function usePickerPosition(align: 'start' | 'end') {
-  const anchor = useRef<HTMLDivElement>(null)
+export function usePickerPosition<Anchor extends HTMLElement = HTMLDivElement>(
+  align: 'start' | 'end',
+) {
+  const anchor = useRef<Anchor>(null)
   const popup = useRef<HTMLDivElement | null>(null)
   const bind = useCallback(
     (panel: HTMLDivElement | null) => {

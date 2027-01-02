@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { BookmarkMinus, BookmarkPlus, Check, ChevronRight, PenLine, Trash2 } from 'lucide-react'
 import type { Models } from '../../api/client'
 import { useWorkspace } from '../../shared/workspace'
 import { useSave } from '../../shared/useCommand'
 import { Confirm, Notice, Sheet, useEditorExit } from '../../ui/primitives'
-import { History } from './Materials'
+import { History, MaterialName } from './DeliveryHistory'
 
 type Removal = Models['MaterialRemoval']
 type Confirmed = { title: string; body: string; request?: Removal }
@@ -20,7 +21,11 @@ export function ManageMaterial({ id }: { id: string }) {
     gcTime: 0,
   })
   const item = detail.data?.[0]
+  const deleteHint = useId()
+  const libraryHint = useId()
+  const renameButton = useRef<HTMLButtonElement>(null)
   const [title, rename] = useState<string>()
+  const editing = title !== undefined
   const [confirm, ask] = useState<Confirmed>()
   const assigned = item?.uses.some((use) => use.homework_id && !use.closed)
   const active = item?.uses.filter((use) => !use.closed && !use.homework_id) ?? []
@@ -46,7 +51,7 @@ export function ManageMaterial({ id }: { id: string }) {
       isLeaving={exit.isLeaving}
       dirty={title !== undefined && title !== item?.title}
     >
-      <div className="sheet-body">
+      <div className="sheet-body mt-management">
         {detail.isError ? (
           <button className="btn" onClick={() => void detail.refetch()}>
             Повторить загрузку
@@ -57,116 +62,202 @@ export function ManageMaterial({ id }: { id: string }) {
           <p>Материал недоступен</p>
         ) : (
           <>
-            <h3>{item.title}</h3>
-            <History item={item} />
-            {assigned && (
-              <p>
-                Материал используется в задании. Закрытие доступа в занятиях и прямых отправках не
-                меняет выданное задание.
-              </p>
-            )}
             <fieldset className="form-fields" disabled={save.pending}>
-              <label>
-                Название в библиотеке
-                <input
-                  maxLength={240}
-                  value={title ?? item.title}
-                  onChange={(event) => rename(event.target.value)}
-                />
-              </label>
-              <button
-                className="btn"
-                onClick={() =>
-                  void save.run(
-                    api.updateLibrary(id, { library: true, title: title?.trim() || undefined }),
-                    done,
-                  )
-                }
-              >
-                {item.library ? 'Сохранить название' : 'Добавить в библиотеку'}
-              </button>
-              {item.library && (
-                <button
-                  className="link"
-                  onClick={() =>
-                    ask({
-                      title: 'Убрать из библиотеки?',
-                      body: 'Переданные материалы останутся у получателей.',
-                    })
-                  }
+              {editing ? (
+                <form
+                  className="mt-editor"
+                  onSubmit={(event) => {
+                    event.preventDefault()
+                    const name = title.trim()
+                    if (!name || (item.library && name === item.title)) return
+                    void save.run(api.updateLibrary(id, { library: true, title: name }), done)
+                  }}
                 >
-                  Убрать из библиотеки
-                </button>
-              )}
-              {active.map((use) => (
-                <button
-                  key={use.id}
-                  className="link"
-                  onClick={() =>
-                    ask({
-                      title: use.lesson_id ? 'Открепить от занятия?' : 'Закрыть одну передачу?',
-                      body:
-                        'Будет закрыта одна передача для ' +
-                        use.student_name +
-                        '. Остальные места использования сохранятся.',
-                      request: { scope: 'one', uses: [use.id] },
-                    })
-                  }
-                >
-                  {use.lesson_id ? 'Открепить от занятия' : 'Закрыть передачу'} — {use.student_name}{' '}
-                  ·{' '}
-                  {new Date(use.starts_at ?? use.sent_at ?? '').toLocaleString('ru-RU', {
-                    timeZone: zone,
-                  })}
-                </button>
-              ))}
-              {[...recipients].map(([student_id, name]) => {
-                const uses = active
-                  .filter((use) => use.student_id === student_id)
-                  .map((use) => use.id)
-                return (
+                  <label>
+                    Название в библиотеке
+                    <input
+                      autoFocus
+                      maxLength={240}
+                      required
+                      value={title}
+                      onChange={(event) => rename(event.target.value)}
+                    />
+                  </label>
+                  <div>
+                    <button
+                      className="btn"
+                      type="button"
+                      onClick={() => {
+                        rename(undefined)
+                        requestAnimationFrame(() => renameButton.current?.focus())
+                      }}
+                    >
+                      Отмена
+                    </button>
+                    <button
+                      className="btn dark"
+                      disabled={!title.trim() || (item.library && title.trim() === item.title)}
+                    >
+                      <Check aria-hidden />
+                      {item.library ? 'Сохранить название' : 'Добавить в библиотеку'}
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <>
+                  <div className="mt-preview">
+                    <MaterialName item={item} />
+                    <button
+                      ref={renameButton}
+                      className="icon-btn"
+                      type="button"
+                      title="Изменить название в библиотеке"
+                      aria-label="Изменить название в библиотеке"
+                      onClick={() => rename(item.title)}
+                    >
+                      <PenLine size={18} aria-hidden />
+                    </button>
+                  </div>
                   <button
-                    className="link danger"
-                    key={student_id}
+                    className="mt-option"
+                    type="button"
+                    aria-label={item.library ? 'Убрать из библиотеки' : 'Добавить в библиотеку'}
+                    aria-describedby={libraryHint}
                     onClick={() =>
-                      ask({
-                        title: 'Закрыть доступ в уроках и отправках?',
-                        body:
-                          name +
-                          ' — затронуто передач и вложений: ' +
-                          uses.length +
-                          '. Другие ученики сохранят доступ.',
-                        request: { scope: 'student', student_id, uses },
-                      })
+                      item.library
+                        ? ask({
+                            title: 'Убрать из библиотеки?',
+                            body: 'Материал исчезнет из библиотеки. У тех, кто уже его получил, доступ сохранится.',
+                          })
+                        : void save.run(api.updateLibrary(id, { library: true }), done)
                     }
                   >
-                    Закрыть доступ в уроках и отправках — {name}
+                    {item.library ? <BookmarkMinus aria-hidden /> : <BookmarkPlus aria-hidden />}
+                    <span>
+                      {item.library ? 'Убрать из библиотеки' : 'Добавить в библиотеку'}
+                      <small id={libraryHint}>
+                        {item.library
+                          ? item.uses.length
+                            ? 'Доступ учеников сохранится.'
+                            : 'Материал исчезнет из списка для отправки.'
+                          : 'Можно будет выбрать его для других занятий.'}
+                      </small>
+                    </span>
+                    <ChevronRight size={18} aria-hidden />
                   </button>
-                )
-              })}
+                </>
+              )}
+            </fieldset>
+            <fieldset className="form-fields" disabled={save.pending || editing}>
+              {!!item.uses.length && (
+                <section className="mt-access">
+                  <h3>
+                    История отправок <span>{item.uses.length}</span>
+                  </h3>
+                  <History
+                    item={item}
+                    action={(entry) => {
+                      if (entry.homework_id || entry.closed) return null
+                      const label = entry.lesson_id ? 'Открепить от занятия' : 'Закрыть передачу'
+                      const at = entry.starts_at ?? entry.sent_at
+                      const date = at
+                        ? ', ' +
+                          new Date(at).toLocaleString('ru-RU', {
+                            timeZone: zone,
+                            dateStyle: 'short',
+                            timeStyle: 'short',
+                          })
+                        : ''
+                      return (
+                        <button
+                          type="button"
+                          className="mt-revoke"
+                          aria-label={label + ' — ' + entry.student_name + date}
+                          onClick={() =>
+                            ask({
+                              title: entry.lesson_id
+                                ? 'Открепить от занятия?'
+                                : 'Закрыть одну передачу?',
+                              body:
+                                'Получатель — ' +
+                                entry.student_name +
+                                date +
+                                '. Остальные места использования сохранятся.',
+                              request: { scope: 'one', uses: [entry.id] },
+                            })
+                          }
+                        >
+                          {entry.lesson_id ? 'Открепить' : 'Закрыть передачу'}
+                        </button>
+                      )
+                    }}
+                  />
+                  {[...recipients].map(([student_id, name]) => {
+                    const uses = active
+                      .filter((use) => use.student_id === student_id)
+                      .map((use) => use.id)
+                    if (uses.length < 2) return null
+                    return (
+                      <button
+                        className="link danger"
+                        key={student_id}
+                        onClick={() =>
+                          ask({
+                            title: 'Закрыть доступ в уроках и отправках?',
+                            body:
+                              name +
+                              ' потеряет доступ к материалу через занятия и прямые отправки.' +
+                              ' Всего передач и вложений — ' +
+                              uses.length +
+                              '. Другие ученики сохранят доступ.',
+                            request: { scope: 'student', student_id, uses },
+                          })
+                        }
+                      >
+                        Закрыть доступ в уроках и отправках — {name}
+                      </button>
+                    )
+                  })}
+                </section>
+              )}
               <button
+                type="button"
                 disabled={assigned}
-                className="btn danger"
+                className="mt-option danger"
+                aria-label="Удалить везде"
+                aria-describedby={deleteHint}
                 onClick={() =>
                   ask({
                     title: 'Удалить везде?',
                     body:
-                      'Будет удалён материал «' +
+                      'Материал «' +
                       item.title +
-                      '». Затронуто передач и вложений: ' +
-                      active.length +
-                      '. Скачанные копии останутся у получателей.',
+                      '» будет удалён без возможности восстановления.' +
+                      (active.length ? ' Всего передач и вложений — ' + active.length + '.' : '') +
+                      ' Скачанные копии останутся у получателей.',
                     request: { scope: 'everywhere', uses: active.map((use) => use.id) },
                   })
                 }
               >
-                Удалить везде
+                <Trash2 aria-hidden />
+                <span>
+                  Удалить везде
+                  <small id={deleteHint}>
+                    {assigned
+                      ? 'Материал прикреплён к заданию, поэтому его нельзя удалить.'
+                      : active.length
+                        ? 'Ученики потеряют доступ. Скачанные копии останутся.'
+                        : 'Восстановить материал не получится.'}
+                  </small>
+                </span>
+                <ChevronRight size={18} aria-hidden />
               </button>
             </fieldset>
             <Notice error={save.error} retryOriginal={save.retryOriginal} />
             {save.error?.code === 'material_changed' && (
               <button
-                className="btn"
+                className="btn dark"
+                disabled={detail.isFetching}
                 onClick={() => {
                   save.clear()
                   void detail.refetch()

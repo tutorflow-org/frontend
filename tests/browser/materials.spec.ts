@@ -67,7 +67,8 @@ test(
       await button(page, 'Библиотека').click()
       await expect(file).toBeVisible()
       await file.getByRole('button', { name: 'Отправить ученику' }).click()
-      await page.getByRole('combobox', { name: 'Ученик' }).selectOption({ label: 'Анна Орлова' })
+      await page.getByRole('combobox', { name: 'Ученик' }).click()
+      await page.getByRole('option', { name: 'Анна Орлова' }).click()
       await button(page, 'Отправить').click()
       await expect(page.getByRole('dialog')).toHaveCount(0)
       await student.goto('/student/notifications?unread=1')
@@ -107,6 +108,7 @@ test(
   async ({ page }) => {
     await openWorkspace(page)
     await page.goto('/tutor/home?panel=settings')
+    await button(page, 'Уведомления').click()
     const day = page.getByRole('checkbox', { name: 'За сутки до занятия' })
     await expect(day).toBeChecked()
     const response = page.waitForResponse(
@@ -116,6 +118,7 @@ test(
     expect((await response).ok()).toBe(true)
     await expect(day).not.toBeChecked()
     await page.reload()
+    await button(page, 'Уведомления').click()
     await expect(day).not.toBeChecked()
     await expect(page.getByRole('checkbox', { name: 'За час до занятия' })).toBeChecked()
     await page.keyboard.press('Escape')

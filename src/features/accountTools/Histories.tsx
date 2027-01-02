@@ -103,12 +103,10 @@ export function Histories() {
   const { api, profile, notify } = useWorkspace()
   const [params, change] = useSearchParams()
   const target = params.get('history')
-  const [visible, show] = useState(!!target)
   const cache = useQueryClient()
   const queryKey = ['workspace', 'history', profile.id]
   const history = useInfiniteQuery({
     queryKey,
-    enabled: visible,
     initialPageParam: 0,
     queryFn: ({ pageParam, signal }) => api.accountTools.histories(pageParam, size, signal),
     getNextPageParam: (last, pages) => (last.length === size ? pages.length * size : undefined),
@@ -118,9 +116,9 @@ export function Histories() {
   const missing = !!target && !rows.some((row) => row.id === target)
   const { hasNextPage, fetchNextPage, isFetching, isError } = history
   useEffect(() => {
-    if (visible && missing && target && isUuid(target) && hasNextPage && !isFetching && !isError)
+    if (missing && target && isUuid(target) && hasNextPage && !isFetching && !isError)
       void fetchNextPage()
-  }, [visible, missing, target, hasNextPage, fetchNextPage, isFetching, isError])
+  }, [missing, target, hasNextPage, fetchNextPage, isFetching, isError])
   function erased(id: string) {
     if (target === id) {
       const next = new URLSearchParams(params)
@@ -133,36 +131,34 @@ export function Histories() {
   }
   return (
     <section className="at-section">
-      <button className="btn" type="button" aria-expanded={visible} onClick={() => show(!visible)}>
-        История закрытых связей
-      </button>
-      {visible && (
-        <>
-          {history.error && (
-            <LoadError error={history.error} retry={() => void history.refetch()} />
-          )}
-          {isFetching && <span role="status">Загружаем историю…</span>}
-          {!isFetching && !isError && !hasNextPage && missing && <p>Эта история уже недоступна.</p>}
-          {!isFetching && !isError && !rows.length && !target && <p>Закрытых связей пока нет.</p>}
-          {rows.map((row) => (
-            <History
-              key={row.id}
-              row={row}
-              selected={row.id === target}
-              erased={() => erased(row.id)}
-            />
-          ))}
-          {hasNextPage && (
-            <button
-              className="link"
-              type="button"
-              disabled={isFetching}
-              onClick={() => void fetchNextPage()}
-            >
-              Показать ещё
-            </button>
-          )}
-        </>
+      <header className="settings-intro">
+        <h3>История закрытых связей</h3>
+        <p>
+          Здесь остаются даты занятий и результаты работ после отключения{' '}
+          {profile.role === 'tutor' ? 'ученика' : 'репетитора'}.
+        </p>
+      </header>
+      {history.error && <LoadError error={history.error} retry={() => void history.refetch()} />}
+      {isFetching && <span role="status">Загружаем историю…</span>}
+      {!isFetching && !isError && !hasNextPage && missing && <p>Эта история уже недоступна.</p>}
+      {!isFetching && !isError && !rows.length && !target && <p>Закрытых связей пока нет.</p>}
+      {rows.map((row) => (
+        <History
+          key={row.id}
+          row={row}
+          selected={row.id === target}
+          erased={() => erased(row.id)}
+        />
+      ))}
+      {hasNextPage && (
+        <button
+          className="link"
+          type="button"
+          disabled={isFetching}
+          onClick={() => void fetchNextPage()}
+        >
+          Показать ещё
+        </button>
       )}
     </section>
   )

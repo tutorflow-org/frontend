@@ -1,0 +1,157 @@
+.sheet[data-ui='student-lesson'] .sheet-body {
+  container-type: inline-size;
+}
+.sl-tutor {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 14px;
+  overflow-wrap: anywhere;
+}
+.sl-tutor :is(.avatar, .fl-face) {
+  width: 52px;
+  height: 52px;
+  color: var(--hot);
+  background-color: var(--wash);
+  font-size: 18px;
+}
+.sl-tutor h3 {
+  font-size: 20px;
+  letter-spacing: -0.035em;
+}
+.sl-tutor .fl-tag {
+  font-size: 14px;
+  font-weight: 560;
+  padding: 6px 12px;
+}
+.sl-tutor + .lesson-topic {
+  margin-top: 16px;
+  font-size: 18px;
+  font-weight: 560;
+}
+.sl-time {
+  display: grid;
+  grid-template-columns: 1fr 1.05fr;
+  gap: 16px;
+  margin-top: 22px;
+  margin-bottom: 4px;
+  background: color-mix(in srgb, var(--soft) 72%, var(--surface));
+  border-radius: 16px;
+  padding: 17px 18px;
+}
+.sl-time > div {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  --fl-nib: var(--coral);
+}
+.sl-time > div + div {
+  border-inline-start: 1px solid var(--line);
+  padding-left: 18px;
+}
+.sl-time b {
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
+}
+.sheet .sl-time small {
+  margin-top: 3px;
+  font-size: 15px;
+}
+.sheet[data-ui='student-lesson'] .attachments {
+  grid-template-columns: minmax(0, 1fr);
+  border-top: 0;
+  padding-block: 20px 0;
+}
+.sheet[data-ui='student-lesson'] .attachments h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  --fl-nib: var(--hot);
+}
+.sheet[data-ui='student-lesson'] .attachments:has(> p:only-of-type) {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  padding-block: 17px;
+}
+.sheet[data-ui='student-lesson'] .attachments:has(> p) + .attachments {
+  border-top: 1px solid var(--line);
+}
+.sheet[data-ui='student-lesson'] .attachments:has(> p):last-child {
+  padding-bottom: 0;
+}
+.sheet[data-ui='student-lesson'] .attachments > p {
+  font-size: 15px;
+  color: var(--muted);
+}
+.sl-material {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 12px;
+}
+.sl-material,
+.sheet[data-ui='student-lesson'] .hw-list {
+  padding: 14px 16px;
+  border-radius: 15px;
+  border: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.sheet[data-ui='student-lesson'] .hw-list:has(.hw-row:hover) {
+  border-color: var(--fl-haze);
+}
+.sheet[data-ui='student-lesson'] .chips:empty {
+  display: none;
+}
+.sl-material svg {
+  color: var(--muted);
+}
+.sl-material small {
+  margin-top: 4px;
+}
+.sheet .sl-material .link {
+  display: block;
+  background: var(--wash);
+  border-radius: var(--control);
+  padding: 10px 13px;
+  max-width: 184px;
+  min-height: 42px;
+  font-weight: 550;
+}
+.sheet .sl-material .link:hover {
+  text-decoration: none;
+  background: var(--hot);
+  color: var(--fl-on-blue);
+}
+.sl-material .notice {
+  grid-column: 1 / -1;
+}
+@container (max-width: 476px) {
+  .sl-time {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 16px;
+  }
+  .sl-time > div + div {
+    border: 0;
+    padding-left: 0;
+  }
+  .sl-material {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: 14px;
+  }
+  .sl-material > :nth-child(3) {
+    grid-column: 2;
+    justify-self: start;
+    margin-top: 4px;
+  }
+}
+@container (max-width: 388px) {
+  .sl-tutor {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .sl-tutor .fl-tag {
+    grid-column: 2;
+    justify-self: start;
+  }
+}

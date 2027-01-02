@@ -46,6 +46,36 @@
 .fl-choices [role='option'][data-active='true'] {
   background: var(--fl-sky);
 }
+.fl-choices:has(.fl-all-students) {
+  max-height: min(252px, 48dvh);
+  overscroll-behavior: contain;
+  scroll-padding-block: 53px 5px;
+  scrollbar-width: thin;
+  font-size: 15px;
+}
+.fl-choices .fl-all-students {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--fl-panel);
+  font-weight: 580;
+  box-shadow:
+    0 -5px var(--fl-panel),
+    0 5px var(--fl-panel);
+}
+.fl-choices .fl-group-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  color: var(--fl-strong);
+}
+.fl-choices .fl-choice-check {
+  flex: none;
+  color: var(--fl-strong);
+  margin-left: auto;
+}
 .fl-choices .fl-face {
   width: 32px;
   height: 32px;
